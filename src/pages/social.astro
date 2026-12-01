@@ -1,0 +1,4012 @@
+---
+import SocialLayout from "../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Your social feed"
+  description="Your iConi Social community feed."
+  showFeedToggle
+>
+  <main class="social-main">
+    <section class="social-intro" aria-labelledby="feed-heading">
+      <p class="social-kicker">Your iConi space</p>
+      <h1 id="feed-heading">Your feed.</h1>
+      <p id="feed-greeting">Ideas, updates and conversations from your community.</p>
+    </section>
+
+    <div class="social-grid">
+      <section class="feed-column" aria-label="Community feed">
+        <section class="stories-section" aria-labelledby="stories-heading">
+          <div class="stories-heading">
+            <h2 id="stories-heading">Stories</h2>
+            <button id="story-create-open" class="story-create-open" type="button">＋ Add story</button>
+          </div>
+          <div id="stories-list" class="stories-list" aria-live="polite">
+            <p class="stories-status">Loading stories…</p>
+          </div>
+        </section>
+
+        <section class="feed-card" aria-labelledby="compose-heading">
+          <h2 id="compose-heading" class="feed-card-heading">Share something with your community</h2>
+          <form id="post-form" class="post-form" novalidate>
+            <label id="post-identity-field" class="post-identity-field" for="post-identity" hidden>
+              Post as
+              <select id="post-identity" aria-label="Post as">
+                <option value="">Your personal profile</option>
+              </select>
+            </label>
+            <p id="page-posting-note" class="form-help page-posting-note" hidden>Page posts are public text updates and use your existing 10 posts per hour limit.</p>
+            <div class="post-form-row">
+              <input name="title" type="text" maxlength="140" placeholder="Give your post a title" aria-label="Post title" required />
+              <select name="category" aria-label="Post category" required>
+                <option value="Building">Building</option>
+                <option value="Design">Design</option>
+                <option value="Community">Community</option>
+                <option value="Learning">Learning</option>
+                <option value="Campus">Campus</option>
+                <option value="Career">Career</option>
+                <option value="Industry">Industry</option>
+                <option value="Question">Question</option>
+              </select>
+            </div>
+            <div class="social-autocomplete">
+              <textarea
+                id="post-excerpt"
+                name="excerpt"
+                maxlength="420"
+                placeholder="What’s on your mind? (optional)"
+                aria-label="Post text"
+                aria-autocomplete="list"
+                aria-controls="composer-suggestions"
+              ></textarea>
+              <div id="composer-suggestions" class="social-suggestions" role="listbox" aria-label="Post suggestions" hidden></div>
+            </div>
+            <div id="thread-composers" class="thread-composers" aria-label="Additional thread posts" hidden></div>
+            <template id="thread-composer-template">
+              <section class="thread-composer-item">
+                <span class="thread-composer-marker" aria-hidden="true"></span>
+                <div class="thread-composer-fields">
+                  <div class="post-form-row">
+                    <input data-thread-title type="text" maxlength="140" placeholder="Post title" aria-label="Thread post title" required />
+                    <select data-thread-category aria-label="Thread post category" required>
+                      <option value="Building">Building</option>
+                      <option value="Design">Design</option>
+                      <option value="Community">Community</option>
+                      <option value="Learning">Learning</option>
+                      <option value="Campus">Campus</option>
+                      <option value="Career">Career</option>
+                      <option value="Industry">Industry</option>
+                      <option value="Question">Question</option>
+                    </select>
+                  </div>
+                  <textarea data-thread-excerpt maxlength="420" rows="3" placeholder="Continue your thought…" aria-label="Thread post text"></textarea>
+                  <button class="thread-composer-remove secondary-button" type="button">Remove post</button>
+                </div>
+              </section>
+            </template>
+            <section id="poll-composer" class="poll-composer" aria-label="Poll options" hidden>
+              <p class="form-help">Your post title will be the poll question. Add two to four options.</p>
+              <label class="poll-option-field" for="poll-option-1">
+                Option 1
+                <input id="poll-option-1" name="poll_option_1" type="text" maxlength="120" required />
+              </label>
+              <label class="poll-option-field" for="poll-option-2">
+                Option 2
+                <input id="poll-option-2" name="poll_option_2" type="text" maxlength="120" required />
+              </label>
+              <label class="poll-option-field" for="poll-option-3">
+                Option 3 (optional)
+                <input id="poll-option-3" name="poll_option_3" type="text" maxlength="120" />
+              </label>
+              <label class="poll-option-field" for="poll-option-4">
+                Option 4 (optional)
+                <input id="poll-option-4" name="poll_option_4" type="text" maxlength="120" />
+              </label>
+              <label class="poll-duration-field" for="poll-duration">
+                Poll duration
+                <select id="poll-duration" name="poll_duration">
+                  <option value="86400">1 day</option>
+                  <option value="259200">3 days</option>
+                  <option value="604800">1 week</option>
+                </select>
+              </label>
+            </section>
+            <div id="post-image-controls" class="post-image-controls">
+              <label class="post-image-picker" for="post-image">
+                <span>Add photos <small>(up to 10 · JPEG, PNG or WebP · 5 MB each)</small></span>
+                <input id="post-image" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple />
+              </label>
+              <div id="post-image-preview" class="post-image-preview" hidden>
+                <div id="post-image-preview-list" class="post-image-preview-list" aria-live="polite"></div>
+              </div>
+              <label class="post-image-picker" for="post-video">
+                <span>Add a short video <small>(optional · MP4 or WebM · up to 90 seconds and 50 MB · choose one media type)</small></span>
+                <input id="post-video" name="video" type="file" accept="video/mp4,video/webm" />
+              </label>
+              <div id="post-video-preview" class="post-video-upload-preview" hidden>
+                <img id="post-video-preview-image" alt="Generated video thumbnail preview" />
+                <span id="post-video-preview-details"></span>
+                <button id="post-video-remove" class="secondary-button" type="button">Remove video</button>
+              </div>
+              <div id="post-video-upload-progress" class="post-video-upload-progress" hidden>
+                <label for="post-video-progress">Video upload</label>
+                <progress id="post-video-progress" max="100" value="0"></progress>
+                <output id="post-video-progress-label">Preparing video…</output>
+              </div>
+            </div>
+            <label id="post-schedule-field" class="post-schedule-field" for="post-scheduled-at">
+              Schedule for
+              <input id="post-scheduled-at" name="scheduled_at" type="datetime-local" />
+            </label>
+            <div class="post-form-actions">
+              <p class="form-help">Keep it kind. Drafts are private; published posts follow your audience settings.</p>
+              <label id="post-audience-field" class="post-audience-field" for="post-audience">
+                Audience
+                <select id="post-audience" aria-label="Post audience">
+                  <option value="public">Public</option>
+                  <option value="followers">Followers</option>
+                  <option value="close_friends">Close Friends</option>
+                  <option value="private">Private</option>
+                </select>
+              </label>
+              <button id="post-submit" class="primary-button" type="submit">Share post</button>
+              <button id="post-add-thread" class="secondary-button" type="button" aria-expanded="false">＋ Add to Thread</button>
+              <button id="post-add-poll" class="secondary-button" type="button" aria-expanded="false">Add Poll</button>
+              <button id="post-save-draft" class="secondary-button" type="button">Save as Draft</button>
+              <button id="post-schedule" class="secondary-button" type="button">Schedule</button>
+            </div>
+          </form>
+        </section>
+        <p class="drafts-shortcut"><a href="/drafts">View your drafts and scheduled posts</a></p>
+
+        <form id="feed-filter-form" class="feed-filter-form" role="search">
+          <label class="visually-hidden" for="feed-search-title">Search post titles</label>
+          <input
+            id="feed-search-title"
+            name="title"
+            type="search"
+            maxlength="80"
+            placeholder="Search post titles"
+            aria-label="Search post titles"
+          />
+          <select id="feed-filter-category" name="category" aria-label="Filter by category">
+            <option value="">All categories</option>
+            <option value="Building">Building</option>
+            <option value="Design">Design</option>
+            <option value="Community">Community</option>
+            <option value="Learning">Learning</option>
+            <option value="Campus">Campus</option>
+            <option value="Career">Career</option>
+            <option value="Industry">Industry</option>
+            <option value="Question">Question</option>
+          </select>
+          <button class="primary-button" type="submit">Search</button>
+          <button id="feed-filter-clear" class="secondary-button" type="button">Clear</button>
+        </form>
+
+        <div id="feed-status" class="feed-status" role="status" aria-live="polite">Checking your sign-in…</div>
+        <p id="feed-live-status" class="live-update-note" role="status" aria-live="polite"></p>
+        <button id="feed-retry" class="retry-button" type="button" hidden>Retry loading</button>
+        <div id="feed-list" class="feed-list"></div>
+        <button id="feed-load-more" class="secondary-button feed-load-more" type="button" hidden>Load more updates</button>
+        <dialog id="story-create-dialog" class="story-create-dialog" aria-labelledby="story-create-heading">
+          <form id="story-create-form" class="story-create-form">
+            <h2 id="story-create-heading">Create a story</h2>
+            <label class="post-image-picker" for="story-media">
+              <span>Choose an image <small>(JPEG, PNG or WebP · up to 5 MB)</small></span>
+              <input id="story-media" name="media" type="file" accept="image/jpeg,image/png,image/webp" required />
+            </label>
+            <div class="story-create-preview">
+              <img id="story-create-preview-image" alt="Story image preview" hidden />
+            </div>
+            <label class="post-edit-field" for="story-caption">Caption (optional)</label>
+            <textarea id="story-caption" name="caption" maxlength="420" rows="3" placeholder="Add a caption…"></textarea>
+            <div class="post-edit-actions">
+              <button id="story-submit" class="primary-button" type="submit">Share story</button>
+              <button id="story-create-cancel" class="secondary-button" type="button">Cancel</button>
+            </div>
+          </form>
+        </dialog>
+        <dialog id="story-viewer-dialog" class="story-viewer-dialog" aria-label="Story viewer">
+          <div id="story-viewer-frame" class="story-viewer-frame">
+            <div id="story-progress-bars" class="story-progress-bars" aria-hidden="true"></div>
+            <header class="story-viewer-header">
+              <div id="story-viewer-author" class="story-viewer-author"></div>
+              <time id="story-viewer-time"></time>
+              <button id="story-viewer-close" class="story-viewer-close" type="button" aria-label="Close story">×</button>
+            </header>
+            <img id="story-viewer-image" class="story-viewer-media" alt="" hidden />
+            <video id="story-viewer-video" class="story-viewer-media" playsinline controls hidden></video>
+            <div id="story-viewer-caption" class="story-viewer-caption"></div>
+            <button id="story-viewers-button" class="story-viewers-button" type="button" hidden></button>
+            <div id="story-viewers-panel" class="story-viewers-panel" hidden></div>
+            <button id="story-viewer-prev" class="story-navigation story-navigation-prev" type="button" aria-label="Previous story"></button>
+            <button id="story-viewer-next" class="story-navigation story-navigation-next" type="button" aria-label="Next story"></button>
+          </div>
+        </dialog>
+        <dialog id="quote-dialog" class="quote-dialog" aria-labelledby="quote-dialog-heading">
+          <form id="quote-form" class="quote-form">
+            <h2 id="quote-dialog-heading">Quote repost</h2>
+            <label class="post-edit-field" for="quote-text">Add your thoughts</label>
+            <textarea id="quote-text" name="quote_text" maxlength="420" rows="4" placeholder="Say something about this post…" required></textarea>
+            <div id="quote-source-preview" class="quote-source-preview"></div>
+            <div class="post-edit-actions">
+              <button id="quote-submit" class="primary-button" type="submit">Repost</button>
+              <button id="quote-cancel" class="secondary-button" type="button">Cancel</button>
+            </div>
+          </form>
+        </dialog>
+      </section>
+
+      <aside class="feed-aside" aria-label="About this feed">
+        <section class="feed-aside-card">
+          <h2>A space for every side.</h2>
+          <p>Share what you’re making, learning or thinking about. Find your people a conversation at a time.</p>
+        </section>
+        <section class="feed-aside-card">
+          <div class="feed-aside-note"><span aria-hidden="true">✳</span><span>Your feed mixes posts, articles, and open jobs available to your signed-in account.</span></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</SocialLayout>
+
+<script>
+  import type { User } from "@supabase/supabase-js";
+  import { ensureProfileForUser, ProfileSetupError } from "../lib/profile";
+  import {
+    downloadPostImage,
+    POST_IMAGE_BUCKET,
+    POST_IMAGE_EXTENSIONS,
+    POST_IMAGE_MAX_BYTES,
+  } from "../lib/post-images";
+  import { createPostCarousel, type PostCarouselSlide } from "../lib/post-carousel";
+  import {
+    inspectVideoAndMakeThumbnail,
+    isPostVideoMedia,
+    POST_VIDEO_BUCKET,
+    POST_VIDEO_EXTENSIONS,
+    POST_VIDEO_MAX_BYTES,
+    POST_VIDEO_THUMBNAIL_BUCKET,
+    signPostVideoMediaBatch,
+    uploadStorageObjectWithProgress,
+    type SignedPostVideoMedia,
+  } from "../lib/post-videos";
+  import {
+    edgeFunctionMessage,
+    edgeFunctionResponse,
+    rateLimitMessage,
+  } from "../lib/edge-function";
+  import { showBookmarkToast } from "../lib/bookmark-toast";
+  import { supabase } from "../lib/supabase";
+  import {
+    createVerifiedBadge,
+    loadVerifiedPageIds,
+    loadVerifiedProfileIds,
+  } from "../lib/verified-badges";
+  import {
+    appendSocialTextLinks,
+    attachSocialAutocomplete,
+    loadVisibleMentionUsernames,
+  } from "../lib/social-text";
+
+  interface FeedPost {
+    feed_entry_type: "post";
+    feed_item_id: string;
+    feed_created_at: string;
+    reposted_by: string | null;
+    reposted_name: string | null;
+    quote_text: string | null;
+    id: string;
+    author_id: string;
+    author_name: string;
+    author_avatar_url: string | null;
+    category: string;
+    title: string;
+    excerpt: string;
+    image_path: string | null;
+    image_moderation_status: "ok" | "flagged" | "hidden";
+    status: string;
+    created_at: string;
+  }
+
+  interface ProfessionalFeedEntry {
+    feed_entry_type: "article" | "job";
+    feed_item_id: string;
+    feed_created_at: string;
+    id: string;
+    author_id: string;
+    author_name: string;
+    author_avatar_url: string | null;
+    category: string;
+    title: string;
+    excerpt: string;
+    created_at: string;
+    article_slug: string | null;
+    job_location: string | null;
+    job_is_remote: boolean | null;
+    job_employment_type: string | null;
+  }
+
+  type FeedEntry = FeedPost | ProfessionalFeedEntry;
+  type FeedType = "all" | "professional" | "social";
+
+  interface PostImageMedia {
+    post_id: string;
+    image_path: string;
+    order_index: number;
+    moderation_status: "ok" | "flagged" | "hidden";
+  }
+
+  interface FeedThreadInfo {
+    thread_id: string;
+    post_count: number;
+  }
+
+  interface FeedThreadPost {
+    id: string;
+    thread_id: string | null;
+    thread_position: number | null;
+    author_id: string;
+    status: string;
+  }
+
+  interface ManagedPage {
+    id: string;
+    name: string;
+    slug: string;
+    avatar_url: string | null;
+  }
+
+  interface FeedComment {
+    id: string;
+    author_name: string;
+    body: string;
+    created_at: string;
+  }
+
+  interface SelectedVideo {
+    file: File;
+    thumbnail: File;
+    durationSeconds: number;
+    width: number;
+    height: number;
+  }
+
+  type FeedVideo = SignedPostVideoMedia;
+
+  type ReactionType = "like" | "love" | "celebrate" | "support" | "insightful";
+
+  const reactionOptions: { type: ReactionType; label: string; emoji: string }[] = [
+    { type: "like", label: "Like", emoji: "👍" },
+    { type: "love", label: "Love", emoji: "❤️" },
+    { type: "celebrate", label: "Celebrate", emoji: "🎉" },
+    { type: "support", label: "Support", emoji: "🫶" },
+    { type: "insightful", label: "Insightful", emoji: "💡" },
+  ];
+
+  const STORY_BUCKET = "stories";
+  const STORY_MAX_BYTES = 5 * 1024 * 1024;
+  const STORY_IMAGE_EXTENSIONS: Readonly<Record<string, string>> = Object.freeze({
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+  });
+  const STORY_DURATION_MS = 5000;
+
+  interface StoryEntry {
+    story_id: string;
+    user_id: string;
+    display_name: string;
+    avatar_url: string | null;
+    media_url: string;
+    media_type: "image" | "video";
+    caption: string;
+    created_at: string;
+    expires_at: string;
+    viewed_by_me: boolean;
+    view_count: number;
+  }
+
+  interface StoryGroup {
+    user_id: string;
+    display_name: string;
+    avatar_url: string | null;
+    stories: StoryEntry[];
+  }
+
+  interface StoryViewerEntry {
+    viewer_id: string | null;
+    display_name: string;
+    avatar_url: string | null;
+    viewed_at: string;
+  }
+
+  interface PostInteraction {
+    post_id: string;
+    reaction_counts: Record<ReactionType, number>;
+    reaction_count: number;
+    my_reaction: ReactionType | null;
+    comment_count: number;
+    comments: FeedComment[];
+  }
+
+  interface PollOptionResult {
+    id: string;
+    text: string;
+    votes: number;
+  }
+
+  interface PollResult {
+    post_id: string;
+    poll_id: string;
+    question: string;
+    ends_at: string;
+    total_votes: number;
+    my_option_id: string | null;
+    options: PollOptionResult[];
+  }
+
+  const postAudienceValues = ["public", "followers", "close_friends", "private"] as const;
+  const FEED_PAGE_SIZE = 20;
+  type PostAudience = (typeof postAudienceValues)[number];
+  const isPostAudience = (value: string): value is PostAudience =>
+    postAudienceValues.some((audience) => audience === value);
+
+  const status = document.querySelector<HTMLDivElement>("#feed-status");
+  const retryButton = document.querySelector<HTMLButtonElement>("#feed-retry");
+  const feedList = document.querySelector<HTMLDivElement>("#feed-list");
+  const loadMoreButton = document.querySelector<HTMLButtonElement>("#feed-load-more");
+  const feedTypeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("#feed-type-toggle [data-feed-type]"));
+  const postForm = document.querySelector<HTMLFormElement>("#post-form");
+  const postIdentityField = document.querySelector<HTMLLabelElement>("#post-identity-field");
+  const postIdentitySelect = document.querySelector<HTMLSelectElement>("#post-identity");
+  const pagePostingNote = document.querySelector<HTMLParagraphElement>("#page-posting-note");
+  const postAudienceField = document.querySelector<HTMLLabelElement>("#post-audience-field");
+  const postAudienceSelect = document.querySelector<HTMLSelectElement>("#post-audience");
+  const postImageControls = document.querySelector<HTMLDivElement>("#post-image-controls");
+  const threadComposerList = document.querySelector<HTMLDivElement>("#thread-composers");
+  const threadComposerTemplate = document.querySelector<HTMLTemplateElement>("#thread-composer-template");
+  const addThreadButton = document.querySelector<HTMLButtonElement>("#post-add-thread");
+  const postScheduleField = document.querySelector<HTMLLabelElement>("#post-schedule-field");
+  const feedFilterForm = document.querySelector<HTMLFormElement>("#feed-filter-form");
+  const feedSearchInput = document.querySelector<HTMLInputElement>("#feed-search-title");
+  const feedCategorySelect = document.querySelector<HTMLSelectElement>("#feed-filter-category");
+  const clearFeedFiltersButton = document.querySelector<HTMLButtonElement>("#feed-filter-clear");
+  const postButton = document.querySelector<HTMLButtonElement>("#post-submit");
+  const addPollButton = document.querySelector<HTMLButtonElement>("#post-add-poll");
+  const pollComposer = document.querySelector<HTMLElement>("#poll-composer");
+  const pollDurationSelect = document.querySelector<HTMLSelectElement>("#poll-duration");
+  const pollOptionInputs = Array.from(document.querySelectorAll<HTMLInputElement>(
+    "#poll-composer input[name^='poll_option_']",
+  ));
+  const saveDraftButton = document.querySelector<HTMLButtonElement>("#post-save-draft");
+  const schedulePostButton = document.querySelector<HTMLButtonElement>("#post-schedule");
+  const scheduledAtInput = document.querySelector<HTMLInputElement>("#post-scheduled-at");
+  const postExcerptInput = document.querySelector<HTMLTextAreaElement>("#post-excerpt");
+  const composerSuggestions = document.querySelector<HTMLDivElement>("#composer-suggestions");
+  const imageInput = document.querySelector<HTMLInputElement>("#post-image");
+  const imagePreview = document.querySelector<HTMLDivElement>("#post-image-preview");
+  const imagePreviewList = document.querySelector<HTMLDivElement>("#post-image-preview-list");
+  const videoInput = document.querySelector<HTMLInputElement>("#post-video");
+  const videoPreview = document.querySelector<HTMLDivElement>("#post-video-preview");
+  const videoPreviewImage = document.querySelector<HTMLImageElement>("#post-video-preview-image");
+  const videoPreviewDetails = document.querySelector<HTMLSpanElement>("#post-video-preview-details");
+  const videoRemoveButton = document.querySelector<HTMLButtonElement>("#post-video-remove");
+  const videoUploadProgress = document.querySelector<HTMLDivElement>("#post-video-upload-progress");
+  const videoUploadProgressBar = document.querySelector<HTMLProgressElement>("#post-video-progress");
+  const videoUploadProgressLabel = document.querySelector<HTMLOutputElement>("#post-video-progress-label");
+  const logoutButton = document.querySelector<HTMLButtonElement>("#social-logout");
+  const greeting = document.querySelector<HTMLParagraphElement>("#feed-greeting");
+  const liveStatus = document.querySelector<HTMLParagraphElement>("#feed-live-status");
+  const quoteDialog = document.querySelector<HTMLDialogElement>("#quote-dialog");
+  const quoteForm = document.querySelector<HTMLFormElement>("#quote-form");
+  const quoteTextInput = document.querySelector<HTMLTextAreaElement>("#quote-text");
+  const quoteSourcePreview = document.querySelector<HTMLDivElement>("#quote-source-preview");
+  const quoteSubmitButton = document.querySelector<HTMLButtonElement>("#quote-submit");
+  const quoteCancelButton = document.querySelector<HTMLButtonElement>("#quote-cancel");
+  const storiesList = document.querySelector<HTMLDivElement>("#stories-list");
+  const storyCreateOpenButton = document.querySelector<HTMLButtonElement>("#story-create-open");
+  const storyCreateDialog = document.querySelector<HTMLDialogElement>("#story-create-dialog");
+  const storyCreateForm = document.querySelector<HTMLFormElement>("#story-create-form");
+  const storyMediaInput = document.querySelector<HTMLInputElement>("#story-media");
+  const storyCaptionInput = document.querySelector<HTMLTextAreaElement>("#story-caption");
+  const storyCreatePreviewImage = document.querySelector<HTMLImageElement>("#story-create-preview-image");
+  const storySubmitButton = document.querySelector<HTMLButtonElement>("#story-submit");
+  const storyCreateCancelButton = document.querySelector<HTMLButtonElement>("#story-create-cancel");
+  const storyViewerDialog = document.querySelector<HTMLDialogElement>("#story-viewer-dialog");
+  const storyViewerFrame = document.querySelector<HTMLDivElement>("#story-viewer-frame");
+  const storyProgressBars = document.querySelector<HTMLDivElement>("#story-progress-bars");
+  const storyViewerAuthor = document.querySelector<HTMLDivElement>("#story-viewer-author");
+  const storyViewerTime = document.querySelector<HTMLTimeElement>("#story-viewer-time");
+  const storyViewerImage = document.querySelector<HTMLImageElement>("#story-viewer-image");
+  const storyViewerVideo = document.querySelector<HTMLVideoElement>("#story-viewer-video");
+  const storyViewerCaption = document.querySelector<HTMLDivElement>("#story-viewer-caption");
+  const storyViewersButton = document.querySelector<HTMLButtonElement>("#story-viewers-button");
+  const storyViewersPanel = document.querySelector<HTMLDivElement>("#story-viewers-panel");
+  const storyViewerCloseButton = document.querySelector<HTMLButtonElement>("#story-viewer-close");
+  const storyViewerPrevButton = document.querySelector<HTMLButtonElement>("#story-viewer-prev");
+  const storyViewerNextButton = document.querySelector<HTMLButtonElement>("#story-viewer-next");
+
+  if (
+    !status || !retryButton || !feedList || !loadMoreButton || feedTypeButtons.length !== 3 ||
+    !postForm || !postIdentityField || !postIdentitySelect ||
+    !pagePostingNote || !postAudienceField || !postAudienceSelect || !postImageControls ||
+    !threadComposerList || !threadComposerTemplate || !addThreadButton ||
+    !postScheduleField || !feedFilterForm || !feedSearchInput ||
+    !feedCategorySelect || !clearFeedFiltersButton || !postButton || !addPollButton || !pollComposer ||
+    !pollDurationSelect || pollOptionInputs.length !== 4 || !saveDraftButton ||
+    !schedulePostButton || !scheduledAtInput || !postExcerptInput ||
+    !composerSuggestions || !imageInput || !imagePreview || !imagePreviewList ||
+    !videoInput || !videoPreview || !videoPreviewImage ||
+    !videoPreviewDetails || !videoRemoveButton || !videoUploadProgress || !videoUploadProgressBar ||
+    !videoUploadProgressLabel || !logoutButton || !greeting || !liveStatus ||
+    !quoteDialog || !quoteForm || !quoteTextInput || !quoteSourcePreview || !quoteSubmitButton ||
+    !quoteCancelButton || !storiesList || !storyCreateOpenButton || !storyCreateDialog ||
+    !storyCreateForm || !storyMediaInput || !storyCaptionInput || !storyCreatePreviewImage ||
+    !storySubmitButton || !storyCreateCancelButton || !storyViewerDialog || !storyViewerFrame ||
+    !storyProgressBars || !storyViewerAuthor || !storyViewerTime || !storyViewerImage ||
+    !storyViewerVideo || !storyViewerCaption || !storyViewersButton || !storyViewersPanel ||
+    !storyViewerCloseButton || !storyViewerPrevButton || !storyViewerNextButton
+  ) {
+    throw new Error("The iConi feed could not be initialized.");
+  }
+
+  let currentUser: User | null = null;
+  let managedPages: ManagedPage[] = [];
+  let currentPosts: FeedPost[] = [];
+  let currentFeedEntries: FeedEntry[] = [];
+  let feedType: FeedType = "all";
+  let feedOffset = 0;
+  let feedHasMore = false;
+  let feedLoading = false;
+  let verifiedProfileIds = new Set<string>();
+  let verifiedPageIds = new Set<string>();
+  let postPageIds = new Map<string, string>();
+  let currentPostVideos = new Map<string, FeedVideo>();
+  let currentPostImages = new Map<string, PostImageMedia[]>();
+  let currentThreadInfo = new Map<string, FeedThreadInfo>();
+  let currentPostAudiences = new Map<string, PostAudience>();
+  let currentPolls = new Map<string, PollResult>();
+  let pollAdded = false;
+  let selectedVideo: SelectedVideo | null = null;
+  let quoteSourcePost: FeedPost | null = null;
+  let currentInteractions = new Map<string, PostInteraction>();
+  const pendingReactionPostIds = new Set<string>();
+  let storyGroups: StoryGroup[] = [];
+  let activeStoryGroupIndex = -1;
+  let activeStoryIndex = -1;
+  let storyAutoAdvanceTimer: number | undefined;
+  let storyProgressTimer: number | undefined;
+  let storyRefreshTimer: number | undefined;
+  let storyRenderSequence = 0;
+  let storyPreviewObjectUrl: string | null = null;
+  let storyTouchStartY: number | null = null;
+  let visibleMentionUsernames = new Set<string>();
+  let autocompleteInstanceId = 0;
+  let reportedPostIds = new Set<string>();
+  let reportedCommentIds = new Set<string>();
+  let feedRefreshTimer: number | undefined;
+  let feedRenderSequence = 0;
+  let feedLoadSequence = 0;
+  let videoPreviewObjectUrl: string | null = null;
+  let videoPreviewSequence = 0;
+  const postVideoObservers = new Set<IntersectionObserver>();
+  let imageSchemaAvailable = false;
+  let savedPostsAvailable = true;
+  let savedPostIds = new Set<string>();
+  const pendingBookmarkPostIds = new Set<string>();
+  let hoveredPostId: string | null = null;
+  let reportsAvailable = true;
+  let selectedPostImages: File[] = [];
+  const selectedImagePreviewUrls = new Set<string>();
+  const postImageObjectUrls = new Set<string>();
+
+  const setStatus = (text: string, kind: "info" | "error" | "success" = "info") => {
+    status.textContent = text;
+    status.dataset.kind = kind;
+    status.hidden = !text;
+  };
+
+  const isManagedPage = (value: unknown): value is ManagedPage => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && typeof row.name === "string"
+      && typeof row.slug === "string"
+      && (typeof row.avatar_url === "string" || row.avatar_url === null);
+  };
+
+  const updatePageComposerMode = () => {
+    const pageId = postIdentitySelect.value;
+    const hasThread = threadComposerList.childElementCount > 0;
+    if (
+      pageId
+      && (
+        selectedPostImages.length > 0
+        || selectedVideo !== null
+        || Boolean(scheduledAtInput.value)
+        || pollAdded
+        || hasThread
+      )
+    ) {
+      postIdentitySelect.value = "";
+      setStatus("Remove the selected media, poll, scheduled time, or thread before switching to a Page.", "error");
+    }
+    const asPage = Boolean(postIdentitySelect.value);
+    const isThread = threadComposerList.childElementCount > 0;
+    threadComposerList.hidden = !isThread;
+    addThreadButton.hidden = asPage || pollAdded || selectedPostImages.length > 0 || selectedVideo !== null;
+    addThreadButton.setAttribute("aria-expanded", String(isThread));
+    addThreadButton.disabled = isThread && threadComposerList.childElementCount >= 9;
+    postImageControls.hidden = asPage || pollAdded || isThread;
+    postScheduleField.hidden = asPage || pollAdded;
+    postAudienceField.hidden = asPage;
+    addPollButton.hidden = asPage || isThread;
+    saveDraftButton.hidden = asPage || pollAdded;
+    schedulePostButton.hidden = asPage || pollAdded;
+    pagePostingNote.hidden = !asPage;
+    postButton.textContent = asPage ? "Publish as Page" : isThread ? "Publish Thread" : "Share post";
+  };
+
+  const appendThreadComposer = () => {
+    if (threadComposerList.childElementCount >= 9) return;
+    const item = threadComposerTemplate.content.firstElementChild?.cloneNode(true);
+    if (!(item instanceof HTMLElement)) {
+      throw new Error("The thread composer could not be initialized.");
+    }
+    const title = item.querySelector<HTMLInputElement>("[data-thread-title]");
+    const category = item.querySelector<HTMLSelectElement>("[data-thread-category]");
+    const excerpt = item.querySelector<HTMLTextAreaElement>("[data-thread-excerpt]");
+    const removeButton = item.querySelector<HTMLButtonElement>(".thread-composer-remove");
+    if (!title || !category || !excerpt || !removeButton) {
+      throw new Error("The thread composer could not be initialized.");
+    }
+    const position = threadComposerList.childElementCount + 2;
+    title.setAttribute("aria-label", `Thread post ${position} title`);
+    category.setAttribute("aria-label", `Thread post ${position} category`);
+    excerpt.setAttribute("aria-label", `Thread post ${position} text`);
+    removeButton.addEventListener("click", () => {
+      item.remove();
+      updatePageComposerMode();
+    });
+    threadComposerList.append(item);
+    updatePageComposerMode();
+    title.focus();
+  };
+
+  const setPollComposer = (enabled: boolean) => {
+    pollAdded = enabled;
+    pollComposer.hidden = !enabled;
+    addPollButton.textContent = enabled ? "Remove Poll" : "Add Poll";
+    addPollButton.setAttribute("aria-expanded", String(enabled));
+    pollOptionInputs.forEach((input, index) => {
+      input.required = enabled && index < 2;
+      if (!enabled) input.value = "";
+    });
+    if (!enabled) pollDurationSelect.value = "86400";
+    updatePageComposerMode();
+  };
+  setPollComposer(false);
+
+  const loadManagedPages = async () => {
+    if (!supabase || !currentUser) return;
+    const { data, error } = await supabase.rpc("list_social_managed_pages");
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isManagedPage)) {
+      throw new Error("Managed Pages returned an unexpected response.");
+    }
+    postIdentitySelect.replaceChildren(new Option("Your personal profile", ""));
+    if (!data.length) {
+      postIdentityField.hidden = true;
+      managedPages = [];
+      updatePageComposerMode();
+      return;
+    }
+    managedPages = data;
+    for (const page of managedPages) {
+      const option = new Option(`Page: ${page.name}`, page.id);
+      postIdentitySelect.add(option);
+    }
+    postIdentityField.hidden = managedPages.length === 0;
+    updatePageComposerMode();
+  };
+
+  const errorMessage = (error: unknown) => {
+    if (error instanceof Error) return error.message;
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "message" in error &&
+      typeof error.message === "string"
+    ) {
+      return error.message;
+    }
+    return "Something went wrong. Please try again.";
+  };
+
+  const isMissingImagePathError = (error: { code: string; message: string }) =>
+    (error.code === "42703" || error.code === "PGRST204")
+    && error.message.includes("image_path");
+
+  const isMissingSavedPostsTable = (
+    error: unknown,
+  ): error is { code: string; message: string } =>
+    typeof error === "object"
+    && error !== null
+    && "code" in error
+    && typeof error.code === "string"
+    && (error.code === "42P01" || error.code === "PGRST205")
+    && "message" in error
+    && typeof error.message === "string"
+    && error.message.includes("saved_posts");
+
+  const isMissingPostReportsTable = (error: unknown) =>
+    typeof error === "object"
+    && error !== null
+    && "code" in error
+    && (error.code === "42P01" || error.code === "PGRST205")
+    && "message" in error
+    && typeof error.message === "string"
+    && error.message.includes("post_reports");
+
+  const refreshImageSchemaAvailability = async () => {
+    if (!supabase) return false;
+    const { error } = await supabase.from("posts").select("image_path").limit(0);
+    if (error) {
+      if (isMissingImagePathError(error)) {
+        imageSchemaAvailable = false;
+        return false;
+      }
+      throw error;
+    }
+
+    const { error: carouselSchemaError } = await supabase
+      .from("post_images")
+      .select("order_index")
+      .limit(0);
+    if (carouselSchemaError) {
+      if (
+        (carouselSchemaError.code === "42703" || carouselSchemaError.code === "PGRST204")
+        && carouselSchemaError.message.includes("order_index")
+      ) {
+        imageSchemaAvailable = false;
+        return false;
+      }
+      if (
+        (carouselSchemaError.code === "42P01" || carouselSchemaError.code === "PGRST205")
+        && carouselSchemaError.message.includes("post_images")
+      ) {
+        imageSchemaAvailable = false;
+        return false;
+      }
+      throw carouselSchemaError;
+    }
+
+    imageSchemaAvailable = true;
+    return true;
+  };
+
+  const clearImageObjectUrls = () => {
+    for (const objectUrl of postImageObjectUrls) URL.revokeObjectURL(objectUrl);
+    postImageObjectUrls.clear();
+  };
+
+  const renderSelectedImagePreviews = () => {
+    selectedImagePreviewUrls.forEach((url) => URL.revokeObjectURL(url));
+    selectedImagePreviewUrls.clear();
+    imagePreviewList.replaceChildren();
+    imageInput.value = "";
+    selectedPostImages.forEach((file, index) => {
+      const item = document.createElement("div");
+      item.className = "post-image-preview-item";
+      const preview = document.createElement("img");
+      preview.src = URL.createObjectURL(file);
+      selectedImagePreviewUrls.add(preview.src);
+      preview.alt = `Selected photo ${index + 1}: ${file.name}`;
+
+      const details = document.createElement("span");
+      details.className = "post-image-preview-order";
+      details.textContent = `${index + 1} of ${selectedPostImages.length}`;
+      const controls = document.createElement("div");
+      controls.className = "post-image-preview-actions";
+
+      const moveButton = (direction: -1 | 1, label: string, symbol: string) => {
+        const button = document.createElement("button");
+        button.className = "post-image-order-button";
+        button.type = "button";
+        button.textContent = symbol;
+        button.setAttribute("aria-label", label);
+        button.disabled = index + direction < 0 || index + direction >= selectedPostImages.length;
+        button.addEventListener("click", () => {
+          const nextIndex = index + direction;
+          if (nextIndex < 0 || nextIndex >= selectedPostImages.length) return;
+          [selectedPostImages[index], selectedPostImages[nextIndex]] =
+            [selectedPostImages[nextIndex], selectedPostImages[index]];
+          renderSelectedImagePreviews();
+        });
+        return button;
+      };
+
+      const removeButton = document.createElement("button");
+      removeButton.className = "post-image-remove-button";
+      removeButton.type = "button";
+      removeButton.textContent = "Remove";
+      removeButton.setAttribute("aria-label", `Remove photo ${index + 1}`);
+      removeButton.addEventListener("click", () => {
+        selectedPostImages.splice(index, 1);
+        renderSelectedImagePreviews();
+      });
+
+      controls.append(
+        moveButton(-1, `Move photo ${index + 1} earlier`, "↑"),
+        moveButton(1, `Move photo ${index + 1} later`, "↓"),
+        removeButton,
+      );
+      item.append(preview, details, controls);
+      imagePreviewList.append(item);
+    });
+    imagePreview.hidden = selectedPostImages.length === 0;
+    updatePageComposerMode();
+  };
+
+  const clearSelectedImage = () => {
+    selectedPostImages = [];
+    renderSelectedImagePreviews();
+  };
+
+  const clearSelectedVideo = (clearInput = true) => {
+    videoPreviewSequence += 1;
+    if (videoPreviewObjectUrl) URL.revokeObjectURL(videoPreviewObjectUrl);
+    videoPreviewObjectUrl = null;
+    selectedVideo = null;
+    if (clearInput) videoInput.value = "";
+    videoPreviewImage.removeAttribute("src");
+    videoPreview.hidden = true;
+    videoPreviewDetails.textContent = "";
+    videoUploadProgress.hidden = true;
+    videoUploadProgressBar.value = 0;
+    videoUploadProgressBar.removeAttribute("value");
+    videoUploadProgressLabel.textContent = "";
+  };
+
+  const clearPostVideoObservers = () => {
+    for (const observer of postVideoObservers) observer.disconnect();
+    postVideoObservers.clear();
+    document.querySelectorAll<HTMLVideoElement>(".post-video-player").forEach((video) => video.pause());
+  };
+
+  const formatVideoDuration = (duration: number) => {
+    const seconds = Math.floor(duration);
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  };
+
+  const makePostVideoFrame = (media: FeedVideo, titleText: string) => {
+    const frame = document.createElement("div");
+    frame.className = "post-video-frame";
+    const thumbnail = document.createElement("img");
+    thumbnail.className = "post-video-thumbnail";
+    thumbnail.src = media.thumbnail_src;
+    thumbnail.alt = `Video thumbnail for ${titleText}`;
+    thumbnail.loading = "lazy";
+    thumbnail.decoding = "async";
+
+    const video = document.createElement("video");
+    video.className = "post-video-player";
+    video.playsInline = true;
+    video.muted = true;
+    video.loop = true;
+    video.preload = "none";
+    video.poster = media.thumbnail_src;
+    video.setAttribute("aria-label", `Video attached to ${titleText}`);
+
+    const playButton = document.createElement("button");
+    playButton.className = "post-video-unmute";
+    playButton.type = "button";
+    playButton.textContent = "Tap for sound";
+    playButton.setAttribute("aria-label", "Unmute and open video controls");
+    const statusMessage = document.createElement("span");
+    statusMessage.className = "post-video-status";
+    statusMessage.hidden = true;
+    statusMessage.setAttribute("role", "status");
+
+    let sourceLoaded = false;
+    const startPlayback = async (withSound: boolean) => {
+      if (!sourceLoaded) {
+        video.src = media.video_src;
+        sourceLoaded = true;
+      }
+      video.muted = !withSound;
+      if (withSound) video.controls = true;
+      try {
+        await video.play();
+        statusMessage.hidden = true;
+        if (withSound) playButton.hidden = true;
+      } catch (error) {
+        console.info("Post video playback was blocked by the browser:", error);
+        statusMessage.textContent = "Tap to play this video.";
+        statusMessage.hidden = false;
+      }
+    };
+
+    video.addEventListener("playing", () => {
+      thumbnail.hidden = true;
+      statusMessage.hidden = true;
+    });
+    video.addEventListener("error", () => {
+      if (!video.isConnected) return;
+      statusMessage.textContent = "This video could not be played.";
+      statusMessage.hidden = false;
+    });
+    playButton.addEventListener("click", () => void startPlayback(true));
+    video.addEventListener("click", () => {
+      if (video.muted) void startPlayback(true);
+    });
+
+    frame.append(thumbnail, video, playButton, statusMessage);
+    if (typeof IntersectionObserver === "undefined") {
+      void startPlayback(false);
+    } else {
+      const observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (entry.target !== frame) continue;
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+            void startPlayback(false);
+          } else {
+            video.pause();
+          }
+        }
+      }, { threshold: [0, 0.6] });
+      observer.observe(frame);
+      postVideoObservers.add(observer);
+    }
+    return frame;
+  };
+
+  let refreshFeedAfterPoll: (() => Promise<boolean>) | null = null;
+
+  const formatPollTimeLeft = (endsAt: string) => {
+    const remaining = Date.parse(endsAt) - Date.now();
+    if (!Number.isFinite(remaining)) return "End time unavailable";
+    if (remaining <= 0) return "Poll ended";
+    if (remaining >= 86_400_000) {
+      const days = Math.ceil(remaining / 86_400_000);
+      return `${days} day${days === 1 ? "" : "s"} left`;
+    }
+    if (remaining >= 3_600_000) return `${Math.ceil(remaining / 3_600_000)} hours left`;
+    return `${Math.max(1, Math.ceil(remaining / 60_000))} minutes left`;
+  };
+
+  const voteOnPoll = async (poll: PollResult, optionId: string, buttons: HTMLButtonElement[]) => {
+    if (!supabase || !currentUser || !currentUser.email_confirmed_at) {
+      setStatus("Verify your email and sign in before voting.", "error");
+      return;
+    }
+    buttons.forEach((button) => { button.disabled = true; });
+    try {
+      const { error } = await supabase.functions.invoke("social-write", {
+        body: {
+          action: "vote_poll",
+          payload: { poll_id: poll.poll_id, option_id: optionId },
+        },
+      });
+      if (error) {
+        const message = rateLimitMessage(error, "poll votes") ?? await edgeFunctionMessage(error);
+        throw new Error(message ?? errorMessage(error));
+      }
+      if (!refreshFeedAfterPoll || !await refreshFeedAfterPoll()) {
+        setStatus("Your vote was recorded, but poll results could not refresh. Use Retry loading.", "error");
+        retryButton.hidden = false;
+        return;
+      }
+      setStatus("Your vote was recorded.", "success");
+    } catch (error) {
+      console.error("Could not save your poll vote:", error);
+      setStatus(
+        rateLimitMessage(error, "poll votes")
+          ?? `Could not save your vote: ${(await edgeFunctionMessage(error)) ?? errorMessage(error)}`,
+        "error",
+      );
+    } finally {
+      buttons.forEach((button) => { button.disabled = false; });
+    }
+  };
+
+  const makePoll = (postId: string) => {
+    const poll = currentPolls.get(postId);
+    if (!poll) return null;
+
+    const container = document.createElement("section");
+    container.className = "post-poll";
+    container.setAttribute("aria-label", `Poll: ${poll.question}`);
+    const options = document.createElement("div");
+    options.className = "poll-options";
+    const isExpired = Date.parse(poll.ends_at) <= Date.now();
+    const showResults = poll.my_option_id !== null || isExpired;
+    const voteButtons: HTMLButtonElement[] = [];
+
+    for (const option of poll.options) {
+      if (showResults) {
+        const percentage = poll.total_votes
+          ? Math.round((option.votes / poll.total_votes) * 100)
+          : 0;
+        const result = document.createElement("div");
+        result.className = "poll-result";
+        const label = document.createElement("span");
+        label.className = "poll-result-label";
+        label.textContent = `${percentage}% - ${option.text}`;
+        const track = document.createElement("span");
+        track.className = "poll-result-track";
+        track.setAttribute("aria-hidden", "true");
+        const fill = document.createElement("span");
+        fill.className = "poll-result-fill";
+        fill.style.width = `${percentage}%`;
+        track.append(fill);
+        result.append(label, track);
+        options.append(result);
+      } else {
+        const button = document.createElement("button");
+        button.className = "poll-vote-option";
+        button.type = "button";
+        button.textContent = option.text;
+        button.setAttribute("aria-label", `Vote for ${option.text}`);
+        button.addEventListener("click", () => void voteOnPoll(poll, option.id, voteButtons));
+        voteButtons.push(button);
+        options.append(button);
+      }
+    }
+
+    const footer = document.createElement("div");
+    footer.className = "poll-footer";
+    const voteCount = document.createElement("span");
+    voteCount.textContent = `${poll.total_votes} vote${poll.total_votes === 1 ? "" : "s"}`;
+    const timeLeft = document.createElement("time");
+    timeLeft.dateTime = poll.ends_at;
+    timeLeft.textContent = formatPollTimeLeft(poll.ends_at);
+    footer.append(voteCount, timeLeft);
+    container.append(options, footer);
+    return container;
+  };
+
+  const isFeedPost = (value: unknown): value is FeedPost => {
+    if (typeof value !== "object" || value === null) return false;
+    const post = value as Record<string, unknown>;
+    return post.feed_entry_type === "post"
+      && typeof post.feed_item_id === "string"
+      && typeof post.feed_created_at === "string"
+      && (typeof post.reposted_by === "string" || post.reposted_by === null)
+      && (typeof post.reposted_name === "string" || post.reposted_name === null)
+      && (typeof post.quote_text === "string" || post.quote_text === null)
+      && typeof post.id === "string"
+      && typeof post.author_id === "string"
+      && typeof post.author_name === "string"
+      && (typeof post.author_avatar_url === "string" || post.author_avatar_url === null)
+      && typeof post.category === "string"
+      && typeof post.title === "string"
+      && typeof post.excerpt === "string"
+      && (typeof post.image_path === "string" || post.image_path === null)
+      && (post.image_moderation_status === "ok" || post.image_moderation_status === "flagged" || post.image_moderation_status === "hidden")
+      && typeof post.status === "string"
+      && typeof post.created_at === "string";
+  };
+
+  const isProfessionalFeedEntry = (value: unknown): value is ProfessionalFeedEntry => {
+    if (typeof value !== "object" || value === null) return false;
+    const entry = value as Record<string, unknown>;
+    const commonFields = typeof entry.feed_item_id === "string"
+      && typeof entry.feed_created_at === "string"
+      && typeof entry.id === "string"
+      && typeof entry.author_id === "string"
+      && typeof entry.author_name === "string"
+      && (typeof entry.author_avatar_url === "string" || entry.author_avatar_url === null)
+      && typeof entry.category === "string"
+      && typeof entry.title === "string"
+      && typeof entry.excerpt === "string"
+      && typeof entry.created_at === "string";
+    if (!commonFields) return false;
+    if (entry.feed_entry_type === "article") {
+      return typeof entry.article_slug === "string"
+        && entry.job_location === null
+        && entry.job_is_remote === null
+        && entry.job_employment_type === null;
+    }
+    return entry.feed_entry_type === "job"
+      && entry.article_slug === null
+      && typeof entry.job_location === "string"
+      && typeof entry.job_is_remote === "boolean"
+      && typeof entry.job_employment_type === "string";
+  };
+
+  const isFeedEntry = (value: unknown): value is FeedEntry =>
+    isFeedPost(value) || isProfessionalFeedEntry(value);
+
+  const isFeedThreadPost = (value: unknown): value is FeedThreadPost => {
+    if (typeof value !== "object" || value === null) return false;
+    const post = value as Record<string, unknown>;
+    return typeof post.id === "string"
+      && (typeof post.thread_id === "string" || post.thread_id === null)
+      && (typeof post.thread_position === "number" || post.thread_position === null)
+      && typeof post.author_id === "string"
+      && typeof post.status === "string";
+  };
+
+  const isPostPageReference = (value: unknown): value is { id: string; page_id: string | null } => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string" && (typeof row.page_id === "string" || row.page_id === null);
+  };
+
+  const isPostImageMedia = (value: unknown): value is PostImageMedia => {
+    if (typeof value !== "object" || value === null) return false;
+    const image = value as Record<string, unknown>;
+    return typeof image.post_id === "string"
+      && typeof image.image_path === "string"
+      && image.image_path.length > 0
+      && typeof image.order_index === "number"
+      && Number.isInteger(image.order_index)
+      && image.order_index >= 0
+      && image.order_index <= 9
+      && (image.moderation_status === "ok"
+        || image.moderation_status === "flagged"
+        || image.moderation_status === "hidden");
+  };
+
+  const isPollResult = (value: unknown): value is PollResult => {
+    if (typeof value !== "object" || value === null) return false;
+    const poll = value as Record<string, unknown>;
+    return typeof poll.post_id === "string"
+      && typeof poll.poll_id === "string"
+      && typeof poll.question === "string"
+      && typeof poll.ends_at === "string"
+      && typeof poll.total_votes === "number"
+      && Number.isInteger(poll.total_votes)
+      && poll.total_votes >= 0
+      && (typeof poll.my_option_id === "string" || poll.my_option_id === null)
+      && Array.isArray(poll.options)
+      && poll.options.every((option) =>
+       typeof option === "object"
+       && option !== null
+       && "id" in option
+       && typeof option.id === "string"
+       && "text" in option
+       && typeof option.text === "string"
+       && "votes" in option
+       && typeof option.votes === "number"
+       && Number.isInteger(option.votes)
+       && option.votes >= 0
+      );
+  };
+
+  const isFeedComment = (value: unknown): value is FeedComment => {
+    if (typeof value !== "object" || value === null) return false;
+    const comment = value as Record<string, unknown>;
+    return typeof comment.id === "string"
+      && typeof comment.author_name === "string"
+      && typeof comment.body === "string"
+      && typeof comment.created_at === "string";
+  };
+
+  const isPostInteraction = (value: unknown): value is PostInteraction => {
+    if (typeof value !== "object" || value === null) return false;
+    const interaction = value as Record<string, unknown>;
+    const reactionCounts = interaction.reaction_counts;
+    const countsAreValid = typeof reactionCounts === "object"
+      && reactionCounts !== null
+      && reactionOptions.every(({ type }) =>
+        type in reactionCounts
+        && typeof (reactionCounts as Record<string, unknown>)[type] === "number"
+        && Number.isInteger((reactionCounts as Record<string, number>)[type])
+        && (reactionCounts as Record<string, number>)[type] >= 0
+      );
+    const validReaction = interaction.my_reaction === null
+      || reactionOptions.some(({ type }) => type === interaction.my_reaction);
+    return typeof interaction.post_id === "string"
+      && countsAreValid
+      && typeof interaction.reaction_count === "number"
+      && Number.isInteger(interaction.reaction_count)
+      && interaction.reaction_count >= 0
+      && validReaction
+      && typeof interaction.comment_count === "number"
+      && Array.isArray(interaction.comments)
+      && interaction.comments.every(isFeedComment);
+  };
+
+  const isStoryEntry = (value: unknown): value is StoryEntry => {
+    if (typeof value !== "object" || value === null) return false;
+    const story = value as Record<string, unknown>;
+    return typeof story.story_id === "string"
+      && typeof story.user_id === "string"
+      && typeof story.display_name === "string"
+      && (typeof story.avatar_url === "string" || story.avatar_url === null)
+      && typeof story.media_url === "string"
+      && (story.media_type === "image" || story.media_type === "video")
+      && typeof story.caption === "string"
+      && typeof story.created_at === "string"
+      && Number.isFinite(Date.parse(story.created_at))
+      && typeof story.expires_at === "string"
+      && Number.isFinite(Date.parse(story.expires_at))
+      && typeof story.viewed_by_me === "boolean"
+      && typeof story.view_count === "number"
+      && Number.isInteger(story.view_count)
+      && story.view_count >= 0;
+  };
+
+  const isStoryViewerEntry = (value: unknown): value is StoryViewerEntry => {
+    if (typeof value !== "object" || value === null) return false;
+    const viewer = value as Record<string, unknown>;
+    return (typeof viewer.viewer_id === "string" || viewer.viewer_id === null)
+      && typeof viewer.display_name === "string"
+      && (typeof viewer.avatar_url === "string" || viewer.avatar_url === null)
+      && typeof viewer.viewed_at === "string";
+  };
+
+  const formatDate = (value: string) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? "Recently"
+      : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(date);
+  };
+
+  const loadPostImage = async (
+    path: string,
+    image: HTMLImageElement,
+    loadingMessage: HTMLSpanElement,
+    renderSequence: number,
+  ) => {
+    if (!supabase) return;
+    try {
+      const objectUrl = await downloadPostImage(supabase, path);
+      if (renderSequence !== feedRenderSequence || !image.isConnected) {
+        URL.revokeObjectURL(objectUrl);
+        return;
+      }
+      postImageObjectUrls.add(objectUrl);
+      image.src = objectUrl;
+      image.hidden = false;
+      loadingMessage.hidden = true;
+    } catch (error) {
+      console.error("Could not load a post image:", error);
+      if (renderSequence === feedRenderSequence && image.isConnected) {
+        loadingMessage.textContent = "This photo could not be loaded.";
+        loadingMessage.dataset.kind = "error";
+      }
+    }
+  };
+
+  const makeComment = (comment: FeedComment, postId: string) => {
+    const item = document.createElement("article");
+    item.className = "comment-item";
+    const menu = document.createElement("details");
+    menu.className = "comment-report-menu";
+    const summary = document.createElement("summary");
+    summary.textContent = "•••";
+    summary.setAttribute("aria-label", "Comment actions");
+    const menuPanel = document.createElement("div");
+    menuPanel.className = "comment-report-panel";
+    const reportButton = document.createElement("button");
+    reportButton.type = "button";
+    reportButton.textContent = reportedCommentIds.has(comment.id) ? "Reported" : "Report";
+    reportButton.disabled = reportedCommentIds.has(comment.id);
+    const reason = document.createElement("select");
+    reason.name = "reason";
+    reason.required = true;
+    ["spam", "harassment", "inappropriate", "false_information", "other"].forEach((value) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = value === "spam" ? "Spam" : value === "harassment" ? "Harassment" : value === "inappropriate" ? "Inappropriate" : value === "false_information" ? "False information" : "Other";
+      reason.append(option);
+    });
+    const details = document.createElement("textarea");
+    details.maxLength = 400;
+    details.placeholder = "Additional details (optional)";
+    const submit = document.createElement("button");
+    submit.type = "button";
+    submit.className = "primary-button";
+    submit.textContent = "Send report";
+    menuPanel.append(reason, details, submit);
+    menu.append(summary, menuPanel);
+    submit.addEventListener("click", () => {
+      void reportComment(comment.id, reason.value, details.value, submit, reportButton, menu);
+    });
+    menuPanel.prepend(reportButton);
+    const author = document.createElement("span");
+    author.className = "comment-author";
+    author.textContent = comment.author_name;
+    const body = document.createElement("p");
+    body.className = "comment-body";
+    appendSocialTextLinks(body, comment.body, visibleMentionUsernames);
+    item.append(author, body, menu);
+    return item;
+  };
+
+  const makeReactionPicker = (postId: string, interaction: PostInteraction) => {
+    const picker = document.createElement("div");
+    picker.className = "post-reaction-picker";
+
+    const trigger = document.createElement("button");
+    trigger.className = "post-action post-reaction-trigger";
+    trigger.type = "button";
+    trigger.setAttribute("aria-haspopup", "true");
+    trigger.setAttribute("aria-pressed", String(interaction.my_reaction !== null));
+    trigger.setAttribute(
+      "aria-label",
+      interaction.my_reaction
+        ? `You reacted ${reactionOptions.find(({ type }) => type === interaction.my_reaction)?.label}. ${interaction.reaction_count} reactions.`
+        : `React to this post. ${interaction.reaction_count} reactions.`,
+    );
+    trigger.title = currentUser?.email_confirmed_at ? "Choose a reaction." : "Verify email to react.";
+
+    const emojiStack = document.createElement("span");
+    emojiStack.className = "post-reaction-emojis";
+    emojiStack.setAttribute("aria-hidden", "true");
+    const rankedReactions = reactionOptions
+      .filter(({ type }) => interaction.reaction_counts[type] > 0)
+      .sort((left, right) =>
+        interaction.reaction_counts[right.type] - interaction.reaction_counts[left.type]
+      );
+    const selectedReaction = interaction.my_reaction
+      ? reactionOptions.find(({ type }) => type === interaction.my_reaction)
+      : undefined;
+    const popularReactions = selectedReaction
+      ? [selectedReaction, ...rankedReactions.filter(({ type }) => type !== selectedReaction.type)].slice(0, 2)
+      : rankedReactions.slice(0, 2);
+    for (const reaction of popularReactions.length ? popularReactions : [reactionOptions[0]]) {
+      const emoji = document.createElement("span");
+      emoji.className = "post-reaction-emoji";
+      emoji.textContent = reaction.emoji;
+      emojiStack.append(emoji);
+    }
+    const total = document.createElement("span");
+    total.className = "post-reaction-total";
+    total.textContent = interaction.reaction_count ? String(interaction.reaction_count) : "React";
+    trigger.append(emojiStack, total);
+
+    const menu = document.createElement("div");
+    menu.className = "post-reaction-options";
+    menu.setAttribute("role", "group");
+    menu.setAttribute("aria-label", "Choose a reaction");
+    menu.hidden = true;
+
+    const setOpen = (open: boolean) => {
+      menu.hidden = !open;
+      trigger.setAttribute("aria-expanded", String(open));
+    };
+
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.addEventListener("click", () => {
+      if (!currentUser?.email_confirmed_at) setStatus("Verify email to react.", "error");
+      setOpen(Boolean(menu.hidden));
+    });
+    picker.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "mouse") setOpen(true);
+    });
+    picker.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "mouse" && !picker.contains(document.activeElement)) {
+        setOpen(false);
+      }
+    });
+    picker.addEventListener("focusout", (event) => {
+      if (!(event.relatedTarget instanceof Node) || !picker.contains(event.relatedTarget)) {
+        setOpen(false);
+      }
+    });
+    picker.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        trigger.focus();
+      }
+    });
+
+    for (const reaction of reactionOptions) {
+      const option = document.createElement("button");
+      option.className = "post-reaction-option";
+      option.type = "button";
+      option.disabled = pendingReactionPostIds.has(postId);
+      option.setAttribute("aria-pressed", String(interaction.my_reaction === reaction.type));
+      option.setAttribute("aria-label", reaction.label);
+      const emoji = document.createElement("span");
+      emoji.setAttribute("aria-hidden", "true");
+      emoji.textContent = reaction.emoji;
+      const label = document.createElement("span");
+      label.textContent = reaction.label;
+      option.append(emoji, label);
+      option.addEventListener("click", () => {
+        setOpen(false);
+        void updateReaction(
+          postId,
+          interaction.my_reaction === reaction.type ? null : reaction.type,
+        );
+      });
+      menu.append(option);
+    }
+
+    picker.append(trigger, menu);
+    return picker;
+  };
+
+  const updateBookmarkButton = (button: HTMLButtonElement, isSaved: boolean) => {
+    button.setAttribute("aria-pressed", String(isSaved));
+    button.setAttribute("aria-label", isSaved ? "Remove from Bookmarks" : "Add to Bookmarks");
+    button.title = `${isSaved ? "Remove from" : "Add to"} Bookmarks (press B while focused or hovered)`;
+    const iconPath = button.querySelector<SVGPathElement>("svg path");
+    if (iconPath) iconPath.setAttribute("fill", isSaved ? "currentColor" : "none");
+  };
+
+  const makePost = (post: FeedPost, interaction: PostInteraction) => {
+    const article = document.createElement("article");
+    article.className = "feed-post";
+    article.id = post.reposted_by ? `repost-${post.feed_item_id}` : `post-${post.id}`;
+    article.dataset.postId = post.id;
+    article.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "mouse") hoveredPostId = post.id;
+    });
+    article.addEventListener("pointerleave", () => {
+      if (hoveredPostId === post.id) hoveredPostId = null;
+    });
+
+    if (post.reposted_by && post.reposted_name) {
+      const repostLabel = document.createElement("p");
+      repostLabel.className = "repost-label";
+      repostLabel.textContent = `${post.reposted_name} reposted`;
+      const repostTime = document.createElement("time");
+      repostTime.dateTime = post.feed_created_at;
+      repostTime.textContent = formatDate(post.feed_created_at);
+      repostLabel.append(repostTime);
+      article.append(repostLabel);
+    }
+
+    if (post.quote_text) {
+      const quoteText = document.createElement("p");
+      quoteText.className = "quote-repost-text";
+      quoteText.textContent = post.quote_text;
+      article.append(quoteText);
+    }
+
+    const header = document.createElement("header");
+    header.className = "post-header";
+    const avatar = document.createElement("span");
+    avatar.className = "post-avatar";
+    avatar.setAttribute("aria-hidden", "true");
+    let avatarUrl: string | null = null;
+    if (post.author_avatar_url) {
+      try {
+        const parsedAvatarUrl = new URL(post.author_avatar_url, window.location.origin);
+        if (parsedAvatarUrl.protocol === "https:" || parsedAvatarUrl.origin === window.location.origin) {
+          avatarUrl = parsedAvatarUrl.href;
+        }
+      } catch {
+        avatarUrl = null;
+      }
+    }
+    if (avatarUrl) {
+      const avatarImage = document.createElement("img");
+      avatarImage.src = avatarUrl;
+      avatarImage.alt = "";
+      avatar.append(avatarImage);
+    } else {
+      avatar.textContent = post.author_name.trim().charAt(0).toUpperCase() || "i";
+    }
+
+    const byline = document.createElement("div");
+    byline.className = "post-byline";
+    const author = document.createElement("span");
+    author.className = "post-author";
+    author.textContent = post.author_name;
+    const pageId = postPageIds.get(post.id);
+    if (
+      (pageId && verifiedPageIds.has(pageId))
+      || (!pageId && verifiedProfileIds.has(post.author_id))
+    ) {
+      author.append(createVerifiedBadge());
+    }
+    const meta = document.createElement("time");
+    meta.className = "post-meta";
+    meta.dateTime = post.created_at;
+    meta.textContent = formatDate(post.created_at);
+    byline.append(author, meta);
+
+    const category = document.createElement("span");
+    category.className = "post-category";
+    category.textContent = post.category;
+    const ownAudience = post.author_id === currentUser?.id
+      ? currentPostAudiences.get(post.id)
+      : undefined;
+    if (ownAudience) {
+      const badge = document.createElement("span");
+      badge.className = "post-audience-badge";
+      const labels: Record<PostAudience, string> = {
+        public: "Public",
+        followers: "Followers",
+        close_friends: "Close Friends",
+        private: "Private",
+      };
+      const icons: Record<PostAudience, string> = {
+        public: "🌐",
+        followers: "👥",
+        close_friends: "💚",
+        private: "🔒",
+      };
+      badge.textContent = icons[ownAudience];
+      badge.setAttribute("aria-label", `Audience: ${labels[ownAudience]}`);
+      badge.title = `Audience: ${labels[ownAudience]}`;
+      header.append(avatar, byline, badge, category);
+    } else {
+      header.append(avatar, byline, category);
+    }
+
+    const title = document.createElement("h2");
+    title.className = "post-title";
+    appendSocialTextLinks(title, post.title, visibleMentionUsernames);
+    article.append(header, title);
+
+    if (post.excerpt) {
+      const excerpt = document.createElement("p");
+      excerpt.className = "post-excerpt";
+      appendSocialTextLinks(excerpt, post.excerpt, visibleMentionUsernames);
+      article.append(excerpt);
+    }
+
+    const threadInfo = currentThreadInfo.get(post.id);
+    if (threadInfo && threadInfo.post_count > 1) {
+      const threadLink = document.createElement("a");
+      threadLink.className = "thread-feed-link";
+      threadLink.href = `/thread/${encodeURIComponent(threadInfo.thread_id)}`;
+      threadLink.textContent = `Show this thread · ${threadInfo.post_count} posts`;
+      article.append(threadLink);
+    }
+
+    const poll = makePoll(post.id);
+    if (poll) article.append(poll);
+
+    const postImages = currentPostImages.get(post.id)
+      ?? (post.image_path
+        ? [{
+            post_id: post.id,
+            image_path: post.image_path,
+            order_index: 0,
+            moderation_status: post.image_moderation_status,
+          }]
+        : []);
+    if (postImages.length) {
+      const slides: PostCarouselSlide[] = postImages.map((postImage, index) => {
+        const imageFrame = document.createElement("div");
+        imageFrame.className = "post-image-frame";
+        if (postImage.moderation_status === "hidden") {
+          const hiddenMessage = document.createElement("span");
+          hiddenMessage.className = "post-image-hidden";
+          hiddenMessage.textContent = "Photo hidden pending review.";
+          imageFrame.append(hiddenMessage);
+          return { element: imageFrame };
+        }
+
+        const image = document.createElement("img");
+        image.className = postImage.moderation_status === "flagged"
+          ? "post-image post-image-blurred"
+          : "post-image";
+        image.alt = `Photo ${index + 1} of ${postImages.length} attached to ${post.title}`;
+        image.loading = "lazy";
+        image.decoding = "async";
+        image.hidden = true;
+        const loadingMessage = document.createElement("span");
+        loadingMessage.className = "post-image-status";
+        loadingMessage.setAttribute("role", "status");
+        loadingMessage.textContent = "Loading photo…";
+        imageFrame.append(image, loadingMessage);
+        if (postImage.moderation_status === "flagged") {
+          const reviewNote = document.createElement("span");
+          reviewNote.className = "post-image-review-note";
+          reviewNote.textContent = "This photo is blurred pending review.";
+          imageFrame.append(reviewNote);
+        }
+        return {
+          element: imageFrame,
+          onShow: () => void loadPostImage(
+            postImage.image_path,
+            image,
+            loadingMessage,
+            feedRenderSequence,
+          ),
+        };
+      });
+      article.append(createPostCarousel(slides, `Photos attached to ${post.title}`));
+    }
+    const videoMedia = currentPostVideos.get(post.id);
+    if (videoMedia) article.append(makePostVideoFrame(videoMedia, post.title));
+
+    const editForm = document.createElement("form");
+    editForm.className = "post-edit-form";
+    editForm.hidden = true;
+    let editButton: HTMLButtonElement | null = null;
+    const titleInput = document.createElement("input");
+    titleInput.name = "title";
+    titleInput.type = "text";
+    titleInput.maxLength = 140;
+    titleInput.required = true;
+    titleInput.value = post.title;
+    const titleLabel = document.createElement("label");
+    titleLabel.className = "post-edit-field";
+    titleLabel.textContent = "Post title";
+    titleLabel.append(titleInput);
+
+    const categoryInput = document.createElement("select");
+    categoryInput.name = "category";
+    categoryInput.required = true;
+    const categories = ["Building", "Design", "Community", "Learning", "Campus", "Question"];
+    if (!categories.includes(post.category)) categories.unshift(post.category);
+    for (const value of categories) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = value;
+      categoryInput.append(option);
+    }
+    categoryInput.value = post.category;
+    const categoryLabel = document.createElement("label");
+    categoryLabel.className = "post-edit-field";
+    categoryLabel.textContent = "Category";
+    categoryLabel.append(categoryInput);
+
+    const excerptInput = document.createElement("textarea");
+    excerptInput.name = "excerpt";
+    excerptInput.maxLength = 420;
+    excerptInput.rows = 3;
+    excerptInput.value = post.excerpt;
+    const excerptLabel = document.createElement("label");
+    excerptLabel.className = "post-edit-field";
+    excerptLabel.textContent = "Post text";
+    excerptLabel.append(excerptInput);
+
+    const editFormActions = document.createElement("div");
+    editFormActions.className = "post-edit-actions";
+    const saveEditButton = document.createElement("button");
+    saveEditButton.className = "primary-button";
+    saveEditButton.type = "submit";
+    saveEditButton.textContent = "Save changes";
+    const cancelEditButton = document.createElement("button");
+    cancelEditButton.className = "secondary-button";
+    cancelEditButton.type = "button";
+    cancelEditButton.textContent = "Cancel";
+    cancelEditButton.addEventListener("click", () => {
+      editForm.reset();
+      editForm.hidden = true;
+      editButton?.setAttribute("aria-expanded", "false");
+    });
+    editFormActions.append(saveEditButton, cancelEditButton);
+    editForm.append(titleLabel, categoryLabel, excerptLabel);
+    if (post.image_path) {
+      const imageNote = document.createElement("p");
+      imageNote.className = "post-edit-note";
+      imageNote.textContent = "The attached photo will stay unchanged.";
+      editForm.append(imageNote);
+    }
+    editForm.append(editFormActions);
+    editForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!editForm.reportValidity()) return;
+      void updatePost(post, titleInput, categoryInput, excerptInput, saveEditButton);
+    });
+    if (post.author_id === currentUser?.id) article.append(editForm);
+
+    const actions = document.createElement("div");
+    actions.className = "post-actions";
+    const repostMenu = document.createElement("details");
+    repostMenu.className = "post-repost-menu";
+    const repostSummary = document.createElement("summary");
+    repostSummary.className = "post-action";
+    repostSummary.textContent = "⟳ Repost";
+    repostSummary.setAttribute("aria-label", "Repost actions");
+    const repostOptions = document.createElement("div");
+    repostOptions.className = "post-repost-options";
+    const repostButton = document.createElement("button");
+    repostButton.type = "button";
+    repostButton.textContent = "Repost";
+    repostButton.addEventListener("click", () => {
+      repostMenu.open = false;
+      void createRepost(post, null);
+    });
+    const quoteButton = document.createElement("button");
+    quoteButton.type = "button";
+    quoteButton.textContent = "Quote";
+    quoteButton.addEventListener("click", () => {
+      repostMenu.open = false;
+      openQuoteComposer(post);
+    });
+    repostOptions.append(repostButton, quoteButton);
+    repostMenu.append(repostSummary, repostOptions);
+
+    const reactionPicker = makeReactionPicker(post.id, interaction);
+
+    const commentsButton = document.createElement("button");
+    commentsButton.className = "post-action";
+    commentsButton.type = "button";
+    commentsButton.setAttribute("aria-expanded", "false");
+    commentsButton.textContent = `${interaction.comment_count} ${interaction.comment_count === 1 ? "reply" : "replies"}`;
+
+    const saveButton = document.createElement("button");
+    saveButton.className = "post-action post-save-action";
+    saveButton.type = "button";
+    saveButton.dataset.postId = post.id;
+    saveButton.setAttribute("aria-keyshortcuts", "B");
+    saveButton.disabled = !savedPostsAvailable || pendingBookmarkPostIds.has(post.id);
+    const bookmarkIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    bookmarkIcon.setAttribute("viewBox", "0 0 24 24");
+    bookmarkIcon.setAttribute("aria-hidden", "true");
+    bookmarkIcon.setAttribute("focusable", "false");
+    const bookmarkPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    bookmarkPath.setAttribute("d", "M6.5 3.75h11a1 1 0 0 1 1 1v15l-6.5-4-6.5 4v-15a1 1 0 0 1 1-1z");
+    bookmarkPath.setAttribute("stroke", "currentColor");
+    bookmarkPath.setAttribute("stroke-width", "1.8");
+    bookmarkPath.setAttribute("stroke-linejoin", "round");
+    bookmarkIcon.append(bookmarkPath);
+    saveButton.append(bookmarkIcon);
+    updateBookmarkButton(saveButton, savedPostIds.has(post.id));
+    if (!savedPostsAvailable) {
+      saveButton.title = "Apply the saved-posts SQL migration to enable bookmarks.";
+    }
+    saveButton.addEventListener("click", () => void toggleSavedPost(post.id));
+
+    const reportButton = document.createElement("button");
+    reportButton.className = "post-action";
+    reportButton.type = "button";
+    reportButton.setAttribute("aria-expanded", "false");
+    reportButton.textContent = reportedPostIds.has(post.id) ? "Reported" : "Report";
+    reportButton.disabled = reportedPostIds.has(post.id) || !reportsAvailable;
+    if (!reportsAvailable) {
+      reportButton.title = "Apply the post-reports SQL migration to enable reporting.";
+    }
+
+    const reportForm = document.createElement("form");
+    reportForm.className = "post-report-form";
+    reportForm.hidden = true;
+    reportForm.setAttribute("aria-label", `Report ${post.title}`);
+    const reasonLabel = document.createElement("label");
+    reasonLabel.className = "post-edit-field";
+    reasonLabel.textContent = "Why are you reporting this post?";
+    const reasonInput = document.createElement("select");
+    reasonInput.name = "reason";
+    reasonInput.required = true;
+    const reasonOptions = [
+      ["", "Choose a reason"],
+      ["spam", "Spam"],
+      ["harassment", "Harassment or bullying"],
+      ["inappropriate", "Inappropriate content"],
+      ["false_information", "False or misleading information"],
+      ["other", "Other"],
+    ];
+    for (const [value, label] of reasonOptions) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      reasonInput.append(option);
+    }
+    reasonLabel.append(reasonInput);
+
+    const detailsLabel = document.createElement("label");
+    detailsLabel.className = "post-edit-field";
+    detailsLabel.textContent = "Additional details (optional)";
+    const detailsInput = document.createElement("textarea");
+    detailsInput.name = "details";
+    detailsInput.maxLength = 400;
+    detailsInput.rows = 3;
+    detailsInput.placeholder = "Add context to help the moderators review.";
+    detailsLabel.append(detailsInput);
+
+    const reportActions = document.createElement("div");
+    reportActions.className = "post-edit-actions";
+    const reportSubmit = document.createElement("button");
+    reportSubmit.className = "primary-button";
+    reportSubmit.type = "submit";
+    reportSubmit.textContent = "Send report";
+    const reportCancel = document.createElement("button");
+    reportCancel.className = "secondary-button";
+    reportCancel.type = "button";
+    reportCancel.textContent = "Cancel";
+    reportCancel.addEventListener("click", () => {
+      reportForm.reset();
+      reportForm.hidden = true;
+      reportButton.setAttribute("aria-expanded", "false");
+    });
+    reportActions.append(reportSubmit, reportCancel);
+    reportForm.append(reasonLabel, detailsLabel, reportActions);
+    reportButton.addEventListener("click", () => {
+      reportForm.hidden = !reportForm.hidden;
+      reportButton.setAttribute("aria-expanded", String(!reportForm.hidden));
+    });
+    reportForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!reportForm.reportValidity()) return;
+      void submitPostReport(
+        post.id,
+        reasonInput.value,
+        detailsInput.value,
+        reportButton,
+        reportSubmit,
+        reportForm,
+      );
+    });
+
+    if (post.author_id === currentUser?.id) {
+      editButton = document.createElement("button");
+      editButton.className = "post-action";
+      editButton.type = "button";
+      editButton.setAttribute("aria-expanded", "false");
+      editButton.textContent = "Edit";
+      editButton.addEventListener("click", () => {
+        editForm.hidden = !editForm.hidden;
+        editButton?.setAttribute("aria-expanded", String(!editForm.hidden));
+      });
+
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "post-action post-delete-action";
+      deleteButton.type = "button";
+      deleteButton.textContent = "Delete";
+      deleteButton.addEventListener("click", () => {
+        void deletePost(post, deleteButton);
+      });
+      actions.append(reactionPicker, commentsButton, repostMenu, saveButton, editButton, deleteButton);
+    } else {
+      actions.append(reactionPicker, commentsButton, repostMenu, saveButton, reportButton);
+    }
+
+    const panel = document.createElement("section");
+    panel.className = "comment-panel";
+    panel.hidden = true;
+    panel.setAttribute("aria-label", `Replies to ${post.title}`);
+    const commentList = document.createElement("div");
+    commentList.className = "comment-list";
+    if (interaction.comments.length) {
+      interaction.comments.forEach((comment) => commentList.append(makeComment(comment, post.id)));
+    } else {
+      const emptyComments = document.createElement("p");
+      emptyComments.className = "comment-empty";
+      emptyComments.textContent = "No replies yet. Start the conversation.";
+      commentList.append(emptyComments);
+    }
+
+    const commentForm = document.createElement("form");
+    commentForm.className = "comment-form";
+    const commentComposer = document.createElement("div");
+    commentComposer.className = "social-autocomplete";
+    const commentInput = document.createElement("textarea");
+    commentInput.name = "body";
+    commentInput.maxLength = 240;
+    commentInput.required = true;
+    commentInput.placeholder = "Write a reply…";
+    commentInput.setAttribute("aria-label", `Write a reply to ${post.title}`);
+    const commentSuggestions = document.createElement("div");
+    commentSuggestions.className = "social-suggestions";
+    commentSuggestions.id = `comment-suggestions-${++autocompleteInstanceId}`;
+    commentSuggestions.setAttribute("role", "listbox");
+    commentSuggestions.setAttribute("aria-label", "Reply suggestions");
+    commentSuggestions.hidden = true;
+    attachSocialAutocomplete(commentInput, commentSuggestions, supabase, (message) => {
+      setStatus(`Could not load suggestions: ${message}`, "error");
+    });
+    commentComposer.append(commentInput, commentSuggestions);
+    const commentSubmit = document.createElement("button");
+    commentSubmit.className = "primary-button";
+    commentSubmit.type = "submit";
+    commentSubmit.textContent = "Reply";
+    commentForm.append(commentComposer, commentSubmit);
+    commentForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      void addComment(post.id, commentInput, commentSubmit);
+    });
+
+    commentsButton.addEventListener("click", () => {
+      panel.hidden = !panel.hidden;
+      commentsButton.setAttribute("aria-expanded", String(!panel.hidden));
+    });
+    panel.append(commentList, commentForm);
+    article.append(actions, reportForm, panel);
+    return article;
+  };
+
+  const openQuoteComposer = (post: FeedPost) => {
+    if (currentUser && !currentUser.email_confirmed_at) {
+      setStatus("Please verify your email to repost.", "error");
+      return;
+    }
+    quoteSourcePost = post;
+    quoteTextInput.value = "";
+    quoteSourcePreview.replaceChildren();
+    const author = document.createElement("strong");
+    author.textContent = post.author_name;
+    const title = document.createElement("p");
+    appendSocialTextLinks(title, post.title, visibleMentionUsernames);
+    quoteSourcePreview.append(author, title);
+    if (post.excerpt) {
+      const excerpt = document.createElement("p");
+      appendSocialTextLinks(excerpt, post.excerpt, visibleMentionUsernames);
+      quoteSourcePreview.append(excerpt);
+    }
+    quoteDialog.showModal();
+    quoteTextInput.focus();
+  };
+
+  const createRepost = async (
+    post: FeedPost,
+    quoteText: string | null,
+    button?: HTMLButtonElement,
+  ) => {
+    if (!supabase || !currentUser) {
+      setStatus("Sign in again before reposting.", "error");
+      return;
+    }
+    if (!currentUser.email_confirmed_at) {
+      setStatus("Please verify your email to repost.", "error");
+      return;
+    }
+
+    if (button) button.disabled = true;
+    try {
+      const { error } = await supabase.functions.invoke("social-write", {
+        body: {
+          action: "create_repost",
+          payload: { post_id: post.id, quote_text: quoteText },
+        },
+      });
+      if (error) throw error;
+
+      if (quoteDialog.open) quoteDialog.close();
+      quoteForm.reset();
+      quoteSourcePost = null;
+      if (!await loadFeed(false)) {
+        setStatus("Your repost was shared, but the feed could not refresh. Use Retry loading.", "error");
+        retryButton.hidden = false;
+        return;
+      }
+      setStatus("Reposted.", "success");
+    } catch (error) {
+      const backendMessage = await edgeFunctionMessage(error);
+      setStatus(
+        rateLimitMessage(error, "reposts")
+          ?? `Could not repost this post: ${backendMessage ?? errorMessage(error)}`,
+        "error",
+      );
+    } finally {
+      if (button) button.disabled = false;
+    }
+  };
+
+  quoteForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!quoteSourcePost) {
+      setStatus("Choose a post to quote before reposting.", "error");
+      return;
+    }
+    const quoteText = quoteTextInput.value.trim();
+    if (!quoteText) {
+      setStatus("Add your thoughts before quote reposting.", "error");
+      quoteTextInput.focus();
+      return;
+    }
+    void createRepost(quoteSourcePost, quoteText, quoteSubmitButton);
+  });
+
+  quoteCancelButton.addEventListener("click", () => {
+    quoteDialog.close();
+    quoteForm.reset();
+    quoteSourcePost = null;
+  });
+
+  const makeProfessionalFeedItem = (entry: ProfessionalFeedEntry) => {
+    const item = document.createElement("article");
+    item.className = "feed-post professional-feed-item";
+    const header = document.createElement("header");
+    header.className = "professional-feed-header";
+    const kind = document.createElement("span");
+    kind.className = "professional-feed-kind";
+    kind.textContent = entry.feed_entry_type === "article" ? "Article" : "Job opening";
+    const author = document.createElement("span");
+    author.className = "professional-feed-author";
+    author.textContent = entry.author_name;
+    const time = document.createElement("time");
+    time.dateTime = entry.feed_created_at;
+    const publishedAt = new Date(entry.feed_created_at);
+    time.textContent = Number.isNaN(publishedAt.getTime())
+      ? "Recently"
+      : publishedAt.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+    header.append(kind, author, time);
+
+    const title = document.createElement("h2");
+    title.className = "professional-feed-title";
+    title.textContent = entry.title;
+    item.append(header, title);
+
+    if (entry.feed_entry_type === "job") {
+      const details = document.createElement("p");
+      details.className = "professional-feed-details";
+      details.textContent = [
+        entry.job_location,
+        entry.job_is_remote ? "Remote" : "",
+        entry.job_employment_type?.replaceAll("-", " "),
+      ].filter(Boolean).join(" · ");
+      if (details.textContent) item.append(details);
+    }
+
+    if (entry.excerpt) {
+      const excerpt = document.createElement("p");
+      excerpt.className = "professional-feed-excerpt";
+      excerpt.textContent = entry.excerpt;
+      item.append(excerpt);
+    }
+
+    const link = document.createElement("a");
+    link.className = "professional-feed-link";
+    link.href = entry.feed_entry_type === "article"
+      ? `/articles/${encodeURIComponent(entry.article_slug ?? "")}`
+      : `/jobs/${encodeURIComponent(entry.id)}`;
+    link.textContent = entry.feed_entry_type === "article" ? "Read article" : "View job";
+    item.append(link);
+    return item;
+  };
+
+  const renderFeed = () => {
+    feedRenderSequence += 1;
+    clearImageObjectUrls();
+    clearPostVideoObservers();
+    feedList.replaceChildren();
+    if (!currentFeedEntries.length) {
+      const empty = document.createElement("div");
+      empty.className = "feed-empty";
+      const heading = document.createElement("strong");
+      const hasFilters = Boolean(feedSearchInput.value.trim() || feedCategorySelect.value);
+      heading.textContent = hasFilters
+        ? "No matching updates."
+        : feedType === "professional"
+          ? "No professional updates yet."
+          : feedType === "social"
+            ? "No social updates yet."
+            : "A fresh start.";
+      const text = document.createElement("span");
+      text.textContent = hasFilters
+        ? "Try a different title, category, or feed."
+        : feedType === "professional"
+          ? "Jobs, articles, and Company Page updates will appear here."
+          : feedType === "social"
+            ? "Personal posts, polls, images, videos, and threads will appear here."
+            : "There are no published updates in your feed yet. Share the first idea with your community.";
+      empty.append(heading, text);
+      feedList.append(empty);
+      return;
+    }
+    currentFeedEntries.forEach((entry) => {
+      if (entry.feed_entry_type !== "post") {
+        feedList.append(makeProfessionalFeedItem(entry));
+        return;
+      }
+      const interaction = currentInteractions.get(entry.id);
+      if (!interaction) throw new Error("An interaction summary was missing for a feed post.");
+      feedList.append(makePost(entry, interaction));
+    });
+  };
+
+  const loadFeed = async (announceLoading = true, append = false): Promise<boolean> => {
+    const viewer = currentUser;
+    if (!supabase || !viewer) return false;
+    if (append && (!feedHasMore || feedLoading)) return false;
+    const requestSequence = ++feedLoadSequence;
+    feedLoading = true;
+    retryButton.hidden = true;
+    loadMoreButton.disabled = true;
+    if (!append) loadMoreButton.hidden = true;
+    if (announceLoading) setStatus(append ? "Loading more updates…" : "Loading your feed…");
+
+    try {
+      const titleSearch = feedSearchInput.value.trim();
+      const categoryFilter = feedCategorySelect.value;
+      const hasFilters = Boolean(titleSearch || categoryFilter);
+      const offset = append ? feedOffset : 0;
+      const { data: feedData, error: feedError } = await supabase.rpc("get_social_feed", {
+        p_title_search: titleSearch || null,
+        p_category: categoryFilter || null,
+        p_feed_type: feedType,
+        p_limit: FEED_PAGE_SIZE,
+        p_offset: offset,
+      });
+      if (feedError) throw feedError;
+      if (!Array.isArray(feedData) || !feedData.every(isFeedEntry)) {
+        throw new Error("The feed returned data in an unexpected format.");
+      }
+
+      const { data: privacyData, error: privacyError } = await supabase.rpc("list_privacy_users");
+      if (privacyError && privacyError.code !== "PGRST202") throw privacyError;
+      const mutedUserIds = new Set(
+        Array.isArray(privacyData)
+          ? privacyData
+              .filter((item): item is { category: string; user_id: string } =>
+                typeof item === "object"
+                && item !== null
+                && "category" in item
+                && item.category === "muted"
+                && "user_id" in item
+                && typeof item.user_id === "string")
+              .map((item) => item.user_id)
+          : [],
+      );
+      const entries = feedData.filter(isFeedEntry).filter((entry) =>
+        !mutedUserIds.has(entry.author_id)
+        && (entry.feed_entry_type !== "post" || !entry.reposted_by || !mutedUserIds.has(entry.reposted_by))
+      );
+      const posts = entries.filter((entry): entry is FeedPost => entry.feed_entry_type === "post");
+      const nextPostVideos = append ? new Map(currentPostVideos) : new Map<string, FeedVideo>();
+      const nextPostAudiences = append ? new Map(currentPostAudiences) : new Map<string, PostAudience>();
+      const nextThreadInfo = append ? new Map(currentThreadInfo) : new Map<string, FeedThreadInfo>();
+      let videoLoadWarning = false;
+      const interactions = append ? new Map(currentInteractions) : new Map<string, PostInteraction>();
+      const polls = append ? new Map(currentPolls) : new Map<string, PollResult>();
+      const postImages = append ? new Map(currentPostImages) : new Map<string, PostImageMedia[]>();
+      const nextSavedPostIds = append ? new Set(savedPostIds) : new Set<string>();
+      const nextReportedPostIds = append ? new Set(reportedPostIds) : new Set<string>();
+      const nextPostPageIds = append ? new Map(postPageIds) : new Map<string, string>();
+      const nextVerifiedProfileIds = append ? new Set(verifiedProfileIds) : new Set<string>();
+      const nextVerifiedPageIds = append ? new Set(verifiedPageIds) : new Set<string>();
+      if (posts.length) {
+        const postIds = [...new Set(posts.map((post) => post.id))];
+        const { data: postPageData, error: postPageError } = await supabase
+          .from("posts")
+          .select("id,page_id")
+          .in("id", postIds);
+        if (postPageError) throw postPageError;
+        if (!Array.isArray(postPageData) || !postPageData.every(isPostPageReference)) {
+          throw new Error("Post Page metadata returned data in an unexpected format.");
+        }
+        postPageData.forEach((row) => {
+          if (row.page_id) nextPostPageIds.set(row.id, row.page_id);
+        });
+        const [profileIds, pageIds] = await Promise.all([
+          loadVerifiedProfileIds(
+            supabase,
+            posts.filter((post) => !nextPostPageIds.has(post.id)).map((post) => post.author_id),
+          ),
+          loadVerifiedPageIds(supabase, [...nextPostPageIds.values()]),
+        ]);
+        profileIds.forEach((id) => nextVerifiedProfileIds.add(id));
+        pageIds.forEach((id) => nextVerifiedPageIds.add(id));
+        const { data: threadRootData, error: threadRootError } = await supabase
+          .from("posts")
+          .select("id,thread_id,thread_position,author_id,status")
+          .in("id", postIds);
+        if (threadRootError) throw threadRootError;
+        if (!Array.isArray(threadRootData) || !threadRootData.every(isFeedThreadPost)) {
+          throw new Error("Thread metadata returned data in an unexpected format.");
+        }
+        const threadIds = [...new Set(threadRootData.flatMap((post) =>
+          post.status === "published"
+            && post.thread_id !== null
+            && post.thread_position === 0
+            && !mutedUserIds.has(post.author_id)
+            ? [post.thread_id]
+            : []
+        ))];
+        if (threadIds.length) {
+          const { data: threadPostData, error: threadPostError } = await supabase
+            .from("posts")
+            .select("id,thread_id,thread_position,author_id,status")
+            .in("thread_id", threadIds)
+            .eq("status", "published");
+          if (threadPostError) throw threadPostError;
+          if (!Array.isArray(threadPostData) || !threadPostData.every(isFeedThreadPost)) {
+            throw new Error("Thread posts returned data in an unexpected format.");
+          }
+          const visibleThreadCounts = new Map<string, number>();
+          for (const post of threadPostData) {
+            if (
+              post.thread_id === null
+              || post.thread_position === null
+              || mutedUserIds.has(post.author_id)
+            ) {
+              continue;
+            }
+            visibleThreadCounts.set(
+              post.thread_id,
+              (visibleThreadCounts.get(post.thread_id) ?? 0) + 1,
+            );
+          }
+          for (const threadId of threadIds) {
+            const postCount = visibleThreadCounts.get(threadId) ?? 0;
+            if (postCount > 1) nextThreadInfo.set(threadId, { thread_id: threadId, post_count: postCount });
+          }
+        }
+        const ownPostIds = posts
+          .filter((post) => post.author_id === viewer.id)
+          .map((post) => post.id);
+        if (ownPostIds.length) {
+          const { data: audienceData, error: audienceError } = await supabase
+            .from("posts")
+            .select("id,audience")
+            .eq("author_id", viewer.id)
+            .in("id", ownPostIds);
+          if (audienceError) throw audienceError;
+          if (!Array.isArray(audienceData)) {
+            throw new Error("Post audiences returned data in an unexpected format.");
+          }
+          for (const value of audienceData) {
+            if (
+              typeof value !== "object"
+              || value === null
+              || !("id" in value)
+              || typeof value.id !== "string"
+              || !("audience" in value)
+              || typeof value.audience !== "string"
+              || !isPostAudience(value.audience)
+            ) {
+              throw new Error("Post audiences returned data in an unexpected format.");
+            }
+            nextPostAudiences.set(value.id, value.audience);
+          }
+        }
+        const { data: videoData, error: videoError } = await supabase
+          .from("post_videos")
+          .select("post_id,url,thumbnail_url,duration_seconds,width,height")
+          .in("post_id", postIds);
+        if (videoError) throw videoError;
+        if (!Array.isArray(videoData) || !videoData.every(isPostVideoMedia)) {
+          throw new Error("Video metadata returned data in an unexpected format.");
+        }
+        const { data: imageData, error: imageError } = await supabase
+          .from("post_images")
+          .select("post_id,image_path,order_index,moderation_status")
+          .in("post_id", postIds)
+          .order("order_index", { ascending: true });
+        if (imageError) throw imageError;
+        if (!Array.isArray(imageData) || !imageData.every(isPostImageMedia)) {
+          throw new Error("Post image metadata returned data in an unexpected format.");
+        }
+        imageData.forEach((image) => {
+          const images = postImages.get(image.post_id) ?? [];
+          images.push(image);
+          postImages.set(image.post_id, images);
+        });
+        try {
+          const signedVideos = await signPostVideoMediaBatch(supabase, videoData);
+          signedVideos.forEach((video) => {
+            if (video) nextPostVideos.set(video.post_id, video);
+            else videoLoadWarning = true;
+          });
+        } catch (error) {
+          console.error("Could not create secure links for feed videos:", error);
+          videoLoadWarning = true;
+        }
+
+        const { data: interactionData, error: interactionError } = await supabase.rpc(
+          "get_social_post_interactions",
+          { p_post_ids: postIds },
+        );
+        if (interactionError) throw interactionError;
+        if (!Array.isArray(interactionData) || !interactionData.every(isPostInteraction)) {
+          throw new Error("The feed interactions returned data in an unexpected format.");
+        }
+        interactionData.forEach((item) => interactions.set(item.post_id, item));
+        if (posts.some((post) => !interactions.has(post.id))) {
+          throw new Error("Some feed interaction data is missing. Please reload the feed.");
+        }
+
+        const { data: pollData, error: pollError } = await supabase.rpc("get_social_poll_results", {
+          p_post_ids: postIds,
+        });
+        if (pollError) throw pollError;
+        if (!Array.isArray(pollData) || !pollData.every(isPollResult)) {
+          throw new Error("Poll results returned data in an unexpected format.");
+        }
+        pollData.forEach((poll) => polls.set(poll.post_id, poll));
+
+        const { data: savedData, error: savedError } = await supabase
+          .from("saved_posts")
+          .select("post_id")
+          .eq("user_id", viewer.id)
+          .in("post_id", postIds);
+        if (savedError) {
+          if (!isMissingSavedPostsTable(savedError)) throw savedError;
+          savedPostsAvailable = false;
+        } else {
+          savedPostsAvailable = true;
+          savedData?.forEach((savedPost) => nextSavedPostIds.add(savedPost.post_id));
+        }
+
+        const { data: reportData, error: reportError } = await supabase
+          .from("post_reports")
+          .select("post_id")
+          .eq("reporter_id", viewer.id)
+          .in("post_id", postIds);
+        if (reportError) {
+          if (!isMissingPostReportsTable(reportError)) throw reportError;
+          reportsAvailable = false;
+        } else {
+          reportsAvailable = true;
+          reportData?.forEach((report) => nextReportedPostIds.add(report.post_id));
+        }
+        const commentReportResult = await supabase
+          .from("comment_reports")
+          .select("comment_id")
+          .eq("reporter_id", viewer.id);
+        if (!commentReportResult.error) {
+          reportedCommentIds = new Set(
+            (commentReportResult.data ?? []).map((report) => report.comment_id),
+          );
+        } else if (commentReportResult.error.code !== "PGRST205") {
+          console.error("Could not load reported comments:", commentReportResult.error);
+        }
+      }
+
+      const incomingKeys = new Set(currentFeedEntries.map((entry) =>
+        `${entry.feed_entry_type}:${entry.feed_item_id}`
+      ));
+      const mergedFeedEntries = append
+        ? [...currentFeedEntries, ...entries.filter((entry) =>
+          !incomingKeys.has(`${entry.feed_entry_type}:${entry.feed_item_id}`)
+        )]
+        : entries;
+      const mergedPosts = mergedFeedEntries.filter((entry): entry is FeedPost =>
+        entry.feed_entry_type === "post"
+      );
+      const mentionTexts = mergedPosts.flatMap((post) => [
+        post.title,
+        post.excerpt,
+        post.quote_text ?? "",
+        ...(interactions.get(post.id)?.comments.map((comment) => comment.body) ?? []),
+      ]);
+      visibleMentionUsernames = await loadVisibleMentionUsernames(supabase, mentionTexts);
+
+      if (requestSequence !== feedLoadSequence) return false;
+      currentFeedEntries = mergedFeedEntries;
+      currentPosts = mergedPosts;
+      postPageIds = nextPostPageIds;
+      verifiedProfileIds = nextVerifiedProfileIds;
+      verifiedPageIds = nextVerifiedPageIds;
+      currentPostVideos = nextPostVideos;
+      currentPostImages = postImages;
+      currentThreadInfo = nextThreadInfo;
+      currentPostAudiences = nextPostAudiences;
+      currentPolls = polls;
+      currentInteractions = interactions;
+      savedPostIds = nextSavedPostIds;
+      reportedPostIds = nextReportedPostIds;
+      feedOffset = offset + feedData.length;
+      feedHasMore = feedData.length === FEED_PAGE_SIZE;
+      renderFeed();
+      const feedMessage = currentFeedEntries.length
+        ? `Showing ${currentFeedEntries.length} ${hasFilters ? "matching " : ""}${feedType === "all" ? "recent updates" : `${feedType} updates`}.`
+        : "";
+      loadMoreButton.hidden = !feedHasMore;
+      setStatus(
+        videoLoadWarning
+          ? `${feedMessage}${feedMessage ? " " : ""}Some video previews could not be loaded.`
+          : feedMessage,
+        videoLoadWarning ? "error" : "success",
+      );
+      return true;
+    } catch (error) {
+      if (requestSequence !== feedLoadSequence) return false;
+      setStatus(`Could not load your feed: ${errorMessage(error)}`, "error");
+      retryButton.hidden = false;
+      return false;
+    } finally {
+      if (requestSequence === feedLoadSequence) {
+        feedLoading = false;
+        loadMoreButton.disabled = false;
+      }
+    }
+  };
+
+  refreshFeedAfterPoll = () => loadFeed(false);
+
+  const renderStories = () => {
+    storiesList.replaceChildren();
+    if (!storyGroups.length) {
+      const empty = document.createElement("p");
+      empty.className = "stories-empty";
+      empty.textContent = "No active stories yet.";
+      storiesList.append(empty);
+      return;
+    }
+
+    storyGroups.forEach((group, groupIndex) => {
+      const unseen = group.stories.some((story) => !story.viewed_by_me);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `story-avatar-button${unseen ? " story-unseen" : ""}`;
+      button.setAttribute("aria-label", `${group.display_name}'s ${unseen ? "unseen" : "seen"} story`);
+
+      const avatar = document.createElement("span");
+      avatar.className = "story-avatar";
+      if (group.avatar_url) {
+        const image = document.createElement("img");
+        image.src = group.avatar_url;
+        image.alt = "";
+        image.loading = "lazy";
+        avatar.append(image);
+      } else {
+        avatar.textContent = group.display_name.trim().charAt(0).toLocaleUpperCase("en") || "?";
+      }
+
+      const name = document.createElement("span");
+      name.className = "story-avatar-name";
+      name.textContent = group.user_id === currentUser?.id ? "Your story" : group.display_name;
+      button.append(avatar, name);
+      button.addEventListener("click", () => {
+        const firstUnseen = group.stories.findIndex((story) => !story.viewed_by_me);
+        openStory(groupIndex, firstUnseen >= 0 ? firstUnseen : 0);
+      });
+      storiesList.append(button);
+    });
+  };
+
+  const loadStories = async () => {
+    if (!supabase || !currentUser || storyViewerDialog.open) return;
+    try {
+      const { data, error } = await supabase.rpc("get_social_stories");
+      if (error) throw error;
+      if (storyViewerDialog.open) return;
+      if (!Array.isArray(data) || !data.every(isStoryEntry)) {
+        throw new Error("Stories returned data in an unexpected format.");
+      }
+
+      const groups = new Map<string, StoryGroup>();
+      const now = Date.now();
+      for (const story of data) {
+        if (Date.parse(story.expires_at) <= now) continue;
+        let group = groups.get(story.user_id);
+        if (!group) {
+          group = {
+            user_id: story.user_id,
+            display_name: story.display_name,
+            avatar_url: story.avatar_url,
+            stories: [],
+          };
+          groups.set(story.user_id, group);
+        }
+        group.stories.push({
+          ...story,
+          viewed_by_me: story.user_id === currentUser.id || story.viewed_by_me,
+        });
+      }
+
+      storyGroups = [...groups.values()];
+      for (const group of storyGroups) {
+        group.stories.sort((left, right) => Date.parse(left.created_at) - Date.parse(right.created_at));
+      }
+      storyGroups.sort((left, right) => {
+        const leftLatest = Date.parse(left.stories[left.stories.length - 1].created_at);
+        const rightLatest = Date.parse(right.stories[right.stories.length - 1].created_at);
+        return rightLatest - leftLatest;
+      });
+      renderStories();
+    } catch (error) {
+      console.error("Stories could not be loaded:", error);
+      storiesList.replaceChildren();
+      const unavailable = document.createElement("p");
+      unavailable.className = "stories-empty stories-error";
+      unavailable.textContent = `Stories are unavailable: ${errorMessage(error)}`;
+      storiesList.append(unavailable);
+    }
+  };
+
+  const resetStoryViewer = () => {
+    storyRenderSequence += 1;
+    window.clearTimeout(storyAutoAdvanceTimer);
+    window.clearTimeout(storyProgressTimer);
+    storyAutoAdvanceTimer = undefined;
+    storyProgressTimer = undefined;
+    storyViewerVideo.pause();
+    storyViewerImage.removeAttribute("src");
+    storyViewerVideo.removeAttribute("src");
+    storyViewerVideo.load();
+    storyViewerImage.hidden = true;
+    storyViewerVideo.hidden = true;
+    storyViewerCaption.textContent = "";
+    storyViewerAuthor.replaceChildren();
+    storyViewerTime.textContent = "";
+    storyViewerTime.dateTime = "";
+    storyProgressBars.replaceChildren();
+    storyViewersPanel.replaceChildren();
+    storyViewersPanel.hidden = true;
+    storyViewersButton.hidden = true;
+    activeStoryGroupIndex = -1;
+    activeStoryIndex = -1;
+  };
+
+  const closeStoryViewer = () => {
+    if (storyViewerDialog.open) storyViewerDialog.close();
+    resetStoryViewer();
+  };
+
+  const loadStoryViewers = async () => {
+    if (!supabase || !currentUser || activeStoryGroupIndex < 0 || activeStoryIndex < 0) return;
+    const story = storyGroups[activeStoryGroupIndex]?.stories[activeStoryIndex];
+    if (!story || story.user_id !== currentUser.id) return;
+
+    storyViewersPanel.hidden = false;
+    storyViewersPanel.textContent = "Loading viewers…";
+    try {
+      const { data, error } = await supabase.rpc("get_social_story_viewers", {
+        p_story_id: story.story_id,
+      });
+      if (error) throw error;
+      if (storyGroups[activeStoryGroupIndex]?.stories[activeStoryIndex]?.story_id !== story.story_id) return;
+      if (!Array.isArray(data) || !data.every(isStoryViewerEntry)) {
+        throw new Error("Story viewers returned data in an unexpected format.");
+      }
+      story.view_count = data.length;
+      storyViewersButton.textContent = `Viewers (${story.view_count})`;
+      storyViewersPanel.replaceChildren();
+      if (!data.length) {
+        storyViewersPanel.textContent = "No one has viewed this story yet.";
+        return;
+      }
+      for (const viewer of data) {
+        const row = document.createElement("div");
+        row.className = "story-viewer-row";
+        const name = document.createElement("span");
+        name.textContent = viewer.display_name;
+        const viewedAt = document.createElement("time");
+        viewedAt.dateTime = viewer.viewed_at;
+        viewedAt.textContent = formatDate(viewer.viewed_at);
+        row.append(name, viewedAt);
+        storyViewersPanel.append(row);
+      }
+    } catch (error) {
+      if (storyGroups[activeStoryGroupIndex]?.stories[activeStoryIndex]?.story_id !== story.story_id) return;
+      console.error("Story viewers could not be loaded:", error);
+      storyViewersPanel.textContent = `Could not load viewers: ${errorMessage(error)}`;
+    }
+  };
+
+  const navigateStory = (direction: -1 | 1) => {
+    if (activeStoryGroupIndex < 0 || activeStoryIndex < 0) return;
+    const currentGroup = storyGroups[activeStoryGroupIndex];
+    const nextStoryIndex = activeStoryIndex + direction;
+    if (nextStoryIndex >= 0 && nextStoryIndex < currentGroup.stories.length) {
+      activeStoryIndex = nextStoryIndex;
+      void showActiveStory();
+      return;
+    }
+
+    const nextGroupIndex = activeStoryGroupIndex + direction;
+    if (nextGroupIndex < 0 || nextGroupIndex >= storyGroups.length) {
+      closeStoryViewer();
+      return;
+    }
+    activeStoryGroupIndex = nextGroupIndex;
+    const nextGroup = storyGroups[nextGroupIndex];
+    if (direction > 0) {
+      const firstUnseen = nextGroup.stories.findIndex((story) => !story.viewed_by_me);
+      activeStoryIndex = firstUnseen >= 0 ? firstUnseen : 0;
+    } else {
+      activeStoryIndex = nextGroup.stories.length - 1;
+    }
+    void showActiveStory();
+  };
+
+  const showActiveStory = async () => {
+    if (!supabase || !currentUser || activeStoryGroupIndex < 0 || activeStoryIndex < 0) return;
+    const story = storyGroups[activeStoryGroupIndex]?.stories[activeStoryIndex];
+    if (!story) {
+      closeStoryViewer();
+      return;
+    }
+    const remainingMs = Date.parse(story.expires_at) - Date.now();
+    if (remainingMs <= 0) {
+      navigateStory(1);
+      return;
+    }
+
+    window.clearTimeout(storyAutoAdvanceTimer);
+    window.clearTimeout(storyProgressTimer);
+    storyViewerVideo.pause();
+    storyViewerImage.hidden = true;
+    storyViewerVideo.hidden = true;
+    storyViewersPanel.hidden = true;
+    storyViewersPanel.replaceChildren();
+    const renderSequence = ++storyRenderSequence;
+
+    const group = storyGroups[activeStoryGroupIndex];
+    const authorName = document.createElement("strong");
+    authorName.textContent = group.display_name;
+    storyViewerAuthor.replaceChildren(authorName);
+    storyViewerTime.dateTime = story.created_at;
+    storyViewerTime.textContent = formatDate(story.created_at);
+    storyViewerCaption.textContent = story.caption;
+    storyViewerButtonState(story);
+
+    storyProgressBars.replaceChildren();
+    group.stories.forEach((_item, index) => {
+      const track = document.createElement("span");
+      track.className = "story-progress-track";
+      const fill = document.createElement("span");
+      fill.className = `story-progress-fill${index < activeStoryIndex ? " story-progress-complete" : ""}`;
+      if (index === activeStoryIndex) fill.classList.add("story-progress-active");
+      track.append(fill);
+      storyProgressBars.append(track);
+    });
+
+    try {
+      const lifetimeSeconds = Math.max(1, Math.min(60, Math.floor(remainingMs / 1000)));
+      const { data, error } = await supabase.storage
+        .from(STORY_BUCKET)
+        .createSignedUrl(story.media_url, lifetimeSeconds);
+      if (error) throw error;
+      if (!data?.signedUrl) throw new Error("A secure story link was not returned.");
+      if (renderSequence !== storyRenderSequence || !storyViewerDialog.open) return;
+
+      if (story.media_type === "image") {
+        storyViewerImage.src = data.signedUrl;
+        storyViewerImage.hidden = false;
+      } else {
+        storyViewerVideo.src = data.signedUrl;
+        storyViewerVideo.hidden = false;
+        void storyViewerVideo.play().catch((error: unknown) => {
+          console.info("Story video playback requires user interaction:", error);
+        });
+      }
+
+      const duration = Math.min(STORY_DURATION_MS, remainingMs);
+      const activeProgressFill = storyProgressBars.querySelector<HTMLElement>(
+        ".story-progress-fill.story-progress-active",
+      );
+      if (activeProgressFill) activeProgressFill.style.animationDuration = `${duration}ms`;
+      storyAutoAdvanceTimer = window.setTimeout(() => navigateStory(1), duration);
+      storyProgressTimer = window.setTimeout(() => {
+        activeProgressFill?.classList.add("story-progress-running");
+      }, 0);
+
+      if (story.user_id !== currentUser.id && !story.viewed_by_me) {
+        const { error: viewError } = await supabase.functions.invoke("social-write", {
+          body: { action: "view_story", story_id: story.story_id },
+        });
+        if (viewError) {
+          console.error("Story view could not be recorded:", viewError);
+          setStatus(`Story view could not be recorded: ${errorMessage(viewError)}`, "error");
+        } else {
+          story.viewed_by_me = true;
+          renderStories();
+        }
+      }
+    } catch (error) {
+      if (renderSequence !== storyRenderSequence) return;
+      console.error("Story could not be opened:", error);
+      setStatus(`Could not open this story: ${errorMessage(error)}`, "error");
+      storyAutoAdvanceTimer = window.setTimeout(() => navigateStory(1), Math.min(STORY_DURATION_MS, remainingMs));
+    }
+  };
+
+  const storyViewerButtonState = (story: StoryEntry) => {
+    storyViewersButton.hidden = story.user_id !== currentUser?.id;
+    storyViewersButton.textContent = `Viewers (${story.view_count})`;
+  };
+
+  const openStory = (groupIndex: number, storyIndex: number) => {
+    if (!currentUser || !storyGroups[groupIndex]?.stories[storyIndex]) return;
+    activeStoryGroupIndex = groupIndex;
+    activeStoryIndex = storyIndex;
+    if (!storyViewerDialog.open) storyViewerDialog.showModal();
+    void showActiveStory();
+  };
+
+  const subscribeToFeedUpdates = (userId: string) => {
+    const client = supabase;
+    if (!client) return;
+    const channel = client
+      .channel(`social-feed:${userId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "posts" },
+        () => {
+          window.clearTimeout(feedRefreshTimer);
+          feedRefreshTimer = window.setTimeout(() => {
+            void loadFeed(false);
+          }, 250);
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "reposts" },
+        () => {
+          window.clearTimeout(feedRefreshTimer);
+          feedRefreshTimer = window.setTimeout(() => {
+            void loadFeed(false);
+          }, 150);
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "reactions" },
+        () => {
+          window.clearTimeout(feedRefreshTimer);
+          feedRefreshTimer = window.setTimeout(() => {
+            void loadFeed(false);
+          }, 150);
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "post_videos" },
+        () => {
+          window.clearTimeout(feedRefreshTimer);
+          feedRefreshTimer = window.setTimeout(() => {
+            void loadFeed(false);
+          }, 150);
+        },
+      )
+      .subscribe((subscriptionStatus, error) => {
+        if (subscriptionStatus === "SUBSCRIBED") {
+          liveStatus.textContent = "Live feed updates are on.";
+          liveStatus.dataset.kind = "success";
+        } else if (subscriptionStatus === "CHANNEL_ERROR" || subscriptionStatus === "TIMED_OUT") {
+          console.error("Feed Realtime subscription failed:", error);
+          liveStatus.textContent = "Live feed updates are unavailable. Reload to check for new posts.";
+          liveStatus.dataset.kind = "error";
+        }
+      });
+
+    window.addEventListener("pagehide", () => {
+      window.clearTimeout(feedRefreshTimer);
+      void client.removeChannel(channel);
+    }, { once: true });
+  };
+
+  const updateReaction = async (postId: string, reactionType: ReactionType | null) => {
+    if (!supabase || !currentUser) {
+      setStatus("Sign in again before reacting.", "error");
+      return;
+    }
+    if (!currentUser.email_confirmed_at) {
+      setStatus("Verify email to react.", "error");
+      return;
+    }
+    if (pendingReactionPostIds.has(postId)) return;
+
+    const interaction = currentInteractions.get(postId);
+    if (!interaction) {
+      setStatus("That post’s reaction state is unavailable. Reload the feed and try again.", "error");
+      return;
+    }
+
+    const previousInteraction = interaction;
+    const nextCounts = { ...interaction.reaction_counts };
+    if (interaction.my_reaction) {
+      nextCounts[interaction.my_reaction] = Math.max(0, nextCounts[interaction.my_reaction] - 1);
+    }
+    if (reactionType) nextCounts[reactionType] += 1;
+    const nextInteraction: PostInteraction = {
+      ...interaction,
+      reaction_counts: nextCounts,
+      reaction_count: Object.values(nextCounts).reduce((total, count) => total + count, 0),
+      my_reaction: reactionType,
+    };
+    pendingReactionPostIds.add(postId);
+    currentInteractions.set(postId, nextInteraction);
+    renderFeed();
+
+    try {
+      const { error } = await supabase.functions.invoke("social-write", {
+        body: {
+          action: "react",
+          payload: { post_id: postId, type: reactionType },
+        },
+      });
+      if (error) throw error;
+      if (!await loadFeed(false)) {
+        setStatus("Your reaction was saved, but the feed could not refresh. Use Retry loading.", "error");
+        retryButton.hidden = false;
+        return;
+      }
+      setStatus(reactionType ? "Reaction updated." : "Reaction removed.", "success");
+    } catch (error) {
+      currentInteractions.set(postId, previousInteraction);
+      renderFeed();
+      console.error("Could not update post reaction:", error);
+      const backendMessage = await edgeFunctionMessage(error);
+      setStatus(
+        rateLimitMessage(error, "reactions")
+          ?? `Could not update your reaction: ${backendMessage ?? errorMessage(error)}`,
+        "error",
+      );
+    } finally {
+      pendingReactionPostIds.delete(postId);
+      renderFeed();
+    }
+  };
+
+  const syncBookmarkButtons = (postId: string) => {
+    const isSaved = savedPostIds.has(postId);
+    for (const button of feedList.querySelectorAll<HTMLButtonElement>(".post-save-action")) {
+      if (button.dataset.postId !== postId) continue;
+      updateBookmarkButton(button, isSaved);
+      button.disabled = !savedPostsAvailable || pendingBookmarkPostIds.has(postId);
+      if (!savedPostsAvailable) {
+        button.title = "Bookmarks are unavailable until the saved-posts migration is applied.";
+      }
+    }
+  };
+
+  const toggleSavedPost = async (postId: string) => {
+    if (!supabase || !currentUser || !savedPostsAvailable || pendingBookmarkPostIds.has(postId)) return;
+    const wasSaved = savedPostIds.has(postId);
+    const shouldBeSaved = !wasSaved;
+    if (shouldBeSaved) savedPostIds.add(postId);
+    else savedPostIds.delete(postId);
+    pendingBookmarkPostIds.add(postId);
+    syncBookmarkButtons(postId);
+    try {
+      const { data, error } = await supabase.functions.invoke<{ ok?: unknown; saved?: unknown }>(
+        "social-write",
+        { body: { action: "toggle_bookmark", payload: { post_id: postId } } },
+      );
+      if (error) throw error;
+      if (data?.ok !== true || data.saved !== shouldBeSaved) {
+        throw new Error("Bookmark update returned an unexpected response.");
+      }
+      const message = shouldBeSaved ? "Added to Bookmarks" : "Removed from Bookmarks";
+      showBookmarkToast(message);
+      setStatus(message, "success");
+    } catch (error) {
+      if (wasSaved) savedPostIds.add(postId);
+      else savedPostIds.delete(postId);
+      console.error("Could not update saved post:", error);
+      if (isMissingSavedPostsTable(error)) {
+        savedPostsAvailable = false;
+      }
+      const backendMessage = await edgeFunctionMessage(error);
+      setStatus(
+        rateLimitMessage(error, "bookmark toggles")
+          ?? `Could not update bookmark: ${backendMessage ?? errorMessage(error)}`,
+        "error",
+      );
+    } finally {
+      pendingBookmarkPostIds.delete(postId);
+      syncBookmarkButtons(postId);
+    }
+  };
+
+  document.addEventListener("keydown", (event) => {
+    if (
+      event.key.toLowerCase() !== "b"
+      || event.repeat
+      || event.altKey
+      || event.ctrlKey
+      || event.metaKey
+      || event.shiftKey
+      || document.querySelector("dialog[open]")
+    ) {
+      return;
+    }
+    if (
+      event.target instanceof Element
+      && event.target.closest("input, textarea, select, [contenteditable='true']")
+    ) {
+      return;
+    }
+    const focusedPostId = document.activeElement instanceof HTMLElement
+      ? document.activeElement.closest<HTMLElement>(".feed-post[data-post-id]")?.dataset.postId
+      : undefined;
+    const postId = focusedPostId ?? hoveredPostId;
+    if (!postId || !currentPosts.some((post) => post.id === postId)) return;
+    const bookmarkButton = [...feedList.querySelectorAll<HTMLButtonElement>(".post-save-action")]
+      .find((button) => button.dataset.postId === postId);
+    if (!bookmarkButton || bookmarkButton.disabled) return;
+    event.preventDefault();
+    void toggleSavedPost(postId);
+  });
+
+  const submitPostReport = async (
+    postId: string,
+    reason: string,
+    details: string,
+    reportButton: HTMLButtonElement,
+    submitButton: HTMLButtonElement,
+    reportForm: HTMLFormElement,
+  ) => {
+    if (!supabase || !currentUser || !reportsAvailable) return;
+    submitButton.disabled = true;
+    submitButton.textContent = "Sending…";
+    try {
+      const { error } = await supabase.functions.invoke("social-write", {
+        body: {
+          action: "report_post",
+          payload: { post_id: postId, reason, details: details.trim() },
+        },
+      });
+      if (error) {
+        const response = edgeFunctionResponse(error);
+        if (response?.status === 409) {
+          reportedPostIds.add(postId);
+          reportButton.textContent = "Reported";
+          reportButton.disabled = true;
+          reportButton.setAttribute("aria-expanded", "false");
+          reportForm.hidden = true;
+          setStatus("You have already reported this post.", "success");
+          return;
+        }
+        throw error;
+      }
+
+      reportedPostIds.add(postId);
+      reportButton.textContent = "Reported";
+      reportButton.disabled = true;
+      reportButton.setAttribute("aria-expanded", "false");
+      reportForm.reset();
+      reportForm.hidden = true;
+      setStatus("Thanks. Your report was sent to the moderators.", "success");
+    } catch (error) {
+      const backendMessage = await edgeFunctionMessage(error);
+      console.error("Could not submit post report:", error);
+      if (isMissingPostReportsTable(error)) {
+        reportsAvailable = false;
+        reportButton.title = "Apply the post-reports SQL migration to enable reporting.";
+        reportButton.disabled = true;
+      }
+      setStatus(
+        rateLimitMessage(error, "reports")
+          ?? `Could not send report: ${backendMessage ?? errorMessage(error)}`,
+        "error",
+      );
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = "Send report";
+    }
+  };
+
+  const reportComment = async (
+    commentId: string,
+    reason: string,
+    details: string,
+    submitButton: HTMLButtonElement,
+    reportButton: HTMLButtonElement,
+    menu: HTMLDetailsElement,
+  ) => {
+    if (!supabase || !currentUser) return;
+    submitButton.disabled = true;
+    try {
+      const { error } = await supabase.functions.invoke("social-write", {
+        body: {
+          action: "report_comment",
+          payload: { comment_id: commentId, reason, details: details.trim() },
+        },
+      });
+      if (error) {
+        if (edgeFunctionResponse(error)?.status === 409) {
+          reportedCommentIds.add(commentId);
+          reportButton.textContent = "Reported";
+          reportButton.disabled = true;
+          setStatus("You have already reported this comment.", "success");
+          menu.open = false;
+          return;
+        }
+        throw error;
+      }
+      reportedCommentIds.add(commentId);
+      reportButton.textContent = "Reported";
+      reportButton.disabled = true;
+      menu.open = false;
+      setStatus("Thanks. Your comment report was sent to the moderators.", "success");
+    } catch (error) {
+      const backendMessage = await edgeFunctionMessage(error);
+      setStatus(
+        rateLimitMessage(error, "reports")
+          ?? `Could not report comment: ${backendMessage ?? errorMessage(error)}`,
+        "error",
+      );
+    } finally {
+      submitButton.disabled = false;
+    }
+  };
+
+  const addComment = async (postId: string, input: HTMLTextAreaElement, button: HTMLButtonElement) => {
+    if (!supabase || !currentUser) return;
+    if (!input.form?.reportValidity()) return;
+
+    button.disabled = true;
+    try {
+      const { error } = await supabase.functions.invoke("social-write", {
+        body: {
+          action: "create_comment",
+          payload: { post_id: postId, body: input.value.trim() },
+        },
+      });
+      if (error) throw error;
+      if (!await loadFeed()) {
+        setStatus("Your reply was saved, but the feed could not refresh. Use Retry loading.", "error");
+        retryButton.hidden = false;
+      }
+    } catch (error) {
+      const backendMessage = await edgeFunctionMessage(error);
+      setStatus(
+        rateLimitMessage(error, "comments")
+          ?? `Could not add your reply: ${backendMessage ?? errorMessage(error)}`,
+        "error",
+      );
+      button.disabled = false;
+    }
+  };
+
+  const updatePost = async (
+    post: FeedPost,
+    titleInput: HTMLInputElement,
+    categoryInput: HTMLSelectElement,
+    excerptInput: HTMLTextAreaElement,
+    button: HTMLButtonElement,
+  ) => {
+    if (!supabase || !currentUser || post.author_id !== currentUser.id) return;
+    button.disabled = true;
+    try {
+      const { data, error } = await supabase
+        .from("posts")
+        .update({
+          title: titleInput.value.trim(),
+          category: categoryInput.value,
+          excerpt: excerptInput.value.trim(),
+        })
+        .eq("id", post.id)
+        .eq("author_id", currentUser.id)
+        .select("id");
+      if (error) throw error;
+      if (!Array.isArray(data) || data.length !== 1) {
+        throw new Error("This post is no longer available to edit.");
+      }
+
+      if (!await loadFeed(false)) {
+        setStatus("Your changes were saved, but the feed could not refresh. Use Retry loading.", "error");
+        retryButton.hidden = false;
+        return;
+      }
+      setStatus("Post updated.", "success");
+    } catch (error) {
+      setStatus(`Could not update your post: ${errorMessage(error)}`, "error");
+    } finally {
+      button.disabled = false;
+    }
+  };
+
+  const deletePost = async (post: FeedPost, button: HTMLButtonElement) => {
+    if (!supabase || !currentUser || post.author_id !== currentUser.id) return;
+    if (!window.confirm("Delete this post? This can’t be undone.")) return;
+
+    button.disabled = true;
+    const attachedVideo = currentPostVideos.get(post.id);
+    try {
+      const { data, error } = await supabase
+        .from("posts")
+        .delete()
+        .eq("id", post.id)
+        .eq("author_id", currentUser.id)
+        .select("id");
+      if (error) throw error;
+      if (!Array.isArray(data) || data.length !== 1) {
+        throw new Error("This post is no longer available to delete.");
+      }
+
+      const cleanupErrors: string[] = [];
+      if (post.image_path) {
+        const { error: imageError } = await supabase.storage
+          .from(POST_IMAGE_BUCKET)
+          .remove([post.image_path]);
+        if (imageError) {
+          console.error("Could not remove the deleted post's image:", imageError);
+          cleanupErrors.push(`photo: ${errorMessage(imageError)}`);
+        }
+      }
+      if (attachedVideo) {
+        const [videoRemoval, thumbnailRemoval] = await Promise.all([
+          supabase.storage.from(POST_VIDEO_BUCKET).remove([attachedVideo.url]),
+          supabase.storage.from(POST_VIDEO_THUMBNAIL_BUCKET).remove([attachedVideo.thumbnail_url]),
+        ]);
+        if (videoRemoval.error) {
+          console.error("Could not remove the deleted post's video:", videoRemoval.error);
+          cleanupErrors.push(`video: ${errorMessage(videoRemoval.error)}`);
+        }
+        if (thumbnailRemoval.error) {
+          console.error("Could not remove the deleted post's video thumbnail:", thumbnailRemoval.error);
+          cleanupErrors.push(`thumbnail: ${errorMessage(thumbnailRemoval.error)}`);
+        }
+      }
+
+      if (!await loadFeed(false)) {
+        setStatus("Your post was deleted, but the feed could not refresh. Use Retry loading.", "error");
+        retryButton.hidden = false;
+        return;
+      }
+      const cleanupError = cleanupErrors.length ? cleanupErrors.join("; ") : null;
+      setStatus(
+        cleanupError ? `Post deleted, but media cleanup failed (${cleanupError}).` : "Post deleted.",
+        cleanupError ? "error" : "success",
+      );
+    } catch (error) {
+      setStatus(`Could not delete your post: ${errorMessage(error)}`, "error");
+    } finally {
+      button.disabled = false;
+    }
+  };
+
+  const clearStoryPreview = () => {
+    if (storyPreviewObjectUrl) URL.revokeObjectURL(storyPreviewObjectUrl);
+    storyPreviewObjectUrl = null;
+    storyCreatePreviewImage.removeAttribute("src");
+    storyCreatePreviewImage.hidden = true;
+  };
+
+  storyCreateOpenButton.addEventListener("click", () => {
+    if (!currentUser) {
+      setStatus("Sign in again before sharing a story.", "error");
+      return;
+    }
+    if (!currentUser.email_confirmed_at) {
+      setStatus("Please verify your email to share a story.", "error");
+      return;
+    }
+    storyCreateForm.reset();
+    clearStoryPreview();
+    storyCreateDialog.showModal();
+  });
+
+  storyCreateCancelButton.addEventListener("click", () => {
+    storyCreateDialog.close();
+    storyCreateForm.reset();
+    clearStoryPreview();
+  });
+
+  storyCreateDialog.addEventListener("click", (event) => {
+    if (event.target === storyCreateDialog) {
+      storyCreateDialog.close();
+      storyCreateForm.reset();
+      clearStoryPreview();
+    }
+  });
+
+  storyMediaInput.addEventListener("change", () => {
+    const file = storyMediaInput.files?.[0];
+    if (!file) {
+      clearStoryPreview();
+      return;
+    }
+    if (!file.size || file.size > STORY_MAX_BYTES || !STORY_IMAGE_EXTENSIONS[file.type]) {
+      storyCreateForm.reset();
+      clearStoryPreview();
+      setStatus("Choose a JPEG, PNG or WebP story image under 5 MB.", "error");
+      return;
+    }
+    clearStoryPreview();
+    storyPreviewObjectUrl = URL.createObjectURL(file);
+    storyCreatePreviewImage.src = storyPreviewObjectUrl;
+    storyCreatePreviewImage.hidden = false;
+  });
+
+  storyCreateForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!supabase || !currentUser) {
+      setStatus("Sign in again before sharing a story.", "error");
+      return;
+    }
+    if (!currentUser.email_confirmed_at) {
+      setStatus("Please verify your email to share a story.", "error");
+      return;
+    }
+    if (!storyCreateForm.reportValidity()) return;
+
+    const media = storyMediaInput.files?.[0];
+    if (!media || !media.size || media.size > STORY_MAX_BYTES || !STORY_IMAGE_EXTENSIONS[media.type]) {
+      setStatus("Choose a JPEG, PNG or WebP story image under 5 MB.", "error");
+      return;
+    }
+
+    storySubmitButton.disabled = true;
+    storySubmitButton.textContent = "Sharing…";
+    const formData = new FormData();
+    formData.set("action", "create_story");
+    formData.set("media", media);
+    formData.set("caption", storyCaptionInput.value.trim());
+    try {
+      const { error } = await supabase.functions.invoke("social-write", { body: formData });
+      if (error) throw error;
+      storyCreateDialog.close();
+      storyCreateForm.reset();
+      clearStoryPreview();
+      await loadStories();
+      setStatus("Your story was shared.", "success");
+    } catch (error) {
+      console.error("Could not share story:", error);
+      const backendMessage = await edgeFunctionMessage(error);
+      setStatus(`Could not share your story: ${backendMessage ?? errorMessage(error)}`, "error");
+    } finally {
+      storySubmitButton.disabled = false;
+      storySubmitButton.textContent = "Share story";
+    }
+  });
+
+  storyViewerCloseButton.addEventListener("click", closeStoryViewer);
+  storyViewerPrevButton.addEventListener("click", () => navigateStory(-1));
+  storyViewerNextButton.addEventListener("click", () => navigateStory(1));
+  storyViewersButton.addEventListener("click", () => void loadStoryViewers());
+  storyViewerDialog.addEventListener("close", resetStoryViewer);
+  storyViewerDialog.addEventListener("click", (event) => {
+    if (event.target === storyViewerDialog) closeStoryViewer();
+  });
+  storyViewerFrame.addEventListener("pointerdown", (event) => {
+    storyTouchStartY = event.pointerType === "touch" ? event.clientY : null;
+  });
+  storyViewerFrame.addEventListener("pointerup", (event) => {
+    if (storyTouchStartY !== null && event.clientY - storyTouchStartY > 70) closeStoryViewer();
+    storyTouchStartY = null;
+  });
+
+  imageInput.addEventListener("change", () => {
+    const files = Array.from(imageInput.files ?? []);
+    if (!files.length) {
+      clearSelectedImage();
+      return;
+    }
+
+    if (files.length > 10) {
+      clearSelectedImage();
+      setStatus("Choose no more than 10 photos at a time.", "error");
+      return;
+    }
+
+    if (files.some((file) =>
+      file.size === 0
+      || file.size > POST_IMAGE_MAX_BYTES
+      || !POST_IMAGE_EXTENSIONS[file.type]
+    )) {
+      clearSelectedImage();
+      setStatus("Choose JPEG, PNG or WebP photos under 5 MB each.", "error");
+      return;
+    }
+
+    clearSelectedVideo();
+    selectedPostImages = files;
+    renderSelectedImagePreviews();
+    setStatus("", "success");
+  });
+  videoRemoveButton.addEventListener("click", () => clearSelectedVideo());
+
+  videoInput.addEventListener("change", async () => {
+    const file = videoInput.files?.[0];
+    if (!file) {
+      clearSelectedVideo();
+      return;
+    }
+
+    clearSelectedVideo(false);
+    const sequence = videoPreviewSequence;
+    if (
+      file.size === 0
+      || file.size > POST_VIDEO_MAX_BYTES
+      || !Object.hasOwn(POST_VIDEO_EXTENSIONS, file.type)
+    ) {
+      clearSelectedVideo();
+      setStatus("Choose an MP4 or WebM video under 50 MB.", "error");
+      return;
+    }
+
+    clearSelectedImage();
+    videoUploadProgress.hidden = false;
+    videoUploadProgressBar.removeAttribute("value");
+    videoUploadProgressLabel.textContent = "Inspecting video and generating thumbnail…";
+    try {
+      const inspected = await inspectVideoAndMakeThumbnail(file);
+      if (sequence !== videoPreviewSequence) return;
+      selectedVideo = { file, ...inspected };
+      videoPreviewObjectUrl = URL.createObjectURL(inspected.thumbnail);
+      videoPreviewImage.src = videoPreviewObjectUrl;
+      videoPreviewDetails.textContent =
+        `${formatVideoDuration(inspected.durationSeconds)} · ${(file.size / (1024 * 1024)).toFixed(1)} MB · ${inspected.width}×${inspected.height}`;
+      videoPreview.hidden = false;
+      videoUploadProgress.hidden = true;
+      setStatus("", "success");
+    } catch (error) {
+      if (sequence !== videoPreviewSequence) return;
+      console.error("Could not inspect the selected video:", error);
+      clearSelectedVideo();
+      setStatus(errorMessage(error), "error");
+    }
+  });
+
+  attachSocialAutocomplete(postExcerptInput, composerSuggestions, supabase, (message) => {
+    setStatus(`Could not load suggestions: ${message}`, "error");
+  });
+
+  const submitPost = async (postStatus: "published" | "draft" | "scheduled") => {
+    if (!supabase || !currentUser) {
+      setStatus("Sign in again before creating a post.", "error");
+      return;
+    }
+    if (!currentUser.email_confirmed_at) {
+      setStatus("Please verify your email before saving, scheduling, or sharing a post.", "error");
+      return;
+    }
+    if (!postForm.reportValidity()) return;
+
+    let scheduledAt: string | null = null;
+    if (postStatus === "scheduled") {
+      const timestamp = Date.parse(scheduledAtInput.value);
+      if (!Number.isFinite(timestamp) || timestamp <= Date.now()) {
+        setStatus("Choose a future date and time to schedule this post.", "error");
+        scheduledAtInput.focus();
+        return;
+      }
+      scheduledAt = new Date(timestamp).toISOString();
+    }
+
+    const formData = new FormData(postForm);
+    const title = String(formData.get("title") ?? "").trim();
+    const category = String(formData.get("category") ?? "").trim();
+    const excerpt = String(formData.get("excerpt") ?? "").trim();
+    const selectedImagesForPost = [...selectedPostImages];
+    const pageId = postIdentitySelect.value;
+    const audience = postAudienceSelect.value;
+    if (!isPostAudience(audience)) {
+      setStatus("Choose a valid post audience.", "error");
+      return;
+    }
+    if (threadComposerList.childElementCount) {
+      if (pageId || pollAdded || selectedImagesForPost.length > 0 || selectedVideo) {
+        setStatus("Threads are text-only personal posts. Remove media, polls, and Page identity first.", "error");
+        return;
+      }
+
+      const threadComposers = [...threadComposerList.querySelectorAll<HTMLElement>(".thread-composer-item")];
+      const threadPosts = [
+        { title, category, excerpt },
+        ...threadComposers.map((item) => ({
+          title: item.querySelector<HTMLInputElement>("[data-thread-title]")?.value.trim() ?? "",
+          category: item.querySelector<HTMLSelectElement>("[data-thread-category]")?.value.trim() ?? "",
+          excerpt: item.querySelector<HTMLTextAreaElement>("[data-thread-excerpt]")?.value.trim() ?? "",
+        })),
+      ];
+      if (
+        threadPosts.length < 2
+        || threadPosts.length > 10
+        || threadPosts.some((post) =>
+          post.title.length < 1
+          || post.title.length > 140
+          || post.category.length < 1
+          || post.category.length > 40
+          || post.excerpt.length > 420
+        )
+      ) {
+        setStatus("Complete each thread post before publishing.", "error");
+        return;
+      }
+
+      const threadControls = Array.from(threadComposerList.querySelectorAll<
+        HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLButtonElement
+      >("input, select, textarea, button"));
+      postButton.disabled = true;
+      addThreadButton.disabled = true;
+      saveDraftButton.disabled = true;
+      schedulePostButton.disabled = true;
+      threadControls.forEach((control) => { control.disabled = true; });
+      postButton.textContent = postStatus === "published" ? "Publishing thread…" : "Saving thread…";
+      try {
+        const { data, error } = await supabase.functions.invoke<{ ok?: unknown; thread_id?: unknown }>(
+          "social-write",
+          {
+            body: {
+              action: "create_thread",
+              payload: {
+                posts: threadPosts,
+                status: postStatus,
+                audience,
+                ...(scheduledAt ? { scheduled_at: scheduledAt } : {}),
+              },
+            },
+          },
+        );
+        if (error) {
+          const message = rateLimitMessage(error, "posts") ?? await edgeFunctionMessage(error);
+          throw new Error(message ?? errorMessage(error));
+        }
+        if (
+          data?.ok !== true
+          || typeof data.thread_id !== "string"
+          || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.thread_id)
+        ) {
+          throw new Error("Thread creation returned an unexpected response.");
+        }
+
+        postForm.reset();
+        threadComposerList.replaceChildren();
+        clearSelectedImage();
+        clearSelectedVideo();
+        updatePageComposerMode();
+        if (postStatus === "published") {
+          if (!await loadFeed()) {
+            setStatus("Your thread was shared, but the feed could not refresh. Use Retry loading.", "error");
+            retryButton.hidden = false;
+          } else {
+            setStatus("Your thread was shared.", "success");
+          }
+        } else {
+          setStatus(postStatus === "draft" ? "Thread draft saved." : "Thread scheduled.", "success");
+        }
+      } catch (error) {
+        const backendMessage = await edgeFunctionMessage(error);
+        setStatus(
+          rateLimitMessage(error, "posts")
+            ?? `Could not ${postStatus === "draft" ? "save" : postStatus === "scheduled" ? "schedule" : "publish"} your thread: ${backendMessage ?? errorMessage(error)}`,
+          "error",
+        );
+      } finally {
+        postButton.disabled = false;
+        saveDraftButton.disabled = false;
+        schedulePostButton.disabled = false;
+        threadControls.forEach((control) => { control.disabled = false; });
+        updatePageComposerMode();
+      }
+      return;
+    }
+    if (pollAdded) {
+      if (
+        postStatus !== "published"
+        || pageId
+        || selectedImagesForPost.length > 0
+        || selectedVideo
+        || scheduledAtInput.value
+      ) {
+        setStatus("Polls must be published as text-only posts. Remove media, scheduling, or Page identity first.", "error");
+        return;
+      }
+      const options = pollOptionInputs.map((input) => input.value.trim()).filter(Boolean);
+      if (
+        options.length < 2
+        || options.length > 4
+        || new Set(options.map((option) => option.toLocaleLowerCase())).size !== options.length
+      ) {
+        setStatus("Add two to four unique poll options.", "error");
+        pollOptionInputs[0]?.focus();
+        return;
+      }
+      postButton.disabled = true;
+      addPollButton.disabled = true;
+      saveDraftButton.disabled = true;
+      schedulePostButton.disabled = true;
+      pollOptionInputs.forEach((input) => { input.disabled = true; });
+      pollDurationSelect.disabled = true;
+      postButton.textContent = "Creating poll…";
+      try {
+        const { error } = await supabase.functions.invoke("social-write", {
+          body: {
+            action: "create_poll",
+            payload: {
+              title,
+              category,
+              excerpt,
+              audience,
+              options,
+              duration_seconds: Number(pollDurationSelect.value),
+            },
+          },
+        });
+        if (error) {
+          const message = rateLimitMessage(error, "posts") ?? await edgeFunctionMessage(error);
+          throw new Error(message ?? errorMessage(error));
+        }
+        postForm.reset();
+        setPollComposer(false);
+        updatePageComposerMode();
+        if (!await loadFeed()) {
+          setStatus("Your poll was published, but the feed could not refresh. Use Retry loading.", "error");
+          retryButton.hidden = false;
+        } else {
+          setStatus("Your poll was published.", "success");
+        }
+      } catch (error) {
+        console.error("Could not publish the poll:", error);
+        setStatus(
+          rateLimitMessage(error, "posts")
+            ?? `Could not publish your poll: ${(await edgeFunctionMessage(error)) ?? errorMessage(error)}`,
+          "error",
+        );
+      } finally {
+        postButton.disabled = false;
+        addPollButton.disabled = false;
+        saveDraftButton.disabled = false;
+        schedulePostButton.disabled = false;
+        pollOptionInputs.forEach((input) => { input.disabled = false; });
+        pollDurationSelect.disabled = false;
+        postButton.textContent = "Share post";
+      }
+      return;
+    }
+    if (pageId) {
+      if (!managedPages.some((page) => page.id === pageId)) {
+        setStatus("You no longer have permission to post as this Page. Refresh the feed and try again.", "error");
+        return;
+      }
+      if (
+        postStatus !== "published"
+        || selectedImagesForPost.length > 0
+        || selectedVideo
+        || scheduledAt
+        || scheduledAtInput.value
+      ) {
+        setStatus("Page posts are published immediately as text-only updates. Clear media or scheduling to continue.", "error");
+        return;
+      }
+      postButton.disabled = true;
+      postButton.textContent = "Publishing as Page…";
+      try {
+        const { error } = await supabase.functions.invoke("social-write", {
+          body: {
+            action: "create_page_post",
+            payload: { page_id: pageId, title, category, excerpt },
+          },
+        });
+        if (error) {
+          const message = rateLimitMessage(error, "posts") ?? await edgeFunctionMessage(error);
+          throw new Error(message ?? errorMessage(error));
+        }
+        postForm.reset();
+        postIdentitySelect.value = pageId;
+        updatePageComposerMode();
+        clearSelectedImage();
+        clearSelectedVideo();
+        if (!await loadFeed()) {
+          setStatus("Your Page post was published, but the feed could not refresh. Use Retry loading.", "error");
+          retryButton.hidden = false;
+        } else {
+          setStatus("Your Page post was published.", "success");
+        }
+      } catch (error) {
+        const backendMessage = await edgeFunctionMessage(error);
+        setStatus(
+          rateLimitMessage(error, "posts")
+            ?? `Could not publish as this Page: ${backendMessage ?? errorMessage(error)}`,
+          "error",
+        );
+      } finally {
+        postButton.disabled = false;
+        updatePageComposerMode();
+      }
+      return;
+    }
+    if (selectedImagesForPost.some((file) =>
+      file.size === 0
+      || file.size > POST_IMAGE_MAX_BYTES
+      || !POST_IMAGE_EXTENSIONS[file.type]
+    )) {
+      setStatus("Choose JPEG, PNG or WebP photos under 5 MB each.", "error");
+      return;
+    }
+    const videoToUpload = selectedVideo;
+    if (videoToUpload) {
+      const videoExtension = POST_VIDEO_EXTENSIONS[videoToUpload.file.type];
+      if (!videoExtension) {
+        setStatus("Choose an MP4 or WebM video under 50 MB.", "error");
+        clearSelectedVideo();
+        return;
+      }
+      if (!currentUser.email_confirmed_at) {
+        setStatus("Please verify your email to share a video.", "error");
+        return;
+      }
+
+      postButton.disabled = true;
+      saveDraftButton.disabled = true;
+      schedulePostButton.disabled = true;
+      postButton.textContent = postStatus === "published" ? "Sharing video…" : "Saving video…";
+      videoInput.disabled = true;
+      imageInput.disabled = true;
+      videoRemoveButton.disabled = true;
+      videoUploadProgress.hidden = false;
+      videoUploadProgressBar.value = 0;
+      videoUploadProgressLabel.textContent = "Preparing video upload…";
+      const postId = crypto.randomUUID();
+      const videoPath = `${currentUser.id}/${postId}.${videoExtension}`;
+      const thumbnailPath = `${currentUser.id}/${postId}.jpg`;
+      let uploadedVideoPath: string | null = null;
+      let uploadedThumbnailPath: string | null = null;
+      try {
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        const accessToken = sessionData.session?.access_token;
+        if (!accessToken) throw new Error("Your session expired. Sign in again before uploading.");
+
+        const totalBytes = videoToUpload.file.size + videoToUpload.thumbnail.size;
+        let videoBytesUploaded = 0;
+        let thumbnailBytesUploaded = 0;
+        const updateUploadProgress = (label: string) => {
+          const progress = Math.round(((videoBytesUploaded + thumbnailBytesUploaded) / totalBytes) * 100);
+          videoUploadProgressBar.value = progress;
+          videoUploadProgressLabel.textContent = `${label} · ${progress}%`;
+        };
+
+        videoUploadProgressLabel.textContent = "Uploading video · 0%";
+        uploadedVideoPath = videoPath;
+        await uploadStorageObjectWithProgress(
+          supabase,
+          accessToken,
+          POST_VIDEO_BUCKET,
+          videoPath,
+          videoToUpload.file,
+          (loaded) => {
+            videoBytesUploaded = Math.min(loaded, videoToUpload.file.size);
+            updateUploadProgress("Uploading video");
+          },
+        );
+
+        videoUploadProgressLabel.textContent = "Uploading thumbnail…";
+        uploadedThumbnailPath = thumbnailPath;
+        await uploadStorageObjectWithProgress(
+          supabase,
+          accessToken,
+          POST_VIDEO_THUMBNAIL_BUCKET,
+          thumbnailPath,
+          videoToUpload.thumbnail,
+          (loaded) => {
+            thumbnailBytesUploaded = Math.min(loaded, videoToUpload.thumbnail.size);
+            updateUploadProgress("Uploading thumbnail");
+          },
+        );
+        videoUploadProgressBar.value = 100;
+        videoUploadProgressLabel.textContent = postStatus === "published"
+          ? "Publishing video post…"
+          : postStatus === "draft" ? "Saving video draft…" : "Scheduling video post…";
+
+        const { error } = await supabase.functions.invoke("social-write", {
+          body: {
+            action: "create_video_post",
+            payload: {
+              id: postId,
+              title,
+              category,
+              excerpt,
+              video_path: videoPath,
+              thumbnail_path: thumbnailPath,
+              duration_seconds: videoToUpload.durationSeconds,
+              width: videoToUpload.width,
+              height: videoToUpload.height,
+              status: postStatus,
+              audience,
+              ...(scheduledAt ? { scheduled_at: scheduledAt } : {}),
+            },
+          },
+        });
+        if (error) throw error;
+
+        postForm.reset();
+        clearSelectedImage();
+        clearSelectedVideo();
+        if (postStatus === "published") {
+          if (!await loadFeed()) {
+            setStatus("Your video post was shared, but the feed could not refresh. Use Retry loading.", "error");
+            retryButton.hidden = false;
+          } else {
+            setStatus("Your video post was shared.", "success");
+          }
+        } else {
+          setStatus(postStatus === "draft" ? "Video draft saved." : "Video post scheduled.", "success");
+        }
+      } catch (error) {
+        const cleanupMessages: string[] = [];
+        if (uploadedVideoPath) {
+          const { error: cleanupError } = await supabase.storage
+            .from(POST_VIDEO_BUCKET)
+            .remove([uploadedVideoPath]);
+          if (cleanupError) {
+            console.error("Could not clean up an unattached video:", cleanupError);
+            cleanupMessages.push(`Video cleanup failed: ${errorMessage(cleanupError)}`);
+          }
+        }
+        if (uploadedThumbnailPath) {
+          const { error: cleanupError } = await supabase.storage
+            .from(POST_VIDEO_THUMBNAIL_BUCKET)
+            .remove([uploadedThumbnailPath]);
+          if (cleanupError) {
+            console.error("Could not clean up an unattached video thumbnail:", cleanupError);
+            cleanupMessages.push(`Thumbnail cleanup failed: ${errorMessage(cleanupError)}`);
+          }
+        }
+        const backendMessage = await edgeFunctionMessage(error);
+        const message = backendMessage ?? errorMessage(error);
+        videoUploadProgress.hidden = false;
+        videoUploadProgressLabel.textContent = `Upload failed: ${message}`;
+        setStatus(
+          `Could not ${postStatus === "draft" ? "save" : postStatus === "scheduled" ? "schedule" : "share"} your video: ${message}${cleanupMessages.length ? ` ${cleanupMessages.join(" ")}` : ""}`,
+          "error",
+        );
+      } finally {
+        postButton.disabled = false;
+        saveDraftButton.disabled = false;
+        schedulePostButton.disabled = false;
+        postButton.textContent = postStatus === "published" ? "Share post" : "Publish post";
+        videoInput.disabled = false;
+        imageInput.disabled = false;
+        videoRemoveButton.disabled = false;
+      }
+      return;
+    }
+    if (selectedImagesForPost.length > 0 && !imageSchemaAvailable) {
+      try {
+        if (!await refreshImageSchemaAvailability()) {
+          setStatus(
+            "The post carousel database setup is not visible in Supabase yet. Apply the carousel migration, then retry.",
+            "error",
+          );
+          return;
+        }
+      } catch (error) {
+        setStatus(`Could not check the post-image database setup: ${errorMessage(error)}`, "error");
+        return;
+      }
+    }
+
+    postButton.disabled = true;
+    saveDraftButton.disabled = true;
+    schedulePostButton.disabled = true;
+    postButton.textContent = postStatus === "published" ? "Sharing…" : "Saving…";
+
+    const uploadedImagePaths: string[] = [];
+    try {
+      if (selectedImagesForPost.length > 0) {
+        const postId = crypto.randomUUID();
+        const images: { image_path: string; order_index: number }[] = [];
+        imageInput.disabled = true;
+        imagePreviewList.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
+          button.disabled = true;
+        });
+        for (const [index, file] of selectedImagesForPost.entries()) {
+          const extension = POST_IMAGE_EXTENSIONS[file.type];
+          if (!extension) throw new Error("Choose JPEG, PNG or WebP photos.");
+          const imagePath = `${currentUser.id}/${crypto.randomUUID()}.${extension}`;
+          uploadedImagePaths.push(imagePath);
+          postButton.textContent = `Uploading photo ${index + 1} of ${selectedImagesForPost.length}…`;
+          const { error: uploadError } = await supabase.storage
+            .from(POST_IMAGE_BUCKET)
+            .upload(imagePath, file, { contentType: file.type, upsert: false });
+          if (uploadError) throw uploadError;
+          images.push({ image_path: imagePath, order_index: index });
+        }
+
+        postButton.textContent = postStatus === "published" ? "Sharing post…" : "Saving post…";
+        const { error } = await supabase.functions.invoke("social-write", {
+          body: {
+            action: "create_post",
+            payload: {
+              id: postId,
+              category,
+              title,
+              excerpt,
+              images,
+              status: postStatus,
+              audience,
+              ...(scheduledAt ? { scheduled_at: scheduledAt } : {}),
+            },
+          },
+        });
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.functions.invoke("social-write", {
+          body: {
+            action: "create_post",
+            payload: {
+              category,
+              title,
+              excerpt,
+              status: postStatus,
+              audience,
+              ...(scheduledAt ? { scheduled_at: scheduledAt } : {}),
+            },
+          },
+        });
+        if (error) throw error;
+      }
+
+      postForm.reset();
+      clearSelectedImage();
+      if (postStatus === "published") {
+        if (!await loadFeed()) {
+          setStatus("Your post was shared, but the feed could not refresh. Use Retry loading.", "error");
+          retryButton.hidden = false;
+        } else {
+          setStatus("Your post was shared.", "success");
+        }
+      } else {
+        setStatus(postStatus === "draft" ? "Draft saved." : "Post scheduled.", "success");
+      }
+    } catch (error) {
+      let cleanupMessage = "";
+      if (uploadedImagePaths.length) {
+        const { error: cleanupError } = await supabase.storage.from(POST_IMAGE_BUCKET).remove(uploadedImagePaths);
+        if (cleanupError) {
+          console.error("Could not clean up unattached post images:", cleanupError);
+          cleanupMessage = ` Photo cleanup also failed: ${errorMessage(cleanupError)}`;
+        }
+      }
+      const backendMessage = await edgeFunctionMessage(error);
+      setStatus(
+        `${rateLimitMessage(error, "posts") ?? `Could not ${postStatus === "draft" ? "save" : postStatus === "scheduled" ? "schedule" : "share"} your post: ${backendMessage ?? errorMessage(error)}`}${cleanupMessage}`,
+        "error",
+      );
+    } finally {
+      postButton.disabled = false;
+      saveDraftButton.disabled = false;
+      schedulePostButton.disabled = false;
+      imageInput.disabled = false;
+      imagePreviewList.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
+        button.disabled = false;
+      });
+      postButton.textContent = "Share post";
+    }
+  };
+
+  const setScheduleMinimum = () => {
+    const minimum = new Date(Date.now() + 60_000);
+    minimum.setMinutes(minimum.getMinutes() - minimum.getTimezoneOffset());
+    scheduledAtInput.min = minimum.toISOString().slice(0, 16);
+  };
+  setScheduleMinimum();
+  postIdentitySelect.addEventListener("change", updatePageComposerMode);
+  addPollButton.addEventListener("click", () => {
+    if (pollAdded) {
+      setPollComposer(false);
+      return;
+    }
+    if (
+      postIdentitySelect.value
+      || selectedPostImages.length
+      || selectedVideo
+      || scheduledAtInput.value
+      || threadComposerList.childElementCount
+    ) {
+      setStatus("Remove media, scheduling, Page identity, and thread posts before adding a poll.", "error");
+      return;
+    }
+    setPollComposer(true);
+    pollOptionInputs[0]?.focus();
+  });
+  addThreadButton.addEventListener("click", () => {
+    if (
+      postIdentitySelect.value
+      || pollAdded
+      || selectedPostImages.length
+      || selectedVideo
+    ) {
+      setStatus("Threads are text-only personal posts. Remove media, polls, and Page identity first.", "error");
+      return;
+    }
+    if (threadComposerList.childElementCount >= 9) {
+      setStatus("A thread can contain up to 10 posts.", "info");
+      return;
+    }
+    try {
+      appendThreadComposer();
+      setStatus("Add up to 9 follow-up posts. Each post counts toward your hourly post limit.", "info");
+    } catch (error) {
+      console.error("Could not add a thread composer:", error);
+      setStatus(errorMessage(error), "error");
+    }
+  });
+  postForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void submitPost("published");
+  });
+  saveDraftButton.addEventListener("click", () => void submitPost("draft"));
+  schedulePostButton.addEventListener("click", () => {
+    setScheduleMinimum();
+    void submitPost("scheduled");
+  });
+
+  retryButton.addEventListener("click", () => {
+    if (currentUser) {
+      void loadFeed();
+    } else {
+      window.location.reload();
+    }
+  });
+
+  feedFilterForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void loadFeed();
+  });
+
+  feedTypeButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const nextFeedType = button.dataset.feedType;
+      if (
+        nextFeedType !== "all"
+        && nextFeedType !== "professional"
+        && nextFeedType !== "social"
+      ) {
+        return;
+      }
+      if (nextFeedType === feedType) return;
+      feedType = nextFeedType;
+      feedTypeButtons.forEach((feedButton) => {
+        feedButton.setAttribute("aria-pressed", String(feedButton === button));
+      });
+      currentFeedEntries = [];
+      currentPosts = [];
+      feedOffset = 0;
+      feedHasMore = false;
+      renderFeed();
+      void loadFeed();
+    });
+  });
+
+  loadMoreButton.addEventListener("click", () => {
+    void loadFeed(false, true);
+  });
+
+  clearFeedFiltersButton.addEventListener("click", () => {
+    feedSearchInput.value = "";
+    feedCategorySelect.value = "";
+    void loadFeed();
+  });
+
+  logoutButton.addEventListener("click", async () => {
+    if (!supabase) return;
+    logoutButton.disabled = true;
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      window.location.assign("/login");
+    } catch (error) {
+      setStatus(`Could not log out: ${errorMessage(error)}`, "error");
+      logoutButton.disabled = false;
+    }
+  });
+
+  const client = supabase;
+  if (!client) {
+    setStatus("Supabase is not configured for this build. Add the project URL and public anon key, then rebuild.", "error");
+  } else {
+    const initializeFeed = async () => {
+      try {
+        const { data: sessionData, error: sessionError } = await client.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!sessionData.session) {
+          window.location.replace("/login?next=%2Fsocial");
+          return;
+        }
+
+        const { data: userData, error: userError } = await client.auth.getUser();
+        if (userError) throw userError;
+        if (!userData.user) {
+          window.location.replace("/login?next=%2Fsocial");
+          return;
+        }
+        currentUser = userData.user;
+        await ensureProfileForUser(currentUser);
+        try {
+          await loadManagedPages();
+        } catch (error) {
+          console.error("Could not load Pages for the composer:", error);
+          postIdentityField.hidden = true;
+          liveStatus.textContent = "Page posting could not be loaded. Refresh the feed to try again.";
+          liveStatus.dataset.kind = "error";
+        }
+
+        const metadata = currentUser.user_metadata;
+        const name = typeof metadata.display_name === "string" && metadata.display_name.trim()
+          ? metadata.display_name.trim()
+          : typeof metadata.full_name === "string" && metadata.full_name.trim()
+            ? metadata.full_name.trim()
+            : "there";
+        greeting.textContent = `Welcome, ${name}. Ideas, updates and conversations from your community.`;
+        await Promise.all([loadFeed(), loadStories()]);
+        storyRefreshTimer = window.setInterval(() => void loadStories(), 60_000);
+        subscribeToFeedUpdates(currentUser.id);
+      } catch (error) {
+        const detail = error instanceof ProfileSetupError
+          ? error.message
+          : errorMessage(error);
+        setStatus(`Could not open your iConi feed: ${detail}`, "error");
+        retryButton.hidden = false;
+      }
+    };
+
+    void initializeFeed();
+  }
+
+  window.addEventListener("pagehide", () => {
+    selectedImagePreviewUrls.forEach((url) => URL.revokeObjectURL(url));
+    selectedImagePreviewUrls.clear();
+    clearSelectedVideo();
+    clearPostVideoObservers();
+    if (storyPreviewObjectUrl) URL.revokeObjectURL(storyPreviewObjectUrl);
+    window.clearInterval(storyRefreshTimer);
+    resetStoryViewer();
+    clearImageObjectUrls();
+  }, { once: true });
+</script>

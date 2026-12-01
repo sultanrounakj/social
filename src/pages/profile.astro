@@ -1,0 +1,564 @@
+---
+import SocialLayout from "../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Your profile"
+  description="Manage your iConi profile and community connections."
+  activePage="profile"
+>
+  <main class="social-main">
+    <section class="social-intro" aria-labelledby="profile-heading">
+      <p class="social-kicker">Your iConi space</p>
+      <h1 id="profile-heading">Your profile.</h1>
+      <p>Make your corner of iConi feel like you, and find people to connect with.</p>
+      <a id="profile-view-member" class="secondary-button" href="/member" hidden>View your visual profile</a>
+      <a class="secondary-button" href="/settings/profile">Edit Experience, Education &amp; Skills</a>
+    </section>
+
+    <div id="profile-status" class="feed-status" role="status" aria-live="polite" hidden></div>
+
+    <section class="ai-mate-promo feed-card" aria-labelledby="profile-ai-mates-heading">
+      <div>
+        <p class="social-kicker">A space to talk</p>
+        <h2 id="profile-ai-mates-heading">Need to talk? Meet AI Mates.</h2>
+        <p>An openly identified AI companion to listen and help you reflect. It is not a human or a therapist.</p>
+      </div>
+      <a class="primary-button" href="/ai-mates">Talk with AI Mates</a>
+    </section>
+
+    <div class="profile-grid">
+      <div class="profile-column">
+        <section class="feed-card" aria-labelledby="profile-edit-heading">
+          <h2 id="profile-edit-heading" class="feed-card-heading">About you</h2>
+          <form id="profile-form" class="profile-form" novalidate>
+            <label class="profile-field" for="profile-name">
+              <span>Display name</span>
+              <input id="profile-name" name="displayName" type="text" maxlength="80" autocomplete="name" required />
+            </label>
+            <div class="profile-handle">Your username <strong id="profile-handle">Loading…</strong></div>
+            <label class="profile-field" for="profile-gender">
+              <span>Gender for AI Mates</span>
+              <select id="profile-gender" name="aiMateGender">
+                <option value="unspecified">Prefer not to say</option>
+                <option value="male">Male — AI uses a feminine style</option>
+                <option value="female">Female — AI uses a masculine style</option>
+                <option value="other">Other — AI uses a neutral style</option>
+              </select>
+              <small>Private setting. It only changes the AI’s text style; other or unspecified uses neutral wording.</small>
+            </label>
+            <label class="profile-field" for="profile-bio">
+              <span>Bio <small>Up to 280 characters</small></span>
+              <textarea id="profile-bio" name="bio" maxlength="280" rows="4" placeholder="A little about you…"></textarea>
+            </label>
+            <label class="privacy-option" for="profile-private">
+              <input id="profile-private" name="isPrivate" type="checkbox" />
+              <span><strong>Private profile</strong><small>New follows need your approval.</small></span>
+            </label>
+            <a class="secondary-button" href="/settings/privacy">Manage Close Friends</a>
+            <a class="secondary-button" href="/privacy">Manage blocked, muted and restricted people</a>
+            <button id="profile-save" class="primary-button" type="submit">Save profile</button>
+          </form>
+        </section>
+
+        <section id="follow-requests" class="feed-card" aria-labelledby="requests-heading">
+          <div class="profile-section-heading">
+            <h2 id="requests-heading" class="feed-card-heading">Follow requests</h2>
+            <span id="request-count" class="profile-count">0</span>
+          </div>
+          <p id="connections-live-status" class="live-update-note" role="status" aria-live="polite"></p>
+          <div id="request-list" class="people-list">
+            <p class="people-empty">Loading requests…</p>
+          </div>
+        </section>
+
+        <section class="feed-card" aria-labelledby="connections-heading">
+          <div class="profile-section-heading">
+            <h2 id="connections-heading" class="feed-card-heading">Your connections</h2>
+            <span id="connection-count" class="profile-count">0</span>
+          </div>
+          <div id="connection-list" class="people-list">
+            <p class="people-empty">Loading connections…</p>
+          </div>
+        </section>
+      </div>
+
+      <section class="feed-card people-card" aria-labelledby="people-heading">
+        <h2 id="people-heading" class="feed-card-heading">Find your people</h2>
+        <p class="profile-help">Search by name or username. Use at least two characters.</p>
+        <form id="people-search-form" class="people-search-form" novalidate>
+          <label class="visually-hidden" for="people-search">Name or username</label>
+          <input id="people-search" name="query" type="search" minlength="2" maxlength="80" placeholder="Try a name or username" required />
+          <button id="people-search-button" class="primary-button" type="submit">Search</button>
+        </form>
+        <div id="people-status" class="feed-status" role="status" aria-live="polite"></div>
+        <div id="people-results" class="people-list">
+          <p class="people-empty">Search for a name or username to get started.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+</SocialLayout>
+
+<script>
+  import type { User } from "@supabase/supabase-js";
+  import { ensureProfileForUser } from "../lib/profile";
+  import { supabase } from "../lib/supabase";
+
+  interface SearchProfile {
+    user_id: string;
+    display_name: string;
+    handle: string | null;
+    bio: string;
+    avatar_url: string | null;
+    is_private: boolean;
+    request_status: "pending" | "accepted" | null;
+    direction: "incoming" | "outgoing" | null;
+  }
+
+  interface SocialConnection {
+    connection_id: string;
+    person_id: string;
+    direction: "incoming" | "outgoing";
+    status: "pending" | "accepted";
+    display_name: string;
+    handle: string | null;
+    avatar_url: string | null;
+  }
+
+  const profileStatus = document.querySelector<HTMLDivElement>("#profile-status");
+  const profileForm = document.querySelector<HTMLFormElement>("#profile-form");
+  const nameInput = document.querySelector<HTMLInputElement>("#profile-name");
+  const genderSelect = document.querySelector<HTMLSelectElement>("#profile-gender");
+  const bioInput = document.querySelector<HTMLTextAreaElement>("#profile-bio");
+  const privateInput = document.querySelector<HTMLInputElement>("#profile-private");
+  const saveButton = document.querySelector<HTMLButtonElement>("#profile-save");
+  const handleLabel = document.querySelector<HTMLElement>("#profile-handle");
+  const memberProfileLink = document.querySelector<HTMLAnchorElement>("#profile-view-member");
+  const requestList = document.querySelector<HTMLDivElement>("#request-list");
+  const connectionList = document.querySelector<HTMLDivElement>("#connection-list");
+  const requestCount = document.querySelector<HTMLSpanElement>("#request-count");
+  const connectionCount = document.querySelector<HTMLSpanElement>("#connection-count");
+  const connectionsLiveStatus = document.querySelector<HTMLParagraphElement>("#connections-live-status");
+  const searchForm = document.querySelector<HTMLFormElement>("#people-search-form");
+  const searchInput = document.querySelector<HTMLInputElement>("#people-search");
+  const searchButton = document.querySelector<HTMLButtonElement>("#people-search-button");
+  const peopleStatus = document.querySelector<HTMLDivElement>("#people-status");
+  const peopleResults = document.querySelector<HTMLDivElement>("#people-results");
+  const logoutButton = document.querySelector<HTMLButtonElement>("#social-logout");
+
+  if (
+    !profileStatus || !profileForm || !nameInput || !genderSelect || !bioInput || !privateInput || !saveButton ||
+    !handleLabel || !memberProfileLink || !requestList || !connectionList || !requestCount || !connectionCount || !connectionsLiveStatus ||
+    !searchForm || !searchInput || !searchButton || !peopleStatus || !peopleResults || !logoutButton
+  ) {
+    throw new Error("The iConi profile page could not be initialized.");
+  }
+
+  let currentUser: User | null = null;
+  let connectionRefreshTimer: number | undefined;
+
+  const setStatus = (element: HTMLDivElement, text: string, kind: "error" | "success" = "error") => {
+    element.textContent = text;
+    element.dataset.kind = kind;
+    element.hidden = !text;
+  };
+
+  const isSearchProfile = (value: unknown): value is SearchProfile => {
+    if (typeof value !== "object" || value === null) return false;
+    const profile = value as Record<string, unknown>;
+    return typeof profile.user_id === "string"
+      && typeof profile.display_name === "string"
+      && (typeof profile.handle === "string" || profile.handle === null)
+      && typeof profile.bio === "string"
+      && (typeof profile.avatar_url === "string" || profile.avatar_url === null)
+      && typeof profile.is_private === "boolean"
+      && (profile.request_status === null || profile.request_status === "pending" || profile.request_status === "accepted")
+      && (profile.direction === null || profile.direction === "incoming" || profile.direction === "outgoing");
+  };
+
+  const isSocialConnection = (value: unknown): value is SocialConnection => {
+    if (typeof value !== "object" || value === null) return false;
+    const connection = value as Record<string, unknown>;
+    return typeof connection.connection_id === "string"
+      && typeof connection.person_id === "string"
+      && (connection.direction === "incoming" || connection.direction === "outgoing")
+      && (connection.status === "pending" || connection.status === "accepted")
+      && typeof connection.display_name === "string"
+      && (typeof connection.handle === "string" || connection.handle === null)
+      && (typeof connection.avatar_url === "string" || connection.avatar_url === null);
+  };
+
+  const personCard = (name: string, handle: string | null, details = "") => {
+    const card = document.createElement("article");
+    card.className = "person-card";
+    const avatar = document.createElement("span");
+    avatar.className = "person-avatar";
+    avatar.setAttribute("aria-hidden", "true");
+    avatar.textContent = name.trim().charAt(0).toUpperCase() || "i";
+
+    const copy = document.createElement("div");
+    copy.className = "person-copy";
+    const title = document.createElement("strong");
+    title.textContent = name;
+    const username = document.createElement("span");
+    username.className = "person-handle";
+    username.textContent = handle ? `@${handle.replace(/^@/, "")}` : "iConi member";
+    copy.append(title, username);
+    if (details) {
+      const description = document.createElement("p");
+      description.className = "person-bio";
+      description.textContent = details;
+      copy.append(description);
+    }
+    card.append(avatar, copy);
+    return card;
+  };
+
+  const actionButton = (text: string, handler: () => Promise<void>, style = "") => {
+    const button = document.createElement("button");
+    button.className = style || "secondary-button";
+    button.type = "button";
+    button.textContent = text;
+    button.addEventListener("click", () => {
+      button.disabled = true;
+      void handler().finally(() => {
+        button.disabled = false;
+      });
+    });
+    return button;
+  };
+
+  const renderSearchResults = (profiles: SearchProfile[]) => {
+    peopleResults.replaceChildren();
+    if (!profiles.length) {
+      const empty = document.createElement("p");
+      empty.className = "people-empty";
+      empty.textContent = "No matching community members found.";
+      peopleResults.append(empty);
+      return;
+    }
+
+    for (const profile of profiles) {
+      const card = personCard(profile.display_name, profile.handle, profile.bio);
+      const controls = document.createElement("div");
+      controls.className = "person-actions";
+      const viewLink = document.createElement("a");
+      viewLink.className = "secondary-button";
+      viewLink.href = `/member?user=${encodeURIComponent(profile.user_id)}`;
+      viewLink.textContent = "View profile";
+      controls.append(viewLink);
+
+      if (profile.request_status === "pending" && profile.direction === "outgoing") {
+        controls.append(actionButton("Cancel request", () => changeFollow(profile.user_id, "cancel"), "secondary-button"));
+      } else if (profile.request_status === "pending" && profile.direction === "incoming") {
+        const note = document.createElement("span");
+        note.className = "request-note";
+        note.textContent = "They requested to follow you";
+        controls.append(note);
+      } else if (profile.request_status === "accepted" && profile.direction === "outgoing") {
+        controls.append(actionButton("Following", () => changeFollow(profile.user_id, "cancel"), "secondary-button"));
+      } else if (profile.request_status === "accepted" && profile.direction === "incoming") {
+        controls.append(actionButton("Follow back", () => changeFollow(profile.user_id, "follow"), "primary-button"));
+      } else {
+        controls.append(actionButton("Follow", () => changeFollow(profile.user_id, "follow"), "primary-button"));
+      }
+      card.append(controls);
+      peopleResults.append(card);
+    }
+  };
+
+  const renderConnections = (connections: SocialConnection[]) => {
+    requestList.replaceChildren();
+    connectionList.replaceChildren();
+    const incoming = connections.filter((item) => item.direction === "incoming" && item.status === "pending");
+    const outgoing = connections.filter((item) => item.direction === "outgoing" && item.status === "pending");
+    const accepted = connections.filter((item) => item.status === "accepted");
+    requestCount.textContent = String(incoming.length + outgoing.length);
+    connectionCount.textContent = String(accepted.length);
+
+    if (!incoming.length && !outgoing.length) {
+      const empty = document.createElement("p");
+      empty.className = "people-empty";
+      empty.textContent = "No follow requests yet.";
+      requestList.append(empty);
+    }
+    for (const request of incoming) {
+      const card = personCard(request.display_name, request.handle);
+      const controls = document.createElement("div");
+      controls.className = "person-actions";
+      controls.append(
+        actionButton("Accept", () => respondToRequest(request.person_id, true), "primary-button"),
+        actionButton("Decline", () => respondToRequest(request.person_id, false), "secondary-button"),
+      );
+      card.append(controls);
+      requestList.append(card);
+    }
+    for (const request of outgoing) {
+      const card = personCard(request.display_name, request.handle, "Waiting for your request to be accepted.");
+      const controls = document.createElement("div");
+      controls.className = "person-actions";
+      controls.append(actionButton("Cancel", () => changeFollow(request.person_id, "cancel"), "secondary-button"));
+      card.append(controls);
+      requestList.append(card);
+    }
+
+    if (!accepted.length) {
+      const empty = document.createElement("p");
+      empty.className = "people-empty";
+      empty.textContent = "Accepted follows will appear here.";
+      connectionList.append(empty);
+    }
+    for (const connection of accepted) {
+      const card = personCard(
+        connection.display_name,
+        connection.handle,
+        connection.direction === "outgoing" ? "You follow this person." : "This person follows you.",
+      );
+      if (connection.direction === "outgoing") {
+        const controls = document.createElement("div");
+        controls.className = "person-actions";
+        controls.append(actionButton("Unfollow", () => changeFollow(connection.person_id, "cancel"), "secondary-button"));
+        card.append(controls);
+      }
+      connectionList.append(card);
+    }
+  };
+
+  const loadConnections = async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase.rpc("list_social_connections");
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isSocialConnection)) {
+      throw new Error("Connections returned data in an unexpected format.");
+    }
+    renderConnections(data);
+  };
+
+  const runSearch = async () => {
+    if (!supabase) return;
+    const searchText = searchInput.value.trim().replace(/^@/, "");
+    if (searchText.length < 2) {
+      searchInput.setCustomValidity("Enter at least two characters to search.");
+      searchInput.reportValidity();
+      searchInput.setCustomValidity("");
+      return;
+    }
+
+    searchButton.disabled = true;
+    peopleStatus.hidden = true;
+    peopleResults.replaceChildren();
+    try {
+      const { data, error } = await supabase.rpc("search_social_profiles", { search_text: searchText });
+      if (error) throw error;
+      if (!Array.isArray(data) || !data.every(isSearchProfile)) {
+        throw new Error("Search returned data in an unexpected format.");
+      }
+      renderSearchResults(data);
+      setStatus(peopleStatus, `${data.length} ${data.length === 1 ? "person" : "people"} found.`, "success");
+    } catch (error) {
+      setStatus(peopleStatus, error instanceof Error ? error.message : "Could not search people. Please try again.");
+    } finally {
+      searchButton.disabled = false;
+    }
+  };
+
+  const refreshConnectionsAndSearch = async () => {
+    await loadConnections();
+    if (searchInput.value.trim().length >= 2) await runSearch();
+  };
+
+  const subscribeToConnectionUpdates = (userId: string) => {
+    if (!supabase) return;
+    const client = supabase;
+    const channel = client
+      .channel(`profile-connections:${userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "social_connections",
+          filter: `follower_id=eq.${userId}`,
+        },
+        () => scheduleConnectionRefresh(),
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "social_connections",
+          filter: `followee_id=eq.${userId}`,
+        },
+        () => scheduleConnectionRefresh(),
+      )
+      .subscribe((subscriptionStatus, error) => {
+        if (subscriptionStatus === "SUBSCRIBED") {
+          connectionsLiveStatus.textContent = "Follow requests update live.";
+          connectionsLiveStatus.dataset.kind = "success";
+        } else if (subscriptionStatus === "CHANNEL_ERROR" || subscriptionStatus === "TIMED_OUT") {
+          console.error("Connection Realtime subscription failed:", error);
+          connectionsLiveStatus.textContent = "Live requests are unavailable. Refresh to check again.";
+          connectionsLiveStatus.dataset.kind = "error";
+        }
+      });
+
+    window.addEventListener("pagehide", () => {
+      window.clearTimeout(connectionRefreshTimer);
+      void client.removeChannel(channel);
+    }, { once: true });
+  };
+
+  const scheduleConnectionRefresh = () => {
+    window.clearTimeout(connectionRefreshTimer);
+    connectionRefreshTimer = window.setTimeout(() => {
+      void refreshConnectionsAndSearch().catch((error: unknown) => {
+        console.error("Could not refresh live connection updates:", error);
+        setStatus(profileStatus, error instanceof Error ? error.message : "Could not refresh follow requests.");
+      });
+    }, 200);
+  };
+
+  const changeFollow = async (targetUserId: string, action: "follow" | "cancel") => {
+    if (!supabase) return;
+    setStatus(profileStatus, "");
+    try {
+      const result = action === "follow"
+        ? await supabase.rpc("follow_social_user", { target_user_id: targetUserId })
+        : await supabase.rpc("unfollow_social_user", { target_user_id: targetUserId });
+      if (result.error) throw result.error;
+      await refreshConnectionsAndSearch();
+      setStatus(profileStatus, action === "follow" ? "Follow updated." : "Connection removed.", "success");
+    } catch (error) {
+      setStatus(profileStatus, error instanceof Error ? error.message : "Could not update this connection.");
+    }
+  };
+
+  const respondToRequest = async (requesterId: string, accept: boolean) => {
+    if (!supabase) return;
+    setStatus(profileStatus, "");
+    try {
+      const { error } = await supabase.rpc("respond_social_follow_request", {
+        requester_id: requesterId,
+        accept_request: accept,
+      });
+      if (error) throw error;
+      await refreshConnectionsAndSearch();
+      setStatus(profileStatus, accept ? "Follow request accepted." : "Follow request declined.", "success");
+    } catch (error) {
+      setStatus(profileStatus, error instanceof Error ? error.message : "Could not respond to that request.");
+    }
+  };
+
+  profileForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!supabase || !currentUser || !profileForm.reportValidity()) return;
+
+    saveButton.disabled = true;
+    saveButton.textContent = "Saving…";
+    setStatus(profileStatus, "");
+    try {
+      const { error: profileError } = await supabase
+        .from("profiles")
+        .update({
+          full_name: nameInput.value.trim(),
+          ai_mate_gender: genderSelect.value,
+          bio: bioInput.value.trim(),
+          is_private: privateInput.checked,
+        })
+        .eq("id", currentUser.id);
+      if (profileError) throw profileError;
+      setStatus(profileStatus, "Your profile is up to date.", "success");
+    } catch (error) {
+      setStatus(profileStatus, error instanceof Error ? error.message : "Could not save your profile.");
+    } finally {
+      saveButton.disabled = false;
+      saveButton.textContent = "Save profile";
+    }
+  });
+
+  searchForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void runSearch();
+  });
+
+  logoutButton.addEventListener("click", async () => {
+    if (!supabase) return;
+    logoutButton.disabled = true;
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      window.location.assign("/login");
+    } catch (error) {
+      setStatus(profileStatus, error instanceof Error ? error.message : "Could not log out. Please try again.");
+      logoutButton.disabled = false;
+    }
+  });
+
+  const initialize = async () => {
+    if (!supabase) {
+      setStatus(profileStatus, "Profile is not connected to Supabase.");
+      return;
+    }
+
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      window.location.assign(`/login?next=${encodeURIComponent("/profile")}`);
+      return;
+    }
+
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user) {
+      window.location.assign(`/login?next=${encodeURIComponent("/profile")}`);
+      return;
+    }
+
+    currentUser = userData.user;
+    await ensureProfileForUser(currentUser);
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("full_name, username, bio, is_private, ai_mate_gender")
+      .eq("id", currentUser.id)
+      .single();
+    if (profileError) {
+      if (profileError.code === "PGRST204" || profileError.code === "42703") {
+        throw new Error("Apply the AI Mates profile-gender migration in Supabase to enable this profile setting.");
+      }
+      throw profileError;
+    }
+    if (
+      (typeof profile.full_name !== "string" && profile.full_name !== null) ||
+      typeof profile.bio !== "string" ||
+      typeof profile.is_private !== "boolean" ||
+      !["male", "female", "other", "unspecified"].includes(profile.ai_mate_gender) ||
+      (typeof profile.username !== "string" && profile.username !== null)
+    ) {
+      throw new Error("Your profile returned data in an unexpected format.");
+    }
+
+    const metadata = currentUser.user_metadata;
+    const metadataName = typeof metadata.full_name === "string"
+      ? metadata.full_name
+      : typeof metadata.name === "string"
+        ? metadata.name
+        : "";
+    nameInput.value = profile.full_name ?? metadataName;
+    genderSelect.value = profile.ai_mate_gender;
+    bioInput.value = profile.bio;
+    handleLabel.textContent = profile.username ? `@${profile.username}` : "Add a username during signup";
+    memberProfileLink.href = profile.username
+      ? `/member?u=${encodeURIComponent(profile.username)}`
+      : `/member?user=${encodeURIComponent(currentUser.id)}`;
+    memberProfileLink.hidden = false;
+    privateInput.checked = profile.is_private;
+    await loadConnections();
+    subscribeToConnectionUpdates(currentUser.id);
+  };
+
+  void initialize().catch((error: unknown) => {
+    setStatus(profileStatus, error instanceof Error ? error.message : "Could not load your profile.");
+  });
+</script>

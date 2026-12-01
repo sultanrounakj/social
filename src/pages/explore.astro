@@ -1,0 +1,821 @@
+---
+import SocialLayout from "../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Explore"
+  description="Explore community posts, trending hashtags, and new voices on iConi."
+  activePage="explore"
+>
+  <main class="social-main explore-page">
+    <section class="social-intro" aria-labelledby="explore-heading">
+      <p class="social-kicker">Discover your community</p>
+      <h1 id="explore-heading">Explore.</h1>
+      <p>Discover posts, hashtags, and emerging voices from across iConi.</p>
+    </section>
+
+    <p id="explore-status" class="feed-status" role="status" aria-live="polite">
+      Loading Explore…
+    </p>
+
+    <section class="explore-section" aria-labelledby="trending-hashtags-heading">
+      <div class="explore-section-heading">
+        <div>
+          <p class="social-kicker">What's being talked about</p>
+          <h2 id="trending-hashtags-heading">Trending hashtags</h2>
+        </div>
+      </div>
+      <div id="trending-hashtags" class="trending-hashtags" aria-label="Trending hashtags"></div>
+    </section>
+
+    <section class="explore-section" aria-labelledby="top-posts-heading">
+      <div class="explore-section-heading">
+        <div>
+          <p class="social-kicker">Fresh from the community</p>
+          <h2 id="top-posts-heading">Explore posts</h2>
+        </div>
+      </div>
+      <div id="trending-posts" class="explore-grid" aria-label="Explore posts"></div>
+      <div class="explore-pagination">
+        <p id="explore-load-status" class="feed-status" role="status" aria-live="polite" hidden></p>
+        <button id="explore-retry" class="secondary-button" type="button" hidden>Retry loading posts</button>
+        <div id="explore-sentinel" class="explore-sentinel" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section class="explore-section" aria-labelledby="new-voices-heading">
+      <div class="explore-section-heading">
+        <div>
+          <p class="social-kicker">New to the community</p>
+          <h2 id="new-voices-heading">New voices</h2>
+        </div>
+      </div>
+      <div id="new-voices" class="new-voices"></div>
+    </section>
+
+    <dialog id="explore-post-dialog" class="explore-post-dialog" aria-labelledby="explore-post-title">
+      <article class="explore-post-details">
+        <button id="explore-post-close" class="explore-post-close" type="button" aria-label="Close post details">×</button>
+        <div id="explore-post-media" class="explore-post-media"></div>
+        <div class="explore-post-copy">
+          <p id="explore-post-meta" class="social-kicker"></p>
+          <h2 id="explore-post-title"></h2>
+          <p id="explore-post-excerpt"></p>
+          <p id="explore-post-counts" class="explore-post-counts"></p>
+          <a id="explore-post-link" class="secondary-button" href="/social">Open in feed</a>
+        </div>
+      </article>
+    </dialog>
+  </main>
+</SocialLayout>
+
+<script>
+  import {
+    createConnectionDegreeBadge,
+    isConnectionDegreeResult,
+  } from "../lib/connection-degrees";
+  import { downloadPostImage } from "../lib/post-images";
+  import { createPostCarousel, type PostCarouselSlide } from "../lib/post-carousel";
+  import { isPostVideoMedia, signPostVideoMediaBatch, type SignedPostVideoMedia } from "../lib/post-videos";
+  import { supabase } from "../lib/supabase";
+  import {
+    createVerifiedBadge,
+    loadVerifiedPageIds,
+    loadVerifiedProfileIds,
+  } from "../lib/verified-badges";
+
+  interface TrendingHashtag {
+    tag: string;
+    usage_count: number;
+  }
+
+  interface ExplorePost {
+    id: string;
+    author_id: string;
+    page_id: string | null;
+    author_name: string;
+    category: string;
+    title: string;
+    excerpt: string;
+    image_path: string | null;
+    image_moderation_status: "ok" | "flagged" | "hidden";
+    created_at: string;
+  }
+
+  interface ExplorePostImage {
+    post_id: string;
+    image_path: string;
+    order_index: number;
+    moderation_status: "ok" | "flagged" | "hidden";
+  }
+
+  interface PostInteraction {
+    post_id: string;
+    reaction_counts: Record<string, number>;
+    comment_count: number;
+  }
+
+  interface NewVoice {
+    user_id: string;
+    display_name: string;
+    username: string | null;
+    avatar_url: string | null;
+    bio: string;
+    created_at: string;
+    engagement_count: number;
+    post_count: number;
+  }
+
+  const status = document.querySelector<HTMLParagraphElement>("#explore-status");
+  const hashtagsList = document.querySelector<HTMLDivElement>("#trending-hashtags");
+  const postsList = document.querySelector<HTMLDivElement>("#trending-posts");
+  const voicesList = document.querySelector<HTMLDivElement>("#new-voices");
+  const loadStatus = document.querySelector<HTMLParagraphElement>("#explore-load-status");
+  const retryButton = document.querySelector<HTMLButtonElement>("#explore-retry");
+  const sentinel = document.querySelector<HTMLDivElement>("#explore-sentinel");
+  const postDialog = document.querySelector<HTMLDialogElement>("#explore-post-dialog");
+  const postClose = document.querySelector<HTMLButtonElement>("#explore-post-close");
+  const postMedia = document.querySelector<HTMLDivElement>("#explore-post-media");
+  const postMeta = document.querySelector<HTMLParagraphElement>("#explore-post-meta");
+  const postTitle = document.querySelector<HTMLHeadingElement>("#explore-post-title");
+  const postExcerpt = document.querySelector<HTMLParagraphElement>("#explore-post-excerpt");
+  const postCounts = document.querySelector<HTMLParagraphElement>("#explore-post-counts");
+  const postLink = document.querySelector<HTMLAnchorElement>("#explore-post-link");
+
+  if (
+    !status || !hashtagsList || !postsList || !voicesList || !loadStatus || !retryButton || !sentinel ||
+    !postDialog || !postClose || !postMedia || !postMeta || !postTitle || !postExcerpt || !postCounts || !postLink
+  ) {
+    throw new Error("The Explore page could not be initialized.");
+  }
+
+  const PAGE_SIZE = 20;
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  let viewerId: string | null = null;
+  let mutedUserIds = new Set<string>();
+  let postOffset = 0;
+  let hasMorePosts = true;
+  let loadingPosts = false;
+  let postsLoadFailed = false;
+  let postObserver: IntersectionObserver | undefined;
+  let pageActive = true;
+  let postDialogSequence = 0;
+  const displayedPostIds = new Set<string>();
+  const verifiedProfileIds = new Set<string>();
+  const verifiedPageIds = new Set<string>();
+  const videoByPost = new Map<string, SignedPostVideoMedia>();
+  const imageObjectUrls = new Map<string, string>();
+  const imageDownloads = new Map<string, Promise<string>>();
+  const postImagesByPost = new Map<string, ExplorePostImage[]>();
+
+  const setStatus = (message: string, kind: "error" | "success" | "info" = "info") => {
+    status.textContent = message;
+    status.dataset.kind = kind;
+    status.hidden = !message;
+  };
+
+  const isTrendingHashtag = (value: unknown): value is TrendingHashtag => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.tag === "string" && typeof row.usage_count === "number";
+  };
+
+  const isExplorePost = (value: unknown): value is ExplorePost => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && typeof row.author_id === "string"
+      && (typeof row.page_id === "string" || row.page_id === null)
+      && typeof row.author_name === "string"
+      && typeof row.category === "string"
+      && typeof row.title === "string"
+      && typeof row.excerpt === "string"
+      && (typeof row.image_path === "string" || row.image_path === null)
+      && (row.image_moderation_status === "ok" || row.image_moderation_status === "flagged" || row.image_moderation_status === "hidden")
+      && typeof row.created_at === "string"
+      && uuidPattern.test(row.id)
+      && uuidPattern.test(row.author_id);
+  };
+
+  const isExplorePostImage = (value: unknown): value is ExplorePostImage => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.post_id === "string"
+      && uuidPattern.test(row.post_id)
+      && typeof row.image_path === "string"
+      && row.image_path.length > 0
+      && typeof row.order_index === "number"
+      && Number.isInteger(row.order_index)
+      && row.order_index >= 0
+      && row.order_index <= 9
+      && (row.moderation_status === "ok"
+        || row.moderation_status === "flagged"
+        || row.moderation_status === "hidden");
+  };
+
+  const getPostImages = (post: ExplorePost): ExplorePostImage[] =>
+    postImagesByPost.get(post.id)
+    ?? (post.image_path
+      ? [{
+          post_id: post.id,
+          image_path: post.image_path,
+          order_index: 0,
+          moderation_status: post.image_moderation_status,
+        }]
+      : []);
+
+  const isPostInteraction = (value: unknown): value is PostInteraction => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    if (typeof row.reaction_counts !== "object" || row.reaction_counts === null || Array.isArray(row.reaction_counts)) {
+      return false;
+    }
+    const reactionCounts = row.reaction_counts as Record<string, unknown>;
+    return typeof row.post_id === "string"
+      && uuidPattern.test(row.post_id)
+      && typeof reactionCounts.like === "number"
+      && Number.isFinite(reactionCounts.like)
+      && typeof row.comment_count === "number"
+      && Number.isFinite(row.comment_count);
+  };
+
+  const isNewVoice = (value: unknown): value is NewVoice => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.user_id === "string"
+      && typeof row.display_name === "string"
+      && (typeof row.username === "string" || row.username === null)
+      && (typeof row.avatar_url === "string" || row.avatar_url === null)
+      && typeof row.bio === "string"
+      && typeof row.created_at === "string"
+      && typeof row.engagement_count === "number"
+      && typeof row.post_count === "number";
+  };
+
+  const makeEmpty = (message: string) => {
+    const empty = document.createElement("p");
+    empty.className = "explore-empty";
+    empty.textContent = message;
+    return empty;
+  };
+
+  const formatDate = (value: string) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? "Recently"
+      : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(date);
+  };
+
+  const renderHashtags = (hashtags: TrendingHashtag[]) => {
+    hashtagsList.replaceChildren();
+    if (!hashtags.length) {
+      hashtagsList.append(makeEmpty("No trending hashtags yet."));
+      return;
+    }
+
+    hashtags.forEach((hashtag) => {
+      const link = document.createElement("a");
+      link.className = "trending-hashtag";
+      link.href = `/hashtag/${encodeURIComponent(hashtag.tag)}`;
+      const tag = document.createElement("strong");
+      tag.textContent = `#${hashtag.tag}`;
+      const usage = document.createElement("span");
+      usage.textContent = `${hashtag.usage_count} ${hashtag.usage_count === 1 ? "post" : "posts"}`;
+      link.append(tag, usage);
+      hashtagsList.append(link);
+    });
+  };
+
+  const makePostTextCard = (post: ExplorePost) => {
+    const fallback = document.createElement("span");
+    fallback.className = "explore-grid-text-card";
+    const category = document.createElement("span");
+    category.className = "explore-grid-category";
+    category.textContent = post.category;
+    const title = document.createElement("strong");
+    title.className = "explore-grid-title";
+    title.textContent = post.title;
+    const author = document.createElement("span");
+    author.className = "explore-grid-author";
+    author.textContent = post.author_name;
+    const isVerified = post.page_id
+      ? verifiedPageIds.has(post.page_id)
+      : verifiedProfileIds.has(post.author_id);
+    if (isVerified) author.append(createVerifiedBadge());
+    fallback.append(category, title, author);
+    return fallback;
+  };
+
+  const getPostImageObjectUrl = async (postId: string, imagePath: string) => {
+    if (!supabase) throw new Error("Supabase is not configured.");
+    const cacheKey = `${postId}:${imagePath}`;
+    const cachedUrl = imageObjectUrls.get(cacheKey);
+    if (cachedUrl) return cachedUrl;
+    const pending = imageDownloads.get(cacheKey);
+    if (pending) return pending;
+    const download = downloadPostImage(supabase, imagePath).then((objectUrl) => {
+      if (!pageActive) {
+        URL.revokeObjectURL(objectUrl);
+        throw new Error("The Explore page is no longer active.");
+      }
+      imageObjectUrls.set(cacheKey, objectUrl);
+      imageDownloads.delete(cacheKey);
+      return objectUrl;
+    }).catch((error: unknown) => {
+      imageDownloads.delete(cacheKey);
+      throw error;
+    });
+    imageDownloads.set(cacheKey, download);
+    return download;
+  };
+
+  const loadGridImage = async (
+    post: ExplorePost,
+    postImage: ExplorePostImage,
+    image: HTMLImageElement,
+    frame: HTMLElement,
+  ) => {
+    try {
+      image.src = await getPostImageObjectUrl(post.id, postImage.image_path);
+      image.hidden = false;
+    } catch (error) {
+      console.error(`Could not load Explore post ${post.id}'s image:`, error);
+      if (image.isConnected) frame.replaceChildren(makePostTextCard(post));
+    }
+  };
+
+  const makeSkeletons = () => {
+    const skeletons: HTMLElement[] = [];
+    for (let index = 0; index < PAGE_SIZE; index += 1) {
+      const skeleton = document.createElement("span");
+      skeleton.className = "explore-grid-skeleton";
+      skeleton.setAttribute("aria-hidden", "true");
+      postsList.append(skeleton);
+      skeletons.push(skeleton);
+    }
+    return skeletons;
+  };
+
+  const makeExploreCard = (post: ExplorePost, interaction: PostInteraction) => {
+    const card = document.createElement("button");
+    card.className = "explore-grid-card";
+    card.type = "button";
+    const postImages = getPostImages(post);
+    const coverImage = postImages.find((image) => image.moderation_status !== "hidden");
+    const isVerified = post.page_id
+      ? verifiedPageIds.has(post.page_id)
+      : verifiedProfileIds.has(post.author_id);
+    card.setAttribute(
+      "aria-label",
+      `${post.author_name}${isVerified ? ", verified account" : ""}: ${post.title}${postImages.length > 1 ? `, ${postImages.length} photos` : ""}. ${interaction.reaction_counts.like} likes and ${interaction.comment_count} comments. Open post details.`,
+    );
+    const media = document.createElement("span");
+    media.className = "explore-grid-media";
+    if (coverImage) {
+      const image = document.createElement("img");
+      image.className = "explore-grid-image";
+      if (coverImage.moderation_status === "flagged") image.classList.add("explore-grid-image-blurred");
+      image.alt = "";
+      image.loading = "lazy";
+      image.decoding = "async";
+      image.hidden = true;
+      media.append(image);
+      card.append(media);
+      void loadGridImage(post, coverImage, image, media);
+    } else {
+      const video = videoByPost.get(post.id);
+      if (video) {
+        const image = document.createElement("img");
+        image.className = "explore-grid-image";
+        image.alt = "";
+        image.loading = "lazy";
+        image.decoding = "async";
+        image.src = video.thumbnail_src;
+        image.addEventListener("error", () => media.replaceChildren(makePostTextCard(post)), { once: true });
+        media.append(image);
+      } else {
+        media.append(makePostTextCard(post));
+      }
+      card.append(media);
+    }
+    if (postImages.length > 1) {
+      const imageCount = document.createElement("span");
+      imageCount.className = "explore-grid-image-count";
+      imageCount.textContent = `▧ ${postImages.length}`;
+      imageCount.setAttribute("aria-hidden", "true");
+      card.append(imageCount);
+    }
+
+    const overlay = document.createElement("span");
+    overlay.className = "explore-grid-overlay";
+    overlay.setAttribute("aria-hidden", "true");
+    if (isVerified) {
+      const identity = document.createElement("span");
+      identity.className = "explore-grid-overlay-author";
+      identity.textContent = post.author_name;
+      identity.append(createVerifiedBadge());
+      overlay.append(identity);
+    }
+    const likes = document.createElement("span");
+    likes.textContent = `❤️ ${interaction.reaction_counts.like}`;
+    const comments = document.createElement("span");
+    comments.textContent = `💬 ${interaction.comment_count}`;
+    overlay.append(likes, comments);
+    card.append(overlay);
+
+    let pressTimer: number | undefined;
+    let hideOverlayTimer: number | undefined;
+    let longPressTriggered = false;
+    let suppressNextClick = false;
+    card.addEventListener("pointerdown", (event) => {
+      if (event.pointerType !== "touch") return;
+      longPressTriggered = false;
+      window.clearTimeout(pressTimer);
+      pressTimer = window.setTimeout(() => {
+        longPressTriggered = true;
+        suppressNextClick = true;
+        card.classList.add("explore-grid-card-pressed");
+        window.clearTimeout(hideOverlayTimer);
+        hideOverlayTimer = window.setTimeout(() => {
+          card.classList.remove("explore-grid-card-pressed");
+          suppressNextClick = false;
+        }, 2500);
+      }, 450);
+    });
+    card.addEventListener("pointerup", () => {
+      window.clearTimeout(pressTimer);
+    });
+    card.addEventListener("pointercancel", () => {
+      window.clearTimeout(pressTimer);
+      window.clearTimeout(hideOverlayTimer);
+      card.classList.remove("explore-grid-card-pressed");
+      longPressTriggered = false;
+      suppressNextClick = false;
+    });
+    card.addEventListener("click", () => {
+      if (suppressNextClick) {
+        suppressNextClick = false;
+        return;
+      }
+      void openPostDetails(post, interaction);
+    });
+    return card;
+  };
+
+  const renderPosts = (posts: Array<{ post: ExplorePost; interaction: PostInteraction }>) => {
+    posts.forEach(({ post, interaction }) => {
+      if (displayedPostIds.has(post.id)) return;
+      displayedPostIds.add(post.id);
+      postsList.append(makeExploreCard(post, interaction));
+    });
+  };
+
+  const openPostDetails = (post: ExplorePost, interaction: PostInteraction) => {
+    const sequence = ++postDialogSequence;
+    postMeta.replaceChildren(document.createTextNode(
+      `${post.author_name} · ${post.category} · ${formatDate(post.created_at)}`,
+    ));
+    if (
+      (post.page_id && verifiedPageIds.has(post.page_id))
+      || (!post.page_id && verifiedProfileIds.has(post.author_id))
+    ) {
+      postMeta.append(createVerifiedBadge());
+    }
+    postTitle.textContent = post.title;
+    postExcerpt.textContent = post.excerpt;
+    postExcerpt.hidden = !post.excerpt;
+    postCounts.textContent = `❤️ ${interaction.reaction_counts.like} likes · 💬 ${interaction.comment_count} comments`;
+    postLink.href = `/social#post-${encodeURIComponent(post.id)}`;
+    postMedia.replaceChildren(makeEmpty("Loading post media…"));
+    if (!postDialog.open) postDialog.showModal();
+    const images = getPostImages(post);
+    if (images.length) {
+      const slides: PostCarouselSlide[] = images.map((postImage, index) => {
+        const frame = document.createElement("div");
+        frame.className = "post-image-frame";
+        if (postImage.moderation_status === "hidden") {
+          const hiddenMessage = document.createElement("span");
+          hiddenMessage.className = "post-image-hidden";
+          hiddenMessage.textContent = "Photo hidden pending review.";
+          frame.append(hiddenMessage);
+          return { element: frame };
+        }
+
+        const image = document.createElement("img");
+        image.className = postImage.moderation_status === "flagged"
+          ? "explore-post-detail-image explore-grid-image-blurred"
+          : "explore-post-detail-image";
+        image.alt = `Photo ${index + 1} of ${images.length} attached to ${post.title}`;
+        image.loading = "lazy";
+        image.decoding = "async";
+        const loadingMessage = document.createElement("span");
+        loadingMessage.className = "post-image-status";
+        loadingMessage.textContent = "Loading photo…";
+        frame.append(image, loadingMessage);
+
+        return {
+          element: frame,
+          onShow: () => {
+            void getPostImageObjectUrl(post.id, postImage.image_path)
+              .then((objectUrl) => {
+                if (sequence === postDialogSequence && image.isConnected) {
+                  image.src = objectUrl;
+                  loadingMessage.hidden = true;
+                }
+              })
+              .catch((error: unknown) => {
+                console.error(`Could not load Explore post ${post.id}'s image:`, error);
+                if (sequence === postDialogSequence && image.isConnected) {
+                  loadingMessage.textContent = "This photo could not be loaded.";
+                  loadingMessage.dataset.kind = "error";
+                }
+              });
+          },
+        };
+      });
+      const carousel = createPostCarousel(slides, `Photos attached to ${post.title}`);
+      carousel.classList.add("explore-post-carousel");
+      if (sequence === postDialogSequence) postMedia.replaceChildren(carousel);
+    } else if (videoByPost.has(post.id)) {
+      const video = videoByPost.get(post.id);
+      if (!video) return;
+      const player = document.createElement("video");
+      player.className = "explore-post-detail-video";
+      player.controls = true;
+      player.playsInline = true;
+      player.poster = video.thumbnail_src;
+      player.src = video.video_src;
+      if (sequence === postDialogSequence) postMedia.replaceChildren(player);
+    } else if (sequence === postDialogSequence) {
+      postMedia.replaceChildren(makePostTextCard(post));
+    }
+  };
+
+  const loadNextPosts = async () => {
+    if (!supabase || !viewerId || loadingPosts || !hasMorePosts || postsLoadFailed) return;
+    loadingPosts = true;
+    retryButton.hidden = true;
+    loadStatus.hidden = false;
+    loadStatus.textContent = "Loading posts…";
+    loadStatus.dataset.kind = "info";
+    const skeletons = makeSkeletons();
+    try {
+      let postQuery = supabase
+        .from("posts")
+        .select("id,author_id,page_id,author_name,category,title,excerpt,image_path,image_moderation_status,created_at")
+        .eq("status", "published")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false });
+      if (mutedUserIds.size) {
+        postQuery = postQuery.not("author_id", "in", `(${[...mutedUserIds].join(",")})`);
+      }
+      const { data: postData, error: postError } = await postQuery.range(postOffset, postOffset + PAGE_SIZE - 1);
+      if (postError) throw postError;
+      if (!Array.isArray(postData) || !postData.every(isExplorePost)) {
+        throw new Error("Explore posts returned data in an unexpected format.");
+      }
+      const [batchVerifiedProfileIds, batchVerifiedPageIds] = await Promise.all([
+        loadVerifiedProfileIds(
+          supabase,
+          postData.filter((post) => post.page_id === null).map((post) => post.author_id),
+        ),
+        loadVerifiedPageIds(
+          supabase,
+          postData.flatMap((post) => post.page_id ? [post.page_id] : []),
+        ),
+      ]);
+      batchVerifiedProfileIds.forEach((id) => verifiedProfileIds.add(id));
+      batchVerifiedPageIds.forEach((id) => verifiedPageIds.add(id));
+
+      const pagePostImages = new Map<string, ExplorePostImage[]>();
+      let interactions: PostInteraction[] = [];
+      if (postData.length) {
+        const { data: imageData, error: imageError } = await supabase
+          .from("post_images")
+          .select("post_id,image_path,order_index,moderation_status")
+          .in("post_id", postData.map((post) => post.id))
+          .order("order_index", { ascending: true });
+        if (imageError) throw imageError;
+        if (!Array.isArray(imageData) || !imageData.every(isExplorePostImage)) {
+          throw new Error("Explore image metadata returned data in an unexpected format.");
+        }
+        imageData.forEach((image) => {
+          const images = pagePostImages.get(image.post_id) ?? [];
+          images.push(image);
+          pagePostImages.set(image.post_id, images);
+        });
+
+        const { data, error } = await supabase.rpc("get_social_post_interactions", {
+          p_post_ids: postData.map((post) => post.id),
+        });
+        if (error) throw error;
+        if (!Array.isArray(data) || !data.every(isPostInteraction)) {
+          throw new Error("Explore post interactions returned data in an unexpected format.");
+        }
+        interactions = data;
+      }
+      const interactionMap = new Map(interactions.map((interaction) => [interaction.post_id, interaction]));
+      const visiblePosts = postData
+        .map((post) => ({ post, interaction: interactionMap.get(post.id) }))
+        .filter((entry): entry is { post: ExplorePost; interaction: PostInteraction } =>
+          entry.interaction !== undefined);
+
+      const videoCandidates = visiblePosts
+        .filter(({ post }) => {
+          const images = pagePostImages.get(post.id)
+            ?? (post.image_path
+              ? [{
+                  post_id: post.id,
+                  image_path: post.image_path,
+                  order_index: 0,
+                  moderation_status: post.image_moderation_status,
+                }]
+              : []);
+          return !images.some((image) => image.moderation_status !== "hidden");
+        })
+        .map(({ post }) => post.id);
+      if (videoCandidates.length) {
+        const { data: videoData, error: videoError } = await supabase
+          .from("post_videos")
+          .select("post_id,url,thumbnail_url,duration_seconds,width,height")
+          .in("post_id", videoCandidates);
+        if (videoError) throw videoError;
+        if (!Array.isArray(videoData) || !videoData.every(isPostVideoMedia)) {
+          throw new Error("Explore video media returned data in an unexpected format.");
+        }
+        const signedVideos = await signPostVideoMediaBatch(supabase, videoData);
+        signedVideos.forEach((video) => {
+          if (video) videoByPost.set(video.post_id, video);
+        });
+      }
+
+      skeletons.forEach((skeleton) => skeleton.remove());
+      pagePostImages.forEach((images, postId) => postImagesByPost.set(postId, images));
+      if (postOffset === 0 && !visiblePosts.length) {
+        postsList.append(makeEmpty("No posts are available to explore yet."));
+      }
+      renderPosts(visiblePosts);
+      postOffset += postData.length;
+      hasMorePosts = postData.length === PAGE_SIZE;
+      postsLoadFailed = false;
+      if (hasMorePosts) {
+        loadStatus.hidden = true;
+      } else {
+        loadStatus.hidden = false;
+        loadStatus.textContent = postOffset ? "You’ve reached the end of Explore." : "No more posts to show.";
+        loadStatus.dataset.kind = "info";
+      }
+    } catch (error) {
+      skeletons.forEach((skeleton) => skeleton.remove());
+      postsLoadFailed = true;
+      loadStatus.hidden = false;
+      loadStatus.textContent = `Could not load posts: ${error instanceof Error ? error.message : "Please try again."}`;
+      loadStatus.dataset.kind = "error";
+      retryButton.hidden = false;
+      console.error("Could not load Explore posts:", error);
+    } finally {
+      loadingPosts = false;
+    }
+  };
+
+  const renderVoices = (voices: NewVoice[], degrees: Map<string, 1 | 2 | 3>) => {
+    voicesList.replaceChildren();
+    if (!voices.length) {
+      voicesList.append(makeEmpty("New voices with recent engagement will show up here."));
+      return;
+    }
+
+    voices.forEach((voice) => {
+      const link = document.createElement("a");
+      link.className = "new-voice";
+      link.href = voice.username
+        ? `/member?u=${encodeURIComponent(voice.username)}`
+        : `/member?user=${encodeURIComponent(voice.user_id)}`;
+      const avatar = document.createElement("span");
+      avatar.className = "new-voice-avatar";
+      avatar.setAttribute("aria-hidden", "true");
+      avatar.textContent = voice.display_name.trim().charAt(0).toUpperCase() || "i";
+      const copy = document.createElement("span");
+      copy.className = "new-voice-copy";
+      const name = document.createElement("strong");
+      name.textContent = voice.display_name;
+      const degree = degrees.get(voice.user_id);
+      if (degree) name.append(createConnectionDegreeBadge(degree));
+      const handle = document.createElement("span");
+      handle.textContent = voice.username ? `@${voice.username}` : "iConi member";
+      copy.append(name, handle);
+      if (voice.bio) {
+        const bio = document.createElement("span");
+        bio.className = "new-voice-bio";
+        bio.textContent = voice.bio;
+        copy.append(bio);
+      }
+      const activity = document.createElement("span");
+      activity.className = "new-voice-activity";
+      activity.textContent = `${voice.engagement_count} interactions`;
+      link.append(avatar, copy, activity);
+      voicesList.append(link);
+    });
+  };
+
+  const loadExplore = async () => {
+    if (!supabase) {
+      setStatus("Supabase is not configured for this build.", "error");
+      return;
+    }
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      const viewer = sessionData.session?.user;
+      if (!viewer) {
+        window.location.replace(`/login?next=${encodeURIComponent("/explore")}`);
+        return;
+      }
+      viewerId = viewer.id;
+
+      const [privacyResult, hashtagResult, voiceResult] = await Promise.all([
+        supabase.rpc("list_privacy_users"),
+        supabase.rpc("get_trending_hashtags", { p_viewer_id: viewer.id, p_limit: 12 }),
+        supabase.rpc("get_new_voices", { p_viewer_id: viewer.id, p_limit: 8 }),
+      ]);
+      if (privacyResult.error) throw privacyResult.error;
+      if (hashtagResult.error) throw hashtagResult.error;
+      if (voiceResult.error) throw voiceResult.error;
+      if (
+        !Array.isArray(privacyResult.data) ||
+        !Array.isArray(hashtagResult.data) || !hashtagResult.data.every(isTrendingHashtag) ||
+        !Array.isArray(voiceResult.data) || !voiceResult.data.every(isNewVoice)
+      ) {
+        throw new Error("Explore returned data in an unexpected format.");
+      }
+      for (const entry of privacyResult.data) {
+        if (
+          typeof entry !== "object"
+          || entry === null
+          || !("category" in entry)
+          || typeof entry.category !== "string"
+          || !("user_id" in entry)
+          || typeof entry.user_id !== "string"
+          || !uuidPattern.test(entry.user_id)
+        ) {
+          throw new Error("Privacy settings returned data in an unexpected format.");
+        }
+        if (entry.category === "muted") mutedUserIds.add(entry.user_id);
+      }
+      const connectionDegrees = new Map<string, 1 | 2 | 3>();
+      if (voiceResult.data.length) {
+        const voiceIds = voiceResult.data.map((voice) => voice.user_id);
+        const { data: degreeData, error: degreeError } = await supabase.rpc("get_connection_degrees", {
+          target_ids: voiceIds,
+        });
+        if (degreeError) throw degreeError;
+        if (!Array.isArray(degreeData) || !degreeData.every(isConnectionDegreeResult)) {
+          throw new Error("Connection degrees returned data in an unexpected format.");
+        }
+        degreeData.forEach((row) => {
+          if (voiceIds.includes(row.target_id) && row.connection_degree !== null) {
+            connectionDegrees.set(row.target_id, row.connection_degree);
+          }
+        });
+      }
+      renderHashtags(hashtagResult.data);
+      renderVoices(voiceResult.data, connectionDegrees);
+      setStatus("", "success");
+      await loadNextPosts();
+
+      if (hasMorePosts && "IntersectionObserver" in window) {
+        postObserver = new IntersectionObserver((entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) void loadNextPosts();
+        }, { rootMargin: "500px 0px" });
+        postObserver.observe(sentinel);
+      }
+    } catch (error) {
+      console.error("Could not load Explore:", error);
+      setStatus(
+        `Could not load Explore: ${error instanceof Error ? error.message : "Please try again."}`,
+        "error",
+      );
+    }
+  };
+
+  retryButton.addEventListener("click", () => {
+    postsLoadFailed = false;
+    void loadNextPosts();
+  });
+  postClose.addEventListener("click", () => postDialog.close());
+  postDialog.addEventListener("close", () => {
+    postDialogSequence += 1;
+    postMedia.replaceChildren();
+  });
+  postDialog.addEventListener("click", (event) => {
+    if (event.target === postDialog) postDialog.close();
+  });
+  window.addEventListener("pagehide", () => {
+    pageActive = false;
+    postObserver?.disconnect();
+    for (const objectUrl of imageObjectUrls.values()) URL.revokeObjectURL(objectUrl);
+    imageObjectUrls.clear();
+  }, { once: true });
+
+  void loadExplore();
+</script>

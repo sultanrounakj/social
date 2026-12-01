@@ -1,0 +1,176 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+
+export function getStaticPaths() {
+  return [{ params: { tag: "_dynamic" } }];
+}
+
+const { tag: generatedTag } = Astro.params;
+if (!generatedTag) throw new Error("A hashtag is required.");
+---
+
+<SocialLayout
+  title={`#${generatedTag}`}
+  description={`Posts tagged #${generatedTag} on iConi Social.`}
+  activePage="none"
+>
+  <main class="social-main hashtag-page" data-tag={generatedTag}>
+    <section class="social-intro" aria-labelledby="hashtag-heading">
+      <p class="social-kicker">Explore the conversation</p>
+      <h1 id="hashtag-heading">#{generatedTag}</h1>
+      <p id="hashtag-count">Loading posts…</p>
+    </section>
+    <p id="hashtag-status" class="feed-status" role="status" aria-live="polite"></p>
+    <div id="hashtag-posts" class="feed-list hashtag-grid"></div>
+    <button id="hashtag-load-more" class="secondary-button" type="button" hidden>Load more</button>
+  </main>
+</SocialLayout>
+
+<script>
+  import { appendSocialTextLinks, loadVisibleMentionUsernames } from "../../lib/social-text";
+  import { supabase } from "../../lib/supabase";
+
+  interface HashtagPost {
+    total_count: number;
+    id: string;
+    author_name: string;
+    category: string;
+    title: string;
+    excerpt: string;
+    created_at: string;
+  }
+
+  const page = document.querySelector<HTMLElement>(".hashtag-page");
+  const count = document.querySelector<HTMLParagraphElement>("#hashtag-count");
+  const status = document.querySelector<HTMLParagraphElement>("#hashtag-status");
+  const postsList = document.querySelector<HTMLDivElement>("#hashtag-posts");
+  const loadMoreButton = document.querySelector<HTMLButtonElement>("#hashtag-load-more");
+
+  if (!page || !count || !status || !postsList || !loadMoreButton) {
+    throw new Error("The hashtag page could not be initialized.");
+  }
+
+  const tag = page.dataset.tag;
+  if (!tag) throw new Error("The hashtag route is missing its tag.");
+  const pathnameTag = window.location.pathname.split("/").filter(Boolean).at(-1);
+  const activeTag = pathnameTag && pathnameTag !== "_dynamic" ? decodeURIComponent(pathnameTag) : tag;
+  const heading = document.querySelector<HTMLHeadingElement>("#hashtag-heading");
+  if (heading) heading.textContent = `#${activeTag}`;
+  document.title = `#${activeTag} | iConi`;
+
+  const pageSize = 24;
+  let offset = 0;
+  let totalCount = 0;
+  let loading = false;
+  let visibleMentionUsernames = new Set<string>();
+
+  const setStatus = (message: string, isError = false) => {
+    status.textContent = message;
+    status.dataset.kind = isError ? "error" : "info";
+    status.hidden = !message;
+  };
+
+  const isHashtagPost = (value: unknown): value is HashtagPost => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.total_count === "number"
+      && typeof row.id === "string"
+      && typeof row.author_name === "string"
+      && typeof row.category === "string"
+      && typeof row.title === "string"
+      && typeof row.excerpt === "string"
+      && typeof row.created_at === "string";
+  };
+
+  const makePostCard = (post: HashtagPost) => {
+    const article = document.createElement("article");
+    article.className = "feed-post hashtag-post";
+    const header = document.createElement("header");
+    header.className = "hashtag-post-header";
+    const author = document.createElement("strong");
+    author.className = "post-author";
+    author.textContent = post.author_name;
+    const category = document.createElement("span");
+    category.className = "post-category";
+    category.textContent = post.category;
+    header.append(author, category);
+
+    const title = document.createElement("h2");
+    title.className = "post-title";
+    appendSocialTextLinks(title, post.title, visibleMentionUsernames);
+    article.append(header, title);
+
+    if (post.excerpt) {
+      const excerpt = document.createElement("p");
+      excerpt.className = "post-excerpt";
+      appendSocialTextLinks(excerpt, post.excerpt, visibleMentionUsernames);
+      article.append(excerpt);
+    }
+
+    const createdAt = document.createElement("time");
+    createdAt.className = "post-meta hashtag-post-date";
+    createdAt.dateTime = post.created_at;
+    const date = new Date(post.created_at);
+    createdAt.textContent = Number.isNaN(date.getTime())
+      ? "Recently"
+      : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(date);
+    article.append(createdAt);
+    return article;
+  };
+
+  const loadPosts = async () => {
+    if (!supabase || loading) return;
+    loading = true;
+    loadMoreButton.disabled = true;
+    setStatus(offset ? "Loading more posts…" : "Loading posts…");
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (!sessionData.session) {
+        const next = encodeURIComponent(window.location.pathname);
+        window.location.replace(`/login?next=${next}`);
+        return;
+      }
+
+      const { data, error } = await supabase.rpc("get_social_hashtag_posts", {
+        p_tag: activeTag,
+        p_limit: pageSize,
+        p_offset: offset,
+      });
+      if (error) throw error;
+      if (!Array.isArray(data) || !data.every(isHashtagPost)) {
+        throw new Error("The hashtag query returned data in an unexpected format.");
+      }
+
+      visibleMentionUsernames = await loadVisibleMentionUsernames(
+        supabase,
+        data.flatMap((post) => [post.title, post.excerpt]),
+      );
+      if (offset === 0) postsList.replaceChildren();
+      data.forEach((post) => postsList.append(makePostCard(post)));
+      totalCount = data[0]?.total_count ?? 0;
+      offset += data.length;
+      count.textContent = `${totalCount} ${totalCount === 1 ? "post" : "posts"} tagged #${activeTag}`;
+      loadMoreButton.hidden = offset >= totalCount;
+      setStatus(
+        totalCount === 0
+          ? `No visible posts use #${activeTag} yet.`
+          : `Showing ${Math.min(offset, totalCount)} of ${totalCount} posts.`,
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Something went wrong. Please try again.";
+      setStatus(`Could not load posts for #${activeTag}: ${message}`, true);
+    } finally {
+      loading = false;
+      loadMoreButton.disabled = false;
+    }
+  };
+
+  loadMoreButton.addEventListener("click", () => void loadPosts());
+
+  if (!supabase) {
+    setStatus("Supabase is not configured for this build.", true);
+  } else {
+    void loadPosts();
+  }
+</script>

@@ -1,0 +1,536 @@
+---
+import SocialLayout from "../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Saved posts"
+  description="Return to posts you saved on iConi."
+  activePage="saved"
+>
+  <main class="social-main">
+    <section class="social-intro" aria-labelledby="saved-heading">
+      <p class="social-kicker">Your iConi space</p>
+      <h1 id="saved-heading">Saved posts.</h1>
+      <p>Keep useful ideas close and come back whenever you need them.</p>
+    </section>
+    <p id="saved-status" class="feed-status" role="status" aria-live="polite">Checking your sign-in…</p>
+    <div id="saved-filters" class="privacy-tab-list saved-filters" role="group" aria-label="Bookmark filters">
+      <button type="button" aria-pressed="true" data-saved-filter="all">All</button>
+      <button type="button" aria-pressed="false" data-saved-filter="media">Media</button>
+      <button type="button" aria-pressed="false" data-saved-filter="posts">Posts (Text)</button>
+    </div>
+    <div id="saved-list" class="feed-list"></div>
+  </main>
+</SocialLayout>
+
+<script>
+  import type { User } from "@supabase/supabase-js";
+  import { downloadPostImage } from "../lib/post-images";
+  import { edgeFunctionMessage, rateLimitMessage } from "../lib/edge-function";
+  import { showBookmarkToast } from "../lib/bookmark-toast";
+  import { appendSocialTextLinks, loadVisibleMentionUsernames } from "../lib/social-text";
+  import { supabase } from "../lib/supabase";
+
+  interface SavedPostRow {
+    post_id: string;
+    saved_at: string;
+  }
+
+  interface SavedPostImageRow {
+    post_id: string;
+    image_path: string;
+    order_index: number;
+    moderation_status: "ok" | "flagged" | "hidden";
+  }
+
+  interface SavedPost {
+    id: string;
+    author_id: string;
+    author_name: string;
+    category: string;
+    title: string;
+    excerpt: string;
+    image_path: string | null;
+    image_moderation_status: "ok" | "flagged" | "hidden";
+    created_at: string;
+    saved_at: string;
+    has_image: boolean;
+    has_video: boolean;
+  }
+
+  const status = document.querySelector<HTMLParagraphElement>("#saved-status");
+  const savedList = document.querySelector<HTMLDivElement>("#saved-list");
+  const savedFilterList = document.querySelector<HTMLDivElement>("#saved-filters");
+  const logoutButton = document.querySelector<HTMLButtonElement>("#social-logout");
+  const savedFilterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-saved-filter]"));
+
+  if (!status || !savedList || !savedFilterList || savedFilterButtons.length !== 3 || !logoutButton) {
+    throw new Error("The saved-posts page could not be initialized.");
+  }
+
+  type SavedFilter = "all" | "media" | "posts";
+  let currentUser: User | null = null;
+  let imagePathSchemaAvailable: boolean | null = null;
+  let imageRenderSequence = 0;
+  let activeFilter: SavedFilter = "all";
+  let allSavedPosts: SavedPost[] = [];
+  let visibleMentionUsernames = new Set<string>();
+  const imageObjectUrls = new Set<string>();
+
+  const setStatus = (text: string, kind: "error" | "success" = "error") => {
+    status.textContent = text;
+    status.dataset.kind = kind;
+    status.hidden = !text;
+  };
+
+  const errorMessage = (error: unknown) => {
+    if (error instanceof Error) return error.message;
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "message" in error &&
+      typeof error.message === "string"
+    ) {
+      return error.message;
+    }
+    return "Something went wrong. Please try again.";
+  };
+
+  const isMissingSavedPostsTable = (error: unknown) =>
+    typeof error === "object"
+    && error !== null
+    && "code" in error
+    && (error.code === "42P01" || error.code === "PGRST205")
+    && "message" in error
+    && typeof error.message === "string"
+    && error.message.includes("saved_posts");
+
+  const isMissingImagePathError = (error: { code: string; message: string }) =>
+    (error.code === "42703" || error.code === "PGRST204")
+    && error.message.includes("image_path");
+
+  const isMissingImageModerationStatusError = (error: { code: string; message: string }) =>
+    (error.code === "42703" || error.code === "PGRST204")
+    && error.message.includes("image_moderation_status");
+
+  const isSavedPostRow = (value: unknown): value is SavedPostRow => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.post_id === "string" && typeof row.saved_at === "string";
+  };
+
+  const isSavedPostImageRow = (value: unknown): value is SavedPostImageRow => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.post_id === "string"
+      && typeof row.image_path === "string"
+      && typeof row.order_index === "number"
+      && Number.isInteger(row.order_index)
+      && (row.moderation_status === "ok"
+        || row.moderation_status === "flagged"
+        || row.moderation_status === "hidden");
+  };
+
+  const isPostIdRow = (value: unknown): value is { post_id: string } =>
+    typeof value === "object"
+    && value !== null
+    && "post_id" in value
+    && typeof value.post_id === "string";
+
+  const isSavedPost = (
+    value: unknown,
+  ): value is Omit<SavedPost, "saved_at" | "has_image" | "has_video"> => {
+    if (typeof value !== "object" || value === null) return false;
+    const post = value as Record<string, unknown>;
+    return typeof post.id === "string"
+      && typeof post.author_id === "string"
+      && typeof post.author_name === "string"
+      && typeof post.category === "string"
+      && typeof post.title === "string"
+      && typeof post.excerpt === "string"
+      && (typeof post.image_path === "string" || post.image_path === null)
+      && (post.image_moderation_status === "ok" || post.image_moderation_status === "flagged" || post.image_moderation_status === "hidden")
+      && typeof post.created_at === "string";
+  };
+
+  const loadPosts = async (postIds: string[]) => {
+    if (!supabase) return [];
+    if (imagePathSchemaAvailable === false) {
+      const { data, error } = await supabase
+        .from("posts")
+        .select("id, author_id, author_name, category, title, excerpt, created_at")
+        .in("id", postIds)
+        .eq("status", "published");
+      if (error) throw error;
+      return data?.map((post) => ({
+        ...post,
+        image_path: null,
+        image_moderation_status: "ok" as const,
+      })) ?? [];
+    }
+
+    const { data, error } = await supabase
+      .from("posts")
+      .select("id, author_id, author_name, category, title, excerpt, image_path, image_moderation_status, created_at")
+      .in("id", postIds)
+      .eq("status", "published");
+    if (error) {
+      if (isMissingImagePathError(error)) {
+        imagePathSchemaAvailable = false;
+        const legacyResult = await supabase
+          .from("posts")
+          .select("id, author_id, author_name, category, title, excerpt, created_at")
+          .in("id", postIds)
+          .eq("status", "published");
+        if (legacyResult.error) throw legacyResult.error;
+        return legacyResult.data?.map((post) => ({
+          ...post,
+          image_path: null,
+          image_moderation_status: "ok" as const,
+        })) ?? [];
+      }
+      if (!isMissingImageModerationStatusError(error)) throw error;
+      const legacyResult = await supabase
+        .from("posts")
+        .select("id, author_id, author_name, category, title, excerpt, image_path, created_at")
+        .in("id", postIds)
+        .eq("status", "published");
+      if (legacyResult.error) throw legacyResult.error;
+      return legacyResult.data?.map((post) => ({
+        ...post,
+        image_moderation_status: "ok" as const,
+      })) ?? [];
+    }
+
+    imagePathSchemaAvailable = true;
+    return data ?? [];
+  };
+
+  const loadPostImage = async (
+    path: string,
+    image: HTMLImageElement,
+    message: HTMLSpanElement,
+    renderSequence: number,
+  ) => {
+    if (!supabase) return;
+    try {
+      const objectUrl = await downloadPostImage(supabase, path);
+      if (renderSequence !== imageRenderSequence || !image.isConnected) {
+        URL.revokeObjectURL(objectUrl);
+        return;
+      }
+      imageObjectUrls.add(objectUrl);
+      image.src = objectUrl;
+      image.hidden = false;
+      message.hidden = true;
+    } catch (error) {
+      console.error("Could not load a saved post image:", error);
+      if (renderSequence === imageRenderSequence && image.isConnected) {
+        message.textContent = "This photo could not be loaded.";
+        message.dataset.kind = "error";
+      }
+    }
+  };
+
+  const makeEmptyState = () => {
+    const empty = document.createElement("div");
+    empty.className = "feed-empty";
+    const heading = document.createElement("strong");
+    heading.textContent = allSavedPosts.length
+      ? activeFilter === "media" ? "No media bookmarks." : "No text bookmarks."
+      : "Nothing saved yet.";
+    const message = document.createElement("span");
+    message.textContent = allSavedPosts.length
+      ? "Choose another filter to see more of your bookmarks."
+      : "Use the bookmark icon on a feed post to keep it here for later.";
+    empty.append(heading, message);
+    return empty;
+  };
+
+  const renderSavedPosts = (posts: SavedPost[]) => {
+    imageRenderSequence += 1;
+    for (const objectUrl of imageObjectUrls) URL.revokeObjectURL(objectUrl);
+    imageObjectUrls.clear();
+    savedList.replaceChildren();
+
+    if (!posts.length) {
+      savedList.append(makeEmptyState());
+      return;
+    }
+
+    const renderSequence = imageRenderSequence;
+    for (const post of posts) {
+      const article = document.createElement("article");
+      article.className = "feed-post";
+      article.id = `saved-post-${post.id}`;
+
+      const header = document.createElement("header");
+      header.className = "post-header";
+      const avatar = document.createElement("span");
+      avatar.className = "post-avatar";
+      avatar.setAttribute("aria-hidden", "true");
+      avatar.textContent = post.author_name.trim().charAt(0).toUpperCase() || "i";
+      const byline = document.createElement("div");
+      byline.className = "post-byline";
+      const author = document.createElement("span");
+      author.className = "post-author";
+      author.textContent = post.author_name;
+      const date = document.createElement("time");
+      date.className = "post-meta";
+      date.dateTime = post.created_at;
+      const parsedDate = new Date(post.created_at);
+      date.textContent = Number.isNaN(parsedDate.getTime())
+        ? "Recently"
+        : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(parsedDate);
+      byline.append(author, date);
+      const category = document.createElement("span");
+      category.className = "post-category";
+      category.textContent = post.category;
+      header.append(avatar, byline, category);
+
+      const title = document.createElement("h2");
+      title.className = "post-title";
+      appendSocialTextLinks(title, post.title, visibleMentionUsernames);
+      article.append(header, title);
+      if (post.excerpt) {
+        const excerpt = document.createElement("p");
+        excerpt.className = "post-excerpt";
+        appendSocialTextLinks(excerpt, post.excerpt, visibleMentionUsernames);
+        article.append(excerpt);
+      }
+      if (post.has_video) {
+        const videoLabel = document.createElement("span");
+        videoLabel.className = "saved-media-label";
+        videoLabel.textContent = "▶ Video";
+        videoLabel.setAttribute("aria-label", "Video post");
+        article.append(videoLabel);
+      }
+      if (post.image_moderation_status === "hidden") {
+        const imageFrame = document.createElement("div");
+        imageFrame.className = "post-image-frame";
+        const hiddenMessage = document.createElement("span");
+        hiddenMessage.className = "post-image-hidden";
+        hiddenMessage.textContent = "[image hidden pending review]";
+        imageFrame.append(hiddenMessage);
+        article.append(imageFrame);
+      } else if (post.image_path) {
+        const imageFrame = document.createElement("div");
+        imageFrame.className = "post-image-frame";
+        const image = document.createElement("img");
+        image.className = post.image_moderation_status === "flagged"
+          ? "post-image post-image-blurred"
+          : "post-image";
+        image.alt = `Photo attached to ${post.title}`;
+        image.loading = "lazy";
+        image.decoding = "async";
+        image.hidden = true;
+        const imageMessage = document.createElement("span");
+        imageMessage.className = "post-image-status";
+        imageMessage.setAttribute("role", "status");
+        imageMessage.textContent = "Loading photo…";
+        imageFrame.append(image, imageMessage);
+        if (post.image_moderation_status === "flagged") {
+          const reviewNote = document.createElement("span");
+          reviewNote.className = "post-image-review-note";
+          reviewNote.textContent = "This thumbnail is blurred pending review.";
+          imageFrame.append(reviewNote);
+        }
+        article.append(imageFrame);
+        void loadPostImage(post.image_path, image, imageMessage, renderSequence);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "post-actions";
+      const viewLink = document.createElement("a");
+      viewLink.className = "post-action";
+      viewLink.href = `/social#post-${encodeURIComponent(post.id)}`;
+      viewLink.textContent = "View in feed";
+      const removeButton = document.createElement("button");
+      removeButton.className = "post-action";
+      removeButton.type = "button";
+      removeButton.textContent = "Remove Bookmark";
+      removeButton.addEventListener("click", () => void removeSavedPost(post.id, removeButton));
+      actions.append(viewLink, removeButton);
+      article.append(actions);
+      savedList.append(article);
+    }
+  };
+
+  const visibleSavedPosts = () => {
+    if (activeFilter === "media") return allSavedPosts.filter((post) => post.has_image || post.has_video);
+    if (activeFilter === "posts") return allSavedPosts.filter((post) => !post.has_image && !post.has_video);
+    return allSavedPosts;
+  };
+
+  const renderFilteredSavedPosts = () => {
+    const filteredPosts = visibleSavedPosts();
+    renderSavedPosts(filteredPosts);
+    setStatus(
+      filteredPosts.length
+        ? `${filteredPosts.length} ${activeFilter === "all" ? "bookmarked" : activeFilter === "media" ? "media" : "text"} posts.`
+        : "",
+      "success",
+    );
+  };
+
+  const loadSavedPosts = async () => {
+    if (!supabase || !currentUser) return;
+    setStatus("Loading saved posts…", "success");
+    const { data: savedRows, error: savedError } = await supabase
+      .from("saved_posts")
+      .select("post_id, saved_at")
+      .eq("user_id", currentUser.id)
+      .order("saved_at", { ascending: false })
+      .limit(100);
+    if (savedError) {
+      if (isMissingSavedPostsTable(savedError)) {
+        throw new Error("Saved posts are not set up yet. Run supabase/migrations/20261129220000_saved_posts.sql in Supabase SQL Editor.");
+      }
+      throw savedError;
+    }
+    if (!Array.isArray(savedRows) || !savedRows.every(isSavedPostRow)) {
+      throw new Error("Saved posts returned data in an unexpected format.");
+    }
+    if (!savedRows.length) {
+      allSavedPosts = [];
+      renderFilteredSavedPosts();
+      return;
+    }
+
+    const loadedPosts = await loadPosts(savedRows.map((row) => row.post_id));
+    if (!Array.isArray(loadedPosts) || !loadedPosts.every(isSavedPost)) {
+      throw new Error("Saved post details returned data in an unexpected format.");
+    }
+    const postsById = new Map(loadedPosts.map((post) => [post.id, post]));
+    const visiblePosts = savedRows.flatMap((row) => {
+      const post = postsById.get(row.post_id);
+      return post ? [{ ...post, saved_at: row.saved_at }] : [];
+    });
+    const postIds = visiblePosts.map((post) => post.id);
+    const imagePostIds = new Set(visiblePosts
+      .filter((post) => post.image_path !== null)
+      .map((post) => post.id));
+    const firstImageByPostId = new Map<string, SavedPostImageRow>();
+    const videoPostIds = new Set<string>();
+    if (postIds.length) {
+      const { data: imageRows, error: imageError } = await supabase
+        .from("post_images")
+        .select("post_id,image_path,order_index,moderation_status")
+        .in("post_id", postIds)
+        .order("order_index", { ascending: true });
+      if (imageError) throw imageError;
+      if (!Array.isArray(imageRows) || !imageRows.every(isSavedPostImageRow)) {
+        throw new Error("Saved post image metadata returned data in an unexpected format.");
+      }
+      imageRows.forEach((row) => {
+        imagePostIds.add(row.post_id);
+        if (!firstImageByPostId.has(row.post_id)) firstImageByPostId.set(row.post_id, row);
+      });
+
+      const { data: videoRows, error: videoError } = await supabase
+        .from("post_videos")
+        .select("post_id")
+        .in("post_id", postIds);
+      if (videoError) throw videoError;
+      if (!Array.isArray(videoRows) || !videoRows.every(isPostIdRow)) {
+        throw new Error("Saved post video metadata returned data in an unexpected format.");
+      }
+      videoRows.forEach((row) => videoPostIds.add(row.post_id));
+    }
+    visibleMentionUsernames = await loadVisibleMentionUsernames(
+      supabase,
+      visiblePosts.flatMap((post) => [post.title, post.excerpt]),
+    );
+    allSavedPosts = visiblePosts.map((post) => ({
+      ...post,
+      image_path: post.image_path ?? firstImageByPostId.get(post.id)?.image_path ?? null,
+      image_moderation_status: post.image_path !== null
+        ? post.image_moderation_status
+        : firstImageByPostId.get(post.id)?.moderation_status ?? post.image_moderation_status,
+      has_image: imagePostIds.has(post.id),
+      has_video: videoPostIds.has(post.id),
+    }));
+    renderFilteredSavedPosts();
+  };
+
+  const removeSavedPost = async (postId: string, button: HTMLButtonElement) => {
+    if (!supabase || !currentUser) return;
+    button.disabled = true;
+    const previousPosts = allSavedPosts;
+    allSavedPosts = allSavedPosts.filter((post) => post.id !== postId);
+    renderFilteredSavedPosts();
+    try {
+      const { data, error } = await supabase.functions.invoke<{ ok?: unknown; saved?: unknown }>(
+        "social-write",
+        { body: { action: "toggle_bookmark", payload: { post_id: postId } } },
+      );
+      if (error) throw error;
+      if (data?.ok !== true || data.saved !== false) {
+        throw new Error("Bookmark removal returned an unexpected response.");
+      }
+      showBookmarkToast("Removed from Bookmarks");
+    } catch (error) {
+      allSavedPosts = previousPosts;
+      renderFilteredSavedPosts();
+      console.error("Could not remove saved post:", error);
+      const backendMessage = rateLimitMessage(error, "bookmark toggles") ?? await edgeFunctionMessage(error);
+      setStatus(`Could not remove bookmark: ${backendMessage ?? errorMessage(error)}`);
+      if (button.isConnected) button.disabled = false;
+    }
+  };
+
+  savedFilterButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const filter = button.dataset.savedFilter;
+      if (filter !== "all" && filter !== "media" && filter !== "posts") return;
+      activeFilter = filter;
+      savedFilterButtons.forEach((filterButton) => {
+        const selected = filterButton === button;
+        filterButton.setAttribute("aria-pressed", String(selected));
+      });
+      renderFilteredSavedPosts();
+    });
+  });
+
+  logoutButton.addEventListener("click", async () => {
+    if (!supabase) return;
+    logoutButton.disabled = true;
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      window.location.assign("/login");
+    } catch (error) {
+      setStatus(`Could not log out: ${errorMessage(error)}`);
+      logoutButton.disabled = false;
+    }
+  });
+
+  const initialize = async () => {
+    if (!supabase) throw new Error("Supabase is not configured for this build.");
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      window.location.replace("/login?next=%2Fsaved");
+      return;
+    }
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user) {
+      window.location.replace("/login?next=%2Fsaved");
+      return;
+    }
+    currentUser = userData.user;
+    await loadSavedPosts();
+  };
+
+  void initialize().catch((error: unknown) => {
+    console.error("Could not load saved posts:", error);
+    setStatus(errorMessage(error));
+  });
+
+  window.addEventListener("pagehide", () => {
+    imageRenderSequence += 1;
+    for (const objectUrl of imageObjectUrls) URL.revokeObjectURL(objectUrl);
+    imageObjectUrls.clear();
+  }, { once: true });
+</script>

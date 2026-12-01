@@ -1,0 +1,401 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Notification settings"
+  description="Choose how iConi sends follow, message, mention, and post activity notifications."
+  activePage="notification-settings"
+>
+  <main class="social-main">
+    <section class="social-intro" aria-labelledby="notification-settings-heading">
+      <p class="social-kicker">Settings</p>
+      <h1 id="notification-settings-heading">Notification settings.</h1>
+      <p>Choose which updates reach your inbox or browser. In-app notifications remain available.</p>
+    </section>
+
+    <p id="notification-settings-status" class="feed-status" role="status" aria-live="polite">
+      Checking your sign-in…
+    </p>
+    <p id="notification-preference-message" class="form-message" role="status" aria-live="polite" hidden></p>
+
+    <section class="feed-card" aria-labelledby="delivery-heading">
+      <h2 id="delivery-heading" class="feed-card-heading">Email digest</h2>
+      <p class="profile-help">Email updates are grouped into a digest. Choose when to receive it.</p>
+      <label class="digest-frequency" for="digest-frequency">
+        <span>Digest frequency</span>
+        <select id="digest-frequency" name="digest_frequency">
+          <option value="daily">Daily</option>
+          <option value="weekly">Weekly (Monday)</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="feed-card preferences-card" aria-labelledby="preferences-heading">
+      <h2 id="preferences-heading" class="feed-card-heading">Notification categories</h2>
+      <div class="preference-table" role="group" aria-label="Notification delivery preferences">
+        <div class="preference-row preference-header" aria-hidden="true">
+          <span>Category</span>
+          <span>Email</span>
+          <span>Push</span>
+        </div>
+        <div class="preference-row">
+          <span class="preference-category"><strong>Follows</strong><small>New followers and follow requests</small></span>
+          <label class="preference-toggle"><span class="visually-hidden">Email notifications for follows</span><input type="checkbox" data-preference="follow_email" /></label>
+          <label class="preference-toggle"><span class="visually-hidden">Push notifications for follows</span><input type="checkbox" data-preference="follow_push" /></label>
+        </div>
+        <div class="preference-row">
+          <span class="preference-category"><strong>Direct messages</strong><small>New messages from connections</small></span>
+          <label class="preference-toggle"><span class="visually-hidden">Email notifications for direct messages</span><input type="checkbox" data-preference="dm_email" /></label>
+          <label class="preference-toggle"><span class="visually-hidden">Push notifications for direct messages</span><input type="checkbox" data-preference="dm_push" /></label>
+        </div>
+        <div class="preference-row">
+          <span class="preference-category"><strong>Mentions</strong><small>When someone mentions you</small></span>
+          <label class="preference-toggle"><span class="visually-hidden">Email notifications for mentions</span><input type="checkbox" data-preference="mention_email" /></label>
+          <label class="preference-toggle"><span class="visually-hidden">Push notifications for mentions</span><input type="checkbox" data-preference="mention_push" /></label>
+        </div>
+        <div class="preference-row">
+          <span class="preference-category"><strong>Comments</strong><small>Comments and likes on your posts</small></span>
+          <label class="preference-toggle"><span class="visually-hidden">Email notifications for comments</span><input type="checkbox" data-preference="comments_email" /></label>
+          <label class="preference-toggle"><span class="visually-hidden">Push notifications for comments</span><input type="checkbox" data-preference="comments_push" /></label>
+        </div>
+      </div>
+      <p id="preference-save-status" class="profile-help save-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="feed-card browser-notifications" aria-labelledby="browser-notifications-heading">
+      <h2 id="browser-notifications-heading" class="feed-card-heading">Browser notifications</h2>
+      <p class="profile-help">Enable OS-level alerts in this browser. Push delivery requires a supported browser and an HTTPS connection.</p>
+      <div class="browser-notification-actions">
+        <button id="enable-browser-notifications" class="primary-button" type="button">Enable Browser Notifications</button>
+        <button id="disable-browser-notifications" class="secondary-button" type="button" hidden>Disable on this browser</button>
+      </div>
+      <p id="browser-notification-status" class="form-message" role="status" aria-live="polite" hidden></p>
+    </section>
+  </main>
+</SocialLayout>
+
+<script>
+  import { supabase } from "../../lib/supabase";
+  import { edgeFunctionMessage } from "../../lib/edge-function";
+
+  const status = document.querySelector<HTMLParagraphElement>("#notification-settings-status");
+  const preferenceMessage = document.querySelector<HTMLParagraphElement>("#notification-preference-message");
+  const saveStatus = document.querySelector<HTMLParagraphElement>("#preference-save-status");
+  const frequencySelect = document.querySelector<HTMLSelectElement>("#digest-frequency");
+  const enablePushButton = document.querySelector<HTMLButtonElement>("#enable-browser-notifications");
+  const disablePushButton = document.querySelector<HTMLButtonElement>("#disable-browser-notifications");
+  const pushStatus = document.querySelector<HTMLParagraphElement>("#browser-notification-status");
+  const preferenceInputs = Array.from(
+    document.querySelectorAll<HTMLInputElement>("input[data-preference]"),
+  );
+  const logoutButton = document.querySelector<HTMLButtonElement>("#social-logout");
+  const vapidPublicKey = import.meta.env.PUBLIC_VAPID_PUBLIC_KEY;
+
+  if (
+    !status || !preferenceMessage || !saveStatus || !frequencySelect || !enablePushButton ||
+    !disablePushButton || !pushStatus || !logoutButton
+  ) {
+    throw new Error("Notification settings could not be initialized.");
+  }
+
+  type PreferenceKey =
+    | "follow_email" | "follow_push" | "dm_email" | "dm_push"
+    | "mention_email" | "mention_push" | "comments_email" | "comments_push";
+  type DigestFrequency = "daily" | "weekly";
+  type Preferences = Record<PreferenceKey, boolean> & {
+    user_id: string;
+    marketing_email: boolean;
+    digest_frequency: DigestFrequency;
+  };
+
+  const preferenceKeys: PreferenceKey[] = [
+    "follow_email", "follow_push", "dm_email", "dm_push",
+    "mention_email", "mention_push", "comments_email", "comments_push",
+  ];
+  let currentPreferences: Preferences | null = null;
+  let saveInProgress = false;
+  let hasPendingSave = false;
+
+  const setStatus = (element: HTMLElement, text: string, kind: "error" | "success" = "error") => {
+    element.textContent = text;
+    element.dataset.kind = kind;
+    element.hidden = !text;
+  };
+
+  const defaultsFor = (userId: string): Preferences => ({
+    user_id: userId,
+    follow_email: false,
+    follow_push: false,
+    dm_email: false,
+    dm_push: false,
+    mention_email: false,
+    mention_push: false,
+    comments_email: false,
+    comments_push: false,
+    marketing_email: false,
+    digest_frequency: "daily",
+  });
+
+  const applyPreferences = (preferences: Preferences) => {
+    currentPreferences = preferences;
+    for (const input of preferenceInputs) {
+      const key = input.dataset.preference as PreferenceKey;
+      input.checked = preferences[key];
+    }
+    frequencySelect.value = preferences.digest_frequency;
+  };
+
+  const persistPreferences = async () => {
+    if (!currentPreferences || !supabase) return;
+    hasPendingSave = true;
+    if (saveInProgress) return;
+    saveInProgress = true;
+    preferenceInputs.forEach((input) => { input.disabled = true; });
+    frequencySelect.disabled = true;
+
+    try {
+      while (hasPendingSave) {
+        hasPendingSave = false;
+        const nextPreferences = {
+          ...currentPreferences,
+          ...Object.fromEntries(
+            preferenceInputs.map((input) => [input.dataset.preference, input.checked]),
+          ),
+          digest_frequency: frequencySelect.value as DigestFrequency,
+        };
+        const { error } = await supabase
+          .from("notification_preferences")
+          .upsert(nextPreferences, { onConflict: "user_id" });
+        if (error) throw error;
+        currentPreferences = nextPreferences as Preferences;
+        setStatus(saveStatus, "Preferences saved.", "success");
+      }
+    } catch (error) {
+      console.error("Could not save notification preferences:", error);
+      setStatus(
+        preferenceMessage,
+        error instanceof Error ? error.message : "Notification preferences could not be saved.",
+      );
+      if (currentPreferences) applyPreferences(currentPreferences);
+    } finally {
+      saveInProgress = false;
+      preferenceInputs.forEach((input) => { input.disabled = false; });
+      frequencySelect.disabled = false;
+    }
+  };
+
+  const decodeApplicationKey = (key: string) => {
+    const padding = "=".repeat((4 - key.length % 4) % 4);
+    const base64 = (key + padding).replaceAll("-", "+").replaceAll("_", "/");
+    const raw = window.atob(base64);
+    return Uint8Array.from(raw, (character) => character.charCodeAt(0));
+  };
+
+  const updatePushButtons = async () => {
+    if (!("serviceWorker" in navigator)) {
+      enablePushButton.disabled = true;
+      setStatus(pushStatus, "This browser does not support service workers.", "error");
+      return;
+    }
+    const registration = await navigator.serviceWorker.getRegistration("/");
+    const subscription = await registration?.pushManager.getSubscription();
+    enablePushButton.hidden = Boolean(subscription);
+    disablePushButton.hidden = !subscription;
+    if (subscription) setStatus(pushStatus, "Browser notifications are enabled on this device.", "success");
+  };
+
+  enablePushButton.addEventListener("click", async () => {
+    if (!supabase) return;
+    enablePushButton.disabled = true;
+    setStatus(pushStatus, "");
+    try {
+      if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+        throw new Error("This browser does not support web push notifications.");
+      }
+      if (typeof vapidPublicKey !== "string" || !vapidPublicKey.trim()) {
+        throw new Error("Browser notifications are not configured for this site yet.");
+      }
+      const permission = await window.Notification.requestPermission();
+      if (permission !== "granted") {
+        throw new Error(permission === "denied"
+          ? "Notification permission is blocked in your browser settings."
+          : "Notification permission was not granted.");
+      }
+
+      const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: decodeApplicationKey(vapidPublicKey.trim()),
+        });
+      }
+      const serialized = subscription.toJSON();
+      if (!serialized.endpoint || !serialized.keys?.p256dh || !serialized.keys.auth) {
+        throw new Error("The browser returned an incomplete push subscription.");
+      }
+      const { error } = await supabase.functions.invoke("save-push-sub", {
+        body: {
+          action: "save",
+          endpoint: serialized.endpoint,
+          keys: serialized.keys,
+        },
+      });
+      if (error) {
+        await subscription.unsubscribe();
+        throw new Error(await edgeFunctionMessage(error) ?? "The push subscription could not be saved.");
+      }
+      setStatus(pushStatus, "Browser notifications are enabled on this device.", "success");
+      await updatePushButtons();
+    } catch (error) {
+      console.error("Could not enable browser notifications:", error);
+      setStatus(pushStatus, error instanceof Error ? error.message : "Browser notifications could not be enabled.");
+    } finally {
+      enablePushButton.disabled = false;
+    }
+  });
+
+  disablePushButton.addEventListener("click", async () => {
+    if (!supabase) return;
+    disablePushButton.disabled = true;
+    setStatus(pushStatus, "");
+    try {
+      const registration = await navigator.serviceWorker.getRegistration("/");
+      const subscription = await registration?.pushManager.getSubscription();
+      if (subscription) {
+        const { error } = await supabase.functions.invoke("save-push-sub", {
+          body: { action: "remove", endpoint: subscription.endpoint },
+        });
+        if (error) throw new Error(await edgeFunctionMessage(error) ?? "The push subscription could not be removed.");
+        const unsubscribed = await subscription.unsubscribe();
+        if (!unsubscribed) throw new Error("The browser could not disable this push subscription.");
+      }
+      setStatus(pushStatus, "Browser notifications are disabled on this device.", "success");
+      await updatePushButtons();
+    } catch (error) {
+      console.error("Could not disable browser notifications:", error);
+      setStatus(pushStatus, error instanceof Error ? error.message : "Browser notifications could not be disabled.");
+    } finally {
+      disablePushButton.disabled = false;
+    }
+  });
+
+  for (const input of preferenceInputs) {
+    input.addEventListener("change", () => {
+      setStatus(preferenceMessage, "");
+      setStatus(saveStatus, "Saving…", "success");
+      void persistPreferences();
+    });
+  }
+  frequencySelect.addEventListener("change", () => {
+    setStatus(preferenceMessage, "");
+    setStatus(saveStatus, "Saving…", "success");
+    void persistPreferences();
+  });
+
+  logoutButton.addEventListener("click", async () => {
+    if (!supabase) return;
+    logoutButton.disabled = true;
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      window.location.assign("/login");
+    } catch (error) {
+      setStatus(status, error instanceof Error ? error.message : "Could not log out.");
+      logoutButton.disabled = false;
+    }
+  });
+
+  const initialize = async () => {
+    if (!supabase) throw new Error("Supabase is not configured for this build.");
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      window.location.replace("/login?next=%2Fsettings%2Fnotifications");
+      return;
+    }
+
+    const { data: preference, error: preferenceError } = await supabase
+      .from("notification_preferences")
+      .select("user_id,follow_email,follow_push,dm_email,dm_push,mention_email,mention_push,comments_email,comments_push,marketing_email,digest_frequency")
+      .eq("user_id", sessionData.session.user.id)
+      .maybeSingle();
+    if (preferenceError) throw preferenceError;
+    applyPreferences(preference ? preference as Preferences : defaultsFor(sessionData.session.user.id));
+    status.hidden = true;
+    await updatePushButtons();
+  };
+
+  void initialize().catch((error: unknown) => {
+    console.error("Could not load notification settings:", error);
+    setStatus(status, error instanceof Error ? error.message : "Notification settings could not be loaded.");
+  });
+</script>
+
+<style>
+  .feed-card + .feed-card { margin-top: 16px; }
+  .preferences-card { margin-top: 16px; }
+  .digest-frequency {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    max-width: 460px;
+    margin-top: 14px;
+    color: #353a4d;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .digest-frequency select {
+    min-height: 38px;
+    padding: 0 32px 0 10px;
+    border: 1px solid #e1e3ea;
+    border-radius: 8px;
+    background: white;
+    color: #171a2c;
+    font: inherit;
+  }
+  .preference-table { margin-top: 12px; }
+  .preference-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 64px 64px;
+    align-items: center;
+    gap: 10px;
+    min-height: 62px;
+    border-top: 1px solid #eceef3;
+  }
+  .preference-header {
+    min-height: 36px;
+    border-top: 0;
+    color: #777d8e;
+    font-size: 10px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .preference-header span:first-child { text-align: left; }
+  .preference-category { display: grid; gap: 4px; }
+  .preference-category strong { color: #24283a; font-size: 11px; }
+  .preference-category small { color: #777d8e; font-size: 10px; }
+  .preference-toggle { display: grid; place-items: center; }
+  .preference-toggle input { width: 18px; height: 18px; accent-color: #2563eb; }
+  .save-status { min-height: 16px; margin-bottom: 0; }
+  .browser-notifications { margin-top: 16px; }
+  .browser-notification-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .form-message {
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    background: #fff1f1;
+    color: #a32929;
+    font-size: 10px;
+    line-height: 1.6;
+  }
+  .form-message[data-kind="success"] { border-color: #b5e3c3; background: #effaf2; color: #20643a; }
+  .form-message[hidden] { display: none; }
+  @media (max-width: 480px) {
+    .preference-row { grid-template-columns: minmax(0, 1fr) 48px 48px; }
+    .preference-category small { max-width: 210px; line-height: 1.5; }
+  }
+</style>

@@ -1,0 +1,379 @@
+---
+import SocialLayout from "../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Write an article"
+  description="Write and publish a long-form article on iConi."
+  activePage="articles"
+>
+  <main class="social-main article-write-page">
+    <a class="job-back-link" href="/social">← Back to feed</a>
+    <section class="social-intro article-write-intro">
+      <div>
+        <p class="social-kicker">iConi Articles</p>
+        <h1 id="article-editor-heading">Write an article.</h1>
+        <p>Save a private draft or publish your story for the community.</p>
+      </div>
+    </section>
+    <form id="article-editor-form" class="feed-card article-editor-form">
+      <label for="article-title">Title</label>
+      <input id="article-title" name="title" type="text" maxlength="180" required />
+      <label for="article-slug">Article URL</label>
+      <div class="article-slug-input">
+        <span>iconi.in/articles/</span>
+        <input id="article-slug" name="slug" type="text" maxlength="100" pattern="[a-z0-9]+(-[a-z0-9]+)*" required />
+      </div>
+      <label for="article-cover">Cover image <span>(JPEG, PNG or WebP · up to 5 MB)</span></label>
+      <input id="article-cover" name="cover" type="file" accept="image/jpeg,image/png,image/webp" />
+      <img id="article-cover-preview" class="article-cover-preview" alt="Article cover preview" hidden />
+      <label for="article-body">Article body <span>(Markdown · up to 50,000 characters)</span></label>
+      <div class="article-editor-toolbar">
+        <p>Markdown supported</p>
+        <button id="article-preview-toggle" class="secondary-button" type="button" aria-pressed="false">Preview</button>
+      </div>
+      <textarea id="article-body" name="body_md" maxlength="50000" rows="18" placeholder="Start writing…"></textarea>
+      <article id="article-markdown-preview" class="article-markdown article-markdown-preview" hidden></article>
+      <label id="article-remove-cover-label" class="article-remove-cover" hidden>
+        <input id="article-remove-cover" type="checkbox" />
+        Remove current cover image
+      </label>
+      <p id="article-editor-status" class="form-message" role="status" aria-live="polite"></p>
+      <div class="article-editor-actions">
+        <a id="article-view-link" class="secondary-button" href="/articles" hidden>View published article</a>
+        <span class="article-editor-actions-spacer"></span>
+        <button id="article-save-draft" class="secondary-button" type="submit" data-status="draft">Save draft</button>
+        <button id="article-publish" class="primary-button" type="submit" data-status="published">Publish article</button>
+      </div>
+    </form>
+    <section id="article-library" class="article-library feed-card" aria-labelledby="article-library-heading" hidden>
+      <div class="article-library-heading">
+        <div>
+          <p class="social-kicker">Your writing</p>
+          <h2 id="article-library-heading">Drafts and published articles</h2>
+        </div>
+        <p id="article-library-status" class="feed-status" role="status" aria-live="polite"></p>
+      </div>
+      <div id="article-library-list" class="article-library-list"></div>
+    </section>
+  </main>
+</SocialLayout>
+
+<script>
+  import DOMPurify from "dompurify";
+  import { marked } from "marked";
+  import { edgeFunctionMessage, rateLimitMessage } from "../lib/edge-function";
+  import { supabase } from "../lib/supabase";
+
+  interface ArticleDraft {
+    id: string;
+    title: string;
+    slug: string;
+    cover_url: string | null;
+    body_md: string;
+    status: "draft" | "published";
+  }
+
+  const form = document.querySelector<HTMLFormElement>("#article-editor-form");
+  const titleInput = document.querySelector<HTMLInputElement>("#article-title");
+  const slugInput = document.querySelector<HTMLInputElement>("#article-slug");
+  const coverInput = document.querySelector<HTMLInputElement>("#article-cover");
+  const coverPreview = document.querySelector<HTMLImageElement>("#article-cover-preview");
+  const bodyInput = document.querySelector<HTMLTextAreaElement>("#article-body");
+  const previewToggle = document.querySelector<HTMLButtonElement>("#article-preview-toggle");
+  const markdownPreview = document.querySelector<HTMLElement>("#article-markdown-preview");
+  const removeCoverLabel = document.querySelector<HTMLLabelElement>("#article-remove-cover-label");
+  const removeCoverInput = document.querySelector<HTMLInputElement>("#article-remove-cover");
+  const editorStatus = document.querySelector<HTMLParagraphElement>("#article-editor-status");
+  const saveDraftButton = document.querySelector<HTMLButtonElement>("#article-save-draft");
+  const publishButton = document.querySelector<HTMLButtonElement>("#article-publish");
+  const viewLink = document.querySelector<HTMLAnchorElement>("#article-view-link");
+  const library = document.querySelector<HTMLElement>("#article-library");
+  const libraryStatus = document.querySelector<HTMLParagraphElement>("#article-library-status");
+  const libraryList = document.querySelector<HTMLDivElement>("#article-library-list");
+
+  if (
+    !form || !titleInput || !slugInput || !coverInput || !coverPreview || !bodyInput ||
+    !previewToggle || !markdownPreview || !removeCoverLabel || !removeCoverInput ||
+    !editorStatus || !saveDraftButton || !publishButton || !viewLink || !library ||
+    !libraryStatus || !libraryList
+  ) {
+    throw new Error("The article editor could not be initialized.");
+  }
+
+  const setStatus = (message: string, isError = false) => {
+    editorStatus.textContent = message;
+    editorStatus.dataset.kind = isError ? "error" : "info";
+    editorStatus.hidden = !message;
+  };
+
+  const slugify = (value: string) => value
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 100)
+    .replace(/-+$/g, "");
+
+  const renderPreview = async () => {
+    const rawHtml = await marked.parse(bodyInput.value);
+    markdownPreview.innerHTML = DOMPurify.sanitize(rawHtml);
+  };
+
+  const loadOwnedArticles = async (userId: string) => {
+    if (!supabase) return;
+    const { data, error } = await supabase.from("articles")
+      .select("id,title,slug,status,created_at")
+      .eq("author_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every((row) =>
+      typeof row.id === "string"
+      && typeof row.title === "string"
+      && typeof row.slug === "string"
+      && (row.status === "draft" || row.status === "published")
+      && typeof row.created_at === "string",
+    )) {
+      throw new Error("Your article library returned data in an unexpected format.");
+    }
+    library.hidden = false;
+    libraryList.replaceChildren();
+    if (!data.length) {
+      libraryStatus.textContent = "Your drafts and published articles will appear here.";
+      return;
+    }
+    libraryStatus.textContent = `${data.length} ${data.length === 1 ? "article" : "articles"}.`;
+    for (const article of data) {
+      const item = document.createElement("article");
+      item.className = "article-library-item";
+      const titleLink = document.createElement("a");
+      titleLink.className = "article-library-title";
+      titleLink.textContent = article.title;
+      titleLink.href = article.status === "published"
+        ? `/articles/${encodeURIComponent(article.slug)}`
+        : `/write?id=${encodeURIComponent(article.id)}`;
+      const statusText = document.createElement("span");
+      statusText.className = "article-library-state";
+      statusText.textContent = article.status === "published" ? "Published" : "Draft";
+      const actions = document.createElement("div");
+      actions.className = "article-library-actions";
+      const editLink = document.createElement("a");
+      editLink.className = "secondary-button";
+      editLink.href = `/write?id=${encodeURIComponent(article.id)}`;
+      editLink.textContent = "Edit";
+      actions.append(editLink);
+      if (article.status === "published") {
+        const viewArticleLink = document.createElement("a");
+        viewArticleLink.className = "secondary-button";
+        viewArticleLink.href = `/articles/${encodeURIComponent(article.slug)}`;
+        viewArticleLink.textContent = "View";
+        actions.append(viewArticleLink);
+      }
+      item.append(titleLink, statusText, actions);
+      libraryList.append(item);
+    }
+  };
+
+  let articleId: string | null = new URLSearchParams(window.location.search).get("id");
+  let currentUserId: string | null = null;
+  let slugTouched = false;
+  let previewMode = false;
+  let currentCoverUrl: string | null = null;
+  let coverObjectUrl: string | null = null;
+
+  slugInput.addEventListener("input", () => {
+    slugTouched = true;
+  });
+  titleInput.addEventListener("input", () => {
+    if (!slugTouched) slugInput.value = slugify(titleInput.value);
+  });
+  bodyInput.addEventListener("input", () => {
+    if (previewMode) void renderPreview().catch((error: unknown) => {
+      console.error("Could not render the article preview:", error);
+      setStatus("The article preview could not be rendered.", true);
+    });
+  });
+  previewToggle.addEventListener("click", () => {
+    previewMode = !previewMode;
+    bodyInput.hidden = previewMode;
+    markdownPreview.hidden = !previewMode;
+    previewToggle.textContent = previewMode ? "Edit Markdown" : "Preview";
+    previewToggle.setAttribute("aria-pressed", String(previewMode));
+    if (previewMode) {
+      void renderPreview().catch((error: unknown) => {
+        console.error("Could not render the article preview:", error);
+        setStatus("The article preview could not be rendered.", true);
+      });
+    }
+  });
+  coverInput.addEventListener("change", () => {
+    if (coverObjectUrl) URL.revokeObjectURL(coverObjectUrl);
+    coverObjectUrl = null;
+    const file = coverInput.files?.[0];
+    if (!file) {
+      coverPreview.hidden = true;
+      coverPreview.removeAttribute("src");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      coverInput.value = "";
+      setStatus("Choose a cover image smaller than 5 MB.", true);
+      return;
+    }
+    coverObjectUrl = URL.createObjectURL(file);
+    coverPreview.src = coverObjectUrl;
+    coverPreview.hidden = false;
+    removeCoverInput.checked = false;
+  });
+
+  const loadDraft = async () => {
+    if (!supabase) {
+      setStatus("Articles are unavailable until Supabase is configured.", true);
+      saveDraftButton.disabled = true;
+      publishButton.disabled = true;
+      return;
+    }
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      setStatus("Sign in to write an article.", true);
+      saveDraftButton.disabled = true;
+      publishButton.disabled = true;
+      return;
+    }
+    currentUserId = sessionData.session.user.id;
+    await loadOwnedArticles(currentUserId);
+    if (!articleId) return;
+
+    const { data, error } = await supabase.from("articles")
+      .select("id,title,slug,cover_url,body_md,status")
+      .eq("id", articleId)
+      .maybeSingle();
+    if (error) throw error;
+    if (
+      typeof data !== "object"
+      || data === null
+      || typeof data.id !== "string"
+      || typeof data.title !== "string"
+      || typeof data.slug !== "string"
+      || (typeof data.cover_url !== "string" && data.cover_url !== null)
+      || typeof data.body_md !== "string"
+      || (data.status !== "draft" && data.status !== "published")
+    ) {
+      throw new Error("This article could not be found or edited.");
+    }
+    const draft: ArticleDraft = data;
+    articleId = draft.id;
+    titleInput.value = draft.title;
+    slugInput.value = draft.slug;
+    slugTouched = true;
+    bodyInput.value = draft.body_md;
+    currentCoverUrl = draft.cover_url;
+    if (currentCoverUrl) {
+      const { data: signedCover, error: coverError } = await supabase.storage
+        .from("article-covers")
+        .createSignedUrl(currentCoverUrl, 600);
+      if (coverError) throw coverError;
+      coverPreview.src = signedCover.signedUrl;
+      coverPreview.hidden = false;
+      removeCoverLabel.hidden = false;
+    }
+    if (draft.status === "published") {
+      viewLink.href = `/articles/${encodeURIComponent(draft.slug)}`;
+      viewLink.hidden = false;
+      setStatus("This published article is editable. Save it as a draft or publish updates.");
+    }
+  };
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const client = supabase;
+    if (!client || !form.reportValidity()) return;
+    const submitter = event.submitter;
+    const status = submitter instanceof HTMLButtonElement ? submitter.dataset.status : undefined;
+    if (status !== "draft" && status !== "published") {
+      setStatus("Choose whether to save a draft or publish.", true);
+      return;
+    }
+    const cover = coverInput.files?.[0];
+    if (cover && (cover.size > 5 * 1024 * 1024 || !["image/jpeg", "image/png", "image/webp"].includes(cover.type))) {
+      setStatus("Choose a JPEG, PNG or WebP cover image smaller than 5 MB.", true);
+      return;
+    }
+    if (status === "published" && !bodyInput.value.trim()) {
+      setStatus("Add some article content before publishing.", true);
+      return;
+    }
+    const payload = new FormData();
+    payload.set("action", "create_article");
+    if (articleId) payload.set("article_id", articleId);
+    payload.set("title", titleInput.value.trim());
+    payload.set("slug", slugInput.value.trim());
+    payload.set("body_md", bodyInput.value);
+    payload.set("status", status);
+    if (cover) payload.set("cover", cover);
+    if (removeCoverInput.checked) payload.set("remove_cover", "true");
+    const isUpdatingArticle = articleId !== null;
+    saveDraftButton.disabled = true;
+    publishButton.disabled = true;
+    setStatus(status === "published" ? "Publishing article…" : "Saving draft…");
+    void client.functions.invoke("social-write", { body: payload })
+      .then(async ({ data, error }) => {
+        if (error) {
+          const label = isUpdatingArticle ? "article updates" : "article creation";
+          const message = rateLimitMessage(error, label) ?? await edgeFunctionMessage(error);
+          throw new Error(message ?? "The article could not be saved.");
+        }
+        if (typeof data !== "object" || data === null || typeof data.article_id !== "string" || typeof data.slug !== "string") {
+          throw new Error("The article save response was incomplete.");
+        }
+            if (typeof data.cover_url !== "string" && data.cover_url !== null) {
+              throw new Error("The article cover response was incomplete.");
+            }
+        articleId = data.article_id;
+        slugInput.value = data.slug;
+        const isPublished = data.status === "published";
+        viewLink.href = `/articles/${encodeURIComponent(data.slug)}`;
+        viewLink.hidden = !isPublished;
+            currentCoverUrl = data.cover_url;
+            removeCoverLabel.hidden = !currentCoverUrl;
+        removeCoverInput.checked = false;
+            coverInput.value = "";
+            if (coverObjectUrl) URL.revokeObjectURL(coverObjectUrl);
+            coverObjectUrl = null;
+            if (currentCoverUrl) {
+              const { data: signedCover, error: coverError } = await client.storage
+                .from("article-covers")
+                .createSignedUrl(currentCoverUrl, 600);
+              if (coverError) throw coverError;
+              coverPreview.src = signedCover.signedUrl;
+              coverPreview.hidden = false;
+            } else {
+              coverPreview.removeAttribute("src");
+              coverPreview.hidden = true;
+            }
+        if (articleId) history.replaceState(null, "", `/write?id=${encodeURIComponent(articleId)}`);
+            if (currentUserId) await loadOwnedArticles(currentUserId);
+        setStatus(isPublished ? "Article published." : "Draft saved.");
+      })
+      .catch((error: unknown) => {
+        console.error("Could not save the article:", error);
+        setStatus(error instanceof Error ? error.message : "The article could not be saved.", true);
+      })
+      .finally(() => {
+        saveDraftButton.disabled = false;
+        publishButton.disabled = false;
+      });
+  });
+
+  window.addEventListener("pagehide", () => {
+    if (coverObjectUrl) URL.revokeObjectURL(coverObjectUrl);
+  }, { once: true });
+
+  void loadDraft().catch((error: unknown) => {
+    console.error("Could not load the article draft:", error);
+    setStatus(error instanceof Error ? error.message : "The article could not be loaded.", true);
+  });
+</script>

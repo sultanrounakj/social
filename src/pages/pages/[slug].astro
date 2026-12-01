@@ -1,0 +1,752 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+
+export function getStaticPaths() {
+  return [{ params: { slug: "_dynamic" } }];
+}
+
+const { slug } = Astro.params;
+if (!slug) throw new Error("A Page URL is required.");
+---
+
+<SocialLayout title="Page" description="A brand or creator Page on iConi." activePage="pages">
+  <main class="social-main page-detail-page" data-page-slug={slug}>
+    <a class="page-back-link" href="/pages">← All Pages</a>
+    <section class="page-hero" aria-labelledby="page-heading">
+      <div id="page-cover" class="page-cover" hidden></div>
+      <div class="page-hero-content">
+        <div id="page-avatar" class="page-detail-avatar" aria-hidden="true">P</div>
+        <div class="page-title-copy">
+          <p class="social-kicker">iConi Page</p>
+          <h1 id="page-heading">Loading Page…</h1>
+          <p id="page-tagline" class="page-tagline" hidden></p>
+          <p id="page-subtitle" class="page-subtitle"></p>
+        </div>
+        <div id="page-actions" class="page-actions"></div>
+      </div>
+    </section>
+
+    <p id="page-status" class="feed-status" role="status" aria-live="polite">Loading Page…</p>
+
+    <div id="page-content" class="page-detail-grid" hidden>
+      <div class="page-detail-main">
+        <section id="page-post-form-card" class="feed-card page-post-form-card" hidden aria-labelledby="page-post-form-heading">
+          <h2 id="page-post-form-heading" class="feed-card-heading">Post as this Page</h2>
+          <form id="page-post-form" class="page-post-form">
+            <div class="page-post-row">
+              <input name="title" type="text" maxlength="140" placeholder="Give your post a title" aria-label="Post title" required />
+              <select name="category" aria-label="Post category">
+                <option value="Community">Community</option>
+                <option value="Building">Building</option>
+                <option value="Design">Design</option>
+                <option value="Learning">Learning</option>
+                <option value="Campus">Campus</option>
+                <option value="Question">Question</option>
+              </select>
+            </div>
+            <textarea name="excerpt" maxlength="420" rows="3" placeholder="Share an update…" aria-label="Post text"></textarea>
+            <p class="form-help">Page posts are public text posts and count toward your 10 posts per hour limit.</p>
+            <p id="page-post-status" class="form-message" role="status" aria-live="polite" hidden></p>
+            <div class="page-form-actions">
+              <button id="page-post-submit" class="primary-button" type="submit">Publish as Page</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="feed-card page-posts-section" aria-labelledby="page-posts-heading">
+          <h2 id="page-posts-heading" class="feed-card-heading">Posts</h2>
+          <div id="page-posts" class="feed-list"></div>
+        </section>
+      </div>
+
+      <aside class="page-detail-aside">
+        <section class="feed-card" aria-labelledby="page-about-heading">
+          <h2 id="page-about-heading" class="feed-card-heading">About</h2>
+          <p id="page-about" class="page-about-text"></p>
+          <dl class="page-company-details">
+            <div id="page-industry-row" hidden><dt>Industry</dt><dd id="page-industry"></dd></div>
+            <div id="page-company-size-row" hidden><dt>Company size</dt><dd id="page-company-size"></dd></div>
+            <div id="page-headquarters-row" hidden><dt>Headquarters</dt><dd id="page-headquarters"></dd></div>
+            <div id="page-founded-row" hidden><dt>Founded</dt><dd id="page-founded"></dd></div>
+          </dl>
+          <a id="page-website" class="page-website-link" target="_blank" rel="noopener noreferrer" hidden>Visit website</a>
+          <p id="page-created" class="page-created-label"></p>
+        </section>
+        <section class="feed-card" aria-labelledby="page-admins-heading">
+          <h2 id="page-admins-heading" class="feed-card-heading">Page admins</h2>
+          <div id="page-admins" class="page-admins-list"></div>
+        </section>
+        <section id="page-admin-panel" class="feed-card page-admin-panel" aria-labelledby="page-settings-heading" hidden>
+          <h2 id="page-settings-heading" class="feed-card-heading">Page settings</h2>
+          <form id="page-settings-form" class="page-settings-form">
+            <label for="page-edit-name">Name</label>
+            <input id="page-edit-name" name="name" type="text" maxlength="80" required />
+            <label for="page-edit-category">Category</label>
+            <input id="page-edit-category" name="category" type="text" maxlength="40" required />
+            <label for="page-edit-description">About</label>
+            <textarea id="page-edit-description" name="description" maxlength="1500" rows="4"></textarea>
+            <label for="page-edit-avatar">Avatar image URL</label>
+            <input id="page-edit-avatar" name="avatar_url" type="url" maxlength="2048" placeholder="https://" />
+            <label for="page-edit-cover">Cover image URL</label>
+            <input id="page-edit-cover" name="cover_url" type="url" maxlength="2048" placeholder="https://" />
+            <h3 class="page-company-settings-heading">Company Details</h3>
+            <label for="page-edit-industry">Industry</label>
+            <input id="page-edit-industry" name="industry" type="text" maxlength="100" />
+            <label for="page-edit-company-size">Company size</label>
+            <select id="page-edit-company-size" name="company_size_range">
+              <option value="">Select a range</option>
+              <option value="1-10">1-10 employees</option>
+              <option value="11-50">11-50 employees</option>
+              <option value="51-200">51-200 employees</option>
+              <option value="201-500">201-500 employees</option>
+              <option value="500+">500+ employees</option>
+            </select>
+            <label for="page-edit-website">Website</label>
+            <input id="page-edit-website" name="website_url" type="url" maxlength="2048" placeholder="https://" />
+            <label for="page-edit-headquarters">Headquarters</label>
+            <input id="page-edit-headquarters" name="headquarters" type="text" maxlength="120" />
+            <label for="page-edit-founded-year">Founded year</label>
+            <input id="page-edit-founded-year" name="founded_year" type="number" min="1800" max="2200" />
+            <label for="page-edit-tagline">Tagline</label>
+            <input id="page-edit-tagline" name="tagline" type="text" maxlength="160" />
+            <p id="page-settings-status" class="form-message" role="status" aria-live="polite" hidden></p>
+            <button id="page-settings-submit" class="primary-button" type="submit">Save Page details</button>
+          </form>
+
+          <div id="page-admin-management" class="page-admin-management" hidden>
+            <h3>Manage admins</h3>
+            <form id="page-admin-form" class="page-admin-form">
+              <label for="page-admin-username">Account username</label>
+              <input id="page-admin-username" name="username" type="text" maxlength="30" autocomplete="off" required />
+              <label for="page-admin-role">Role</label>
+              <select id="page-admin-role" name="role">
+                <option value="editor">Editor — edit details and post</option>
+                <option value="viewer">Viewer — view admin information</option>
+              </select>
+              <p id="page-admin-status" class="form-message" role="status" aria-live="polite" hidden></p>
+              <button id="page-admin-submit" class="secondary-button" type="submit">Add or update admin</button>
+            </form>
+            <div id="page-admin-manage-list" class="page-admins-list"></div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</SocialLayout>
+
+<script>
+  import { edgeFunctionMessage, rateLimitMessage } from "../../lib/edge-function";
+  import { supabase } from "../../lib/supabase";
+  import { createVerifiedBadge } from "../../lib/verified-badges";
+
+  interface PageRow {
+    id: string;
+    name: string;
+    slug: string;
+    category: string;
+    description: string;
+    avatar_url: string | null;
+    cover_url: string | null;
+    industry: string | null;
+    company_size_range: string | null;
+    website_url: string | null;
+    headquarters: string | null;
+    founded_year: number | null;
+    tagline: string | null;
+    is_verified: boolean;
+    verified_at: string | null;
+    created_at: string;
+  }
+
+  interface PageAccess {
+    admin_role: "owner" | "editor" | "viewer" | null;
+    is_following: boolean;
+    can_manage: boolean;
+    can_manage_settings: boolean;
+  }
+
+  interface PageAdmin {
+    user_id: string | null;
+    display_name: string;
+    username: string | null;
+    role: "owner" | "editor" | "viewer";
+    created_at: string;
+  }
+
+  interface PagePost {
+    id: string;
+    title: string;
+    category: string;
+    excerpt: string;
+    author_name: string;
+    author_avatar_url: string | null;
+    created_at: string;
+  }
+
+  const pageElement = document.querySelector<HTMLElement>(".page-detail-page");
+  const cover = document.querySelector<HTMLDivElement>("#page-cover");
+  const avatar = document.querySelector<HTMLDivElement>("#page-avatar");
+  const heading = document.querySelector<HTMLHeadingElement>("#page-heading");
+  const tagline = document.querySelector<HTMLParagraphElement>("#page-tagline");
+  const subtitle = document.querySelector<HTMLParagraphElement>("#page-subtitle");
+  const actions = document.querySelector<HTMLDivElement>("#page-actions");
+  const status = document.querySelector<HTMLParagraphElement>("#page-status");
+  const content = document.querySelector<HTMLDivElement>("#page-content");
+  const about = document.querySelector<HTMLParagraphElement>("#page-about");
+  const industryRow = document.querySelector<HTMLDivElement>("#page-industry-row");
+  const industry = document.querySelector<HTMLElement>("#page-industry");
+  const companySizeRow = document.querySelector<HTMLDivElement>("#page-company-size-row");
+  const companySize = document.querySelector<HTMLElement>("#page-company-size");
+  const headquartersRow = document.querySelector<HTMLDivElement>("#page-headquarters-row");
+  const headquarters = document.querySelector<HTMLElement>("#page-headquarters");
+  const foundedRow = document.querySelector<HTMLDivElement>("#page-founded-row");
+  const founded = document.querySelector<HTMLElement>("#page-founded");
+  const website = document.querySelector<HTMLAnchorElement>("#page-website");
+  const created = document.querySelector<HTMLParagraphElement>("#page-created");
+  const adminsList = document.querySelector<HTMLDivElement>("#page-admins");
+  const adminPanel = document.querySelector<HTMLElement>("#page-admin-panel");
+  const adminManagement = document.querySelector<HTMLDivElement>("#page-admin-management");
+  const adminManageList = document.querySelector<HTMLDivElement>("#page-admin-manage-list");
+  const postsList = document.querySelector<HTMLDivElement>("#page-posts");
+  const postFormCard = document.querySelector<HTMLElement>("#page-post-form-card");
+  const postForm = document.querySelector<HTMLFormElement>("#page-post-form");
+  const postSubmit = document.querySelector<HTMLButtonElement>("#page-post-submit");
+  const postStatus = document.querySelector<HTMLParagraphElement>("#page-post-status");
+  const settingsForm = document.querySelector<HTMLFormElement>("#page-settings-form");
+  const settingsName = document.querySelector<HTMLInputElement>("#page-edit-name");
+  const settingsCategory = document.querySelector<HTMLInputElement>("#page-edit-category");
+  const settingsDescription = document.querySelector<HTMLTextAreaElement>("#page-edit-description");
+  const settingsAvatar = document.querySelector<HTMLInputElement>("#page-edit-avatar");
+  const settingsCover = document.querySelector<HTMLInputElement>("#page-edit-cover");
+  const settingsIndustry = document.querySelector<HTMLInputElement>("#page-edit-industry");
+  const settingsCompanySize = document.querySelector<HTMLSelectElement>("#page-edit-company-size");
+  const settingsWebsite = document.querySelector<HTMLInputElement>("#page-edit-website");
+  const settingsHeadquarters = document.querySelector<HTMLInputElement>("#page-edit-headquarters");
+  const settingsFoundedYear = document.querySelector<HTMLInputElement>("#page-edit-founded-year");
+  const settingsTagline = document.querySelector<HTMLInputElement>("#page-edit-tagline");
+  const settingsSubmit = document.querySelector<HTMLButtonElement>("#page-settings-submit");
+  const settingsStatus = document.querySelector<HTMLParagraphElement>("#page-settings-status");
+  const adminForm = document.querySelector<HTMLFormElement>("#page-admin-form");
+  const adminUsername = document.querySelector<HTMLInputElement>("#page-admin-username");
+  const adminRole = document.querySelector<HTMLSelectElement>("#page-admin-role");
+  const adminSubmit = document.querySelector<HTMLButtonElement>("#page-admin-submit");
+  const adminStatus = document.querySelector<HTMLParagraphElement>("#page-admin-status");
+
+  if (
+    !pageElement || !cover || !avatar || !heading || !subtitle || !actions || !status ||
+    !content || !about || !industryRow || !industry || !companySizeRow || !companySize ||
+    !headquartersRow || !headquarters || !foundedRow || !founded || !website || !created ||
+    !tagline || !adminsList || !adminPanel || !adminManagement ||
+    !adminManageList || !postsList || !postFormCard || !postForm || !postSubmit || !postStatus ||
+    !settingsForm || !settingsName || !settingsCategory || !settingsDescription ||
+    !settingsAvatar || !settingsCover || !settingsIndustry || !settingsCompanySize ||
+    !settingsWebsite || !settingsHeadquarters || !settingsFoundedYear || !settingsTagline ||
+    !settingsSubmit || !settingsStatus ||
+    !adminForm || !adminUsername || !adminRole || !adminSubmit || !adminStatus
+  ) {
+    throw new Error("The Page could not be initialized.");
+  }
+
+  const requestedSlug = window.location.pathname.split("/").filter(Boolean).at(-1);
+  const routeSlug = requestedSlug && requestedSlug !== "_dynamic"
+    ? requestedSlug
+    : pageElement.dataset.pageSlug?.split("/").filter(Boolean).at(-1);
+  const slug = routeSlug && routeSlug !== "_dynamic" ? decodeURIComponent(routeSlug) : routeSlug;
+  if (!slug) throw new Error("The Page URL is missing its slug.");
+
+  let page: PageRow | null = null;
+  let access: PageAccess | null = null;
+  let admins: PageAdmin[] = [];
+
+  const setStatus = (element: HTMLElement, message: string, isError = false) => {
+    element.textContent = message;
+    element.dataset.kind = isError ? "error" : "info";
+    element.hidden = !message;
+  };
+
+  const isPage = (value: unknown): value is PageRow => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string" && typeof row.name === "string"
+      && typeof row.slug === "string" && typeof row.category === "string"
+      && typeof row.description === "string"
+      && (typeof row.avatar_url === "string" || row.avatar_url === null)
+      && (typeof row.cover_url === "string" || row.cover_url === null)
+      && (typeof row.industry === "string" || row.industry === null)
+      && (typeof row.company_size_range === "string" || row.company_size_range === null)
+      && (typeof row.website_url === "string" || row.website_url === null)
+      && (typeof row.headquarters === "string" || row.headquarters === null)
+      && (typeof row.founded_year === "number" || row.founded_year === null)
+      && (typeof row.tagline === "string" || row.tagline === null)
+      && typeof row.is_verified === "boolean"
+      && (typeof row.verified_at === "string" || row.verified_at === null)
+      && typeof row.created_at === "string";
+  };
+
+  const isPageAccess = (value: unknown): value is PageAccess => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return (row.admin_role === null || row.admin_role === "owner" || row.admin_role === "editor" || row.admin_role === "viewer")
+      && typeof row.is_following === "boolean"
+      && typeof row.can_manage === "boolean"
+      && typeof row.can_manage_settings === "boolean";
+  };
+
+  const isPageAdmin = (value: unknown): value is PageAdmin => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return (typeof row.user_id === "string" || row.user_id === null)
+      && typeof row.display_name === "string"
+      && (typeof row.username === "string" || row.username === null)
+      && (row.role === "owner" || row.role === "editor" || row.role === "viewer")
+      && typeof row.created_at === "string";
+  };
+
+  const isPagePost = (value: unknown): value is PagePost => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string" && typeof row.title === "string"
+      && typeof row.category === "string" && typeof row.excerpt === "string"
+      && typeof row.author_name === "string"
+      && (typeof row.author_avatar_url === "string" || row.author_avatar_url === null)
+      && typeof row.created_at === "string";
+  };
+
+  const safeImageUrl = (value: string | null) => {
+    if (!value) return null;
+    try {
+      const url = new URL(value, window.location.origin);
+      return url.protocol === "https:" || url.origin === window.location.origin ? url.href : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const safeWebsiteUrl = (value: string | null) => {
+    if (!value) return null;
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" ? url.href : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const formatDate = (value: string) => {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime())
+      ? "Date unavailable"
+      : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(parsed);
+  };
+
+  const makeEmpty = (message: string) => {
+    const empty = document.createElement("div");
+    empty.className = "feed-empty";
+    const text = document.createElement("span");
+    text.textContent = message;
+    empty.append(text);
+    return empty;
+  };
+
+  const invokePageAction = async (action: string, payload: Record<string, unknown>) => {
+    if (!supabase) throw new Error("Pages are unavailable until Supabase is configured.");
+    const { error } = await supabase.functions.invoke("social-write", { body: { action, payload } });
+    if (error) {
+      const rateLimitLabel = action === "create_page_post"
+        ? "posts"
+        : action === "update_page" ? "Page updates" : "following Pages";
+      const message = rateLimitMessage(error, rateLimitLabel)
+        ?? await edgeFunctionMessage(error);
+      throw new Error(message ?? "That Page action could not be completed.");
+    }
+  };
+
+  const renderPage = () => {
+    if (!page) return;
+    heading.replaceChildren(document.createTextNode(page.name));
+    if (page.verified_at !== null) heading.append(createVerifiedBadge());
+    subtitle.replaceChildren();
+    const category = document.createElement("span");
+    category.className = "page-category-label";
+    category.textContent = page.category;
+    subtitle.append(category);
+    tagline.textContent = page.tagline ?? "";
+    tagline.hidden = !page.tagline;
+    about.textContent = page.description || "This Page has not added an About description yet.";
+    industryRow.hidden = !page.industry;
+    industry.textContent = page.industry ?? "";
+    companySizeRow.hidden = !page.company_size_range;
+    companySize.textContent = page.company_size_range ? `${page.company_size_range} employees` : "";
+    headquartersRow.hidden = !page.headquarters;
+    headquarters.textContent = page.headquarters ?? "";
+    foundedRow.hidden = page.founded_year === null;
+    founded.textContent = page.founded_year === null ? "" : String(page.founded_year);
+    const websiteUrl = safeWebsiteUrl(page.website_url);
+    website.hidden = !websiteUrl;
+    if (websiteUrl) website.href = websiteUrl;
+    created.textContent = `Created ${formatDate(page.created_at)}`;
+    const avatarUrl = safeImageUrl(page.avatar_url);
+    avatar.replaceChildren();
+    if (avatarUrl) {
+      const image = document.createElement("img");
+      image.src = avatarUrl;
+      image.alt = "";
+      avatar.append(image);
+    } else {
+      avatar.textContent = page.name.trim().charAt(0).toLocaleUpperCase("en") || "P";
+    }
+    const coverUrl = safeImageUrl(page.cover_url);
+    cover.hidden = !coverUrl;
+    cover.style.backgroundImage = coverUrl ? `url("${coverUrl.replaceAll('"', "%22")}")` : "";
+    settingsName.value = page.name;
+    settingsCategory.value = page.category;
+    settingsDescription.value = page.description;
+    settingsAvatar.value = page.avatar_url ?? "";
+    settingsCover.value = page.cover_url ?? "";
+    settingsIndustry.value = page.industry ?? "";
+    settingsCompanySize.value = page.company_size_range ?? "";
+    settingsWebsite.value = page.website_url ?? "";
+    settingsHeadquarters.value = page.headquarters ?? "";
+    settingsFoundedYear.value = page.founded_year === null ? "" : String(page.founded_year);
+    settingsTagline.value = page.tagline ?? "";
+    renderActions();
+    adminPanel.hidden = !access?.can_manage;
+    postFormCard.hidden = !access?.can_manage;
+    adminManagement.hidden = !access?.can_manage_settings;
+  };
+
+  const renderActions = (followerCount?: number) => {
+    actions.replaceChildren();
+    if (!page) return;
+    if (typeof followerCount === "number") {
+      const count = document.createElement("span");
+      count.className = "page-follow-count";
+      count.textContent = `${followerCount.toLocaleString("en-IN")} ${followerCount === 1 ? "follower" : "followers"}`;
+      actions.append(count);
+    }
+    if (!access) {
+      const login = document.createElement("a");
+      login.className = "primary-button";
+      login.href = `/login?next=${encodeURIComponent(`/pages/${page.slug}`)}`;
+      login.textContent = "Sign in to follow";
+      actions.append(login);
+      return;
+    }
+    if (access.can_manage) {
+      const role = document.createElement("span");
+      role.className = "page-role-label";
+      role.textContent = `Admin · ${access.admin_role}`;
+      actions.append(role);
+    }
+    const follow = document.createElement("button");
+    follow.className = access.is_following ? "secondary-button" : "primary-button";
+    follow.type = "button";
+    follow.textContent = access.is_following ? "Unfollow Page" : "Follow Page";
+    follow.setAttribute("aria-pressed", String(access.is_following));
+    follow.addEventListener("click", () => void runAction(follow, async () => {
+      await invokePageAction(access?.is_following ? "unfollow_page" : "follow_page", { page_id: page?.id });
+      await loadPage();
+    }));
+    actions.append(follow);
+  };
+
+  const renderAdmins = () => {
+    for (const target of [adminsList, adminManageList]) target.replaceChildren();
+    if (!admins.length) {
+      adminsList.append(makeEmpty("No visible Page admins."));
+      return;
+    }
+    for (const item of admins) {
+      const row = document.createElement("div");
+      row.className = "page-admin-row";
+      const identity = document.createElement("div");
+      identity.className = "page-admin-identity";
+      const name = document.createElement("strong");
+      name.textContent = item.display_name;
+      identity.append(name);
+      if (item.username) {
+        const username = document.createElement("span");
+        username.textContent = `@${item.username}`;
+        identity.append(username);
+      }
+      const role = document.createElement("span");
+      role.className = "page-admin-role";
+      role.textContent = item.role;
+      row.append(identity, role);
+      adminsList.append(row);
+
+      if (access?.can_manage_settings && item.user_id && item.role !== "owner") {
+        const manageRow = row.cloneNode(true) as HTMLDivElement;
+        const remove = document.createElement("button");
+        remove.className = "secondary-button";
+        remove.type = "button";
+        remove.textContent = "Remove";
+        remove.addEventListener("click", () => void runAction(remove, async () => {
+          await invokePageAction("remove_page_admin", { page_id: page?.id, user_id: item.user_id });
+          await loadPage();
+        }));
+        manageRow.append(remove);
+        adminManageList.append(manageRow);
+      }
+    }
+  };
+
+  const renderPosts = (posts: PagePost[]) => {
+    postsList.replaceChildren();
+    if (!posts.length) {
+      postsList.append(makeEmpty("No Page posts yet."));
+      return;
+    }
+    for (const post of posts) {
+      const card = document.createElement("article");
+      card.className = "feed-post page-post-card";
+      const header = document.createElement("header");
+      header.className = "post-header";
+      const postAvatar = document.createElement("span");
+      postAvatar.className = "post-avatar";
+      const avatarUrl = safeImageUrl(post.author_avatar_url);
+      if (avatarUrl) {
+        const image = document.createElement("img");
+        image.src = avatarUrl;
+        image.alt = "";
+        image.loading = "lazy";
+        postAvatar.append(image);
+      } else {
+        postAvatar.textContent = post.author_name.trim().charAt(0).toLocaleUpperCase("en") || "P";
+      }
+      const byline = document.createElement("div");
+      byline.className = "post-byline";
+      const author = document.createElement("span");
+      author.className = "post-author";
+      author.textContent = post.author_name;
+      if (page?.verified_at !== null && page?.verified_at !== undefined) {
+        author.append(createVerifiedBadge());
+      }
+      const time = document.createElement("time");
+      time.className = "post-meta";
+      time.dateTime = post.created_at;
+      time.textContent = formatDate(post.created_at);
+      byline.append(author, time);
+      const category = document.createElement("span");
+      category.className = "post-category";
+      category.textContent = post.category;
+      header.append(postAvatar, byline, category);
+      const title = document.createElement("h3");
+      title.className = "post-title";
+      title.textContent = post.title;
+      const excerpt = document.createElement("p");
+      excerpt.className = "post-excerpt";
+      excerpt.textContent = post.excerpt;
+      const link = document.createElement("a");
+      link.className = "page-post-link";
+      link.href = `/social#post-${encodeURIComponent(post.id)}`;
+      link.textContent = "Open post";
+      card.append(header, title, excerpt, link);
+      postsList.append(card);
+    }
+  };
+
+  const loadPage = async () => {
+    if (!supabase) {
+      setStatus(status, "Pages are unavailable until Supabase is configured.", true);
+      return;
+    }
+    const { data: pageData, error: pageError } = await supabase.from("pages")
+      .select("id,name,slug,category,description,avatar_url,cover_url,industry,company_size_range,website_url,headquarters,founded_year,tagline,is_verified,verified_at,created_at")
+      .eq("slug", slug).maybeSingle();
+    if (pageError) throw pageError;
+    if (!isPage(pageData)) {
+      content.hidden = true;
+      setStatus(status, "This Page could not be found.", true);
+      return;
+    }
+    page = pageData;
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    const viewerId = sessionData.session?.user.id ?? null;
+    access = null;
+    if (viewerId) {
+      const { data: accessRows, error: accessError } = await supabase.rpc("get_social_page_access", {
+        target_page_id: page.id,
+      });
+      if (accessError) throw accessError;
+      if (Array.isArray(accessRows) && accessRows.length > 0) {
+        if (!isPageAccess(accessRows[0])) throw new Error("The Page access response was invalid.");
+        access = accessRows[0];
+      }
+    }
+
+    const [
+      { data: followerCount, error: countError },
+      { data: adminRows, error: adminsError },
+      { data: postRows, error: postsError },
+    ] = await Promise.all([
+      supabase.rpc("count_social_page_followers", { target_page_id: page.id }),
+      supabase.rpc("list_social_page_admins", { target_page_id: page.id }),
+      supabase.from("posts")
+        .select("id,title,category,excerpt,author_name,author_avatar_url,created_at")
+        .eq("page_id", page.id)
+        .eq("status", "published")
+        .order("created_at", { ascending: false })
+        .limit(50),
+    ]);
+    if (countError || adminsError || postsError) throw countError ?? adminsError ?? postsError;
+    if (!Array.isArray(adminRows) || !adminRows.every(isPageAdmin)) {
+      throw new Error("Page details returned data in an unexpected format.");
+    }
+    if (!Array.isArray(postRows) || !postRows.every(isPagePost)) {
+      throw new Error("The Page feed returned data in an unexpected format.");
+    }
+    const parsedFollowerCount = typeof followerCount === "number"
+      ? followerCount
+      : typeof followerCount === "string" ? Number(followerCount) : Number.NaN;
+    if (!Number.isFinite(parsedFollowerCount) || parsedFollowerCount < 0) {
+      throw new Error("The Page follower count returned an unexpected response.");
+    }
+    admins = adminRows;
+    renderPage();
+    renderActions(parsedFollowerCount);
+    renderAdmins();
+    renderPosts(postRows);
+    content.hidden = false;
+    setStatus(status, "");
+  };
+
+  const runAction = async (button: HTMLButtonElement, action: () => Promise<void>) => {
+    button.disabled = true;
+    try {
+      await action();
+    } catch (error) {
+      console.error("Could not complete the Page action:", error);
+      setStatus(status, error instanceof Error ? error.message : "The Page action failed.", true);
+    } finally {
+      button.disabled = false;
+    }
+  };
+
+  postForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const postingPage = page;
+    if (!postingPage) return;
+    void runAction(postSubmit, async () => {
+      postSubmit.disabled = true;
+      setStatus(postStatus, "Publishing as Page…");
+      try {
+        const formData = new FormData(postForm);
+        await invokePageAction("create_page_post", {
+          page_id: postingPage.id,
+          title: String(formData.get("title") ?? "").trim(),
+          category: String(formData.get("category") ?? ""),
+          excerpt: String(formData.get("excerpt") ?? "").trim(),
+        });
+        postForm.reset();
+        setStatus(postStatus, "Your Page post was published.");
+        await loadPage();
+      } catch (error) {
+        console.error("Could not publish the Page post:", error);
+        setStatus(postStatus, error instanceof Error ? error.message : "The Page post could not be published.", true);
+      } finally {
+        postSubmit.disabled = false;
+      }
+    });
+  });
+
+  settingsForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!page || !settingsForm.reportValidity()) return;
+    settingsSubmit.disabled = true;
+    setStatus(settingsStatus, "Saving Page details…");
+    void invokePageAction("update_page", {
+      page_id: page.id,
+      name: settingsName.value.trim(),
+      category: settingsCategory.value.trim(),
+      description: settingsDescription.value.trim(),
+      avatar_url: settingsAvatar.value.trim() || null,
+      cover_url: settingsCover.value.trim() || null,
+      industry: settingsIndustry.value.trim() || null,
+      company_size_range: settingsCompanySize.value || null,
+      website_url: settingsWebsite.value.trim() || null,
+      headquarters: settingsHeadquarters.value.trim() || null,
+      founded_year: settingsFoundedYear.value ? Number(settingsFoundedYear.value) : null,
+      tagline: settingsTagline.value.trim() || null,
+    }).then(async () => {
+      await loadPage();
+      setStatus(settingsStatus, "Page details saved.");
+    }).catch((error: unknown) => {
+      console.error("Could not update the Page:", error);
+      setStatus(settingsStatus, error instanceof Error ? error.message : "The Page could not be updated.", true);
+    }).finally(() => {
+      settingsSubmit.disabled = false;
+    });
+  });
+
+  adminForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!page) return;
+    adminSubmit.disabled = true;
+    setStatus(adminStatus, "Saving Page admin…");
+    void invokePageAction("add_page_admin", {
+      page_id: page.id,
+      username: adminUsername.value.trim().replace(/^@/, ""),
+      role: adminRole.value,
+    }).then(async () => {
+      adminForm.reset();
+      await loadPage();
+      setStatus(adminStatus, "Page admin saved.");
+    }).catch((error: unknown) => {
+      console.error("Could not save the Page admin:", error);
+      setStatus(adminStatus, error instanceof Error ? error.message : "The Page admin could not be saved.", true);
+    }).finally(() => {
+      adminSubmit.disabled = false;
+    });
+  });
+
+  void loadPage().catch((error: unknown) => {
+    console.error("Could not load the Page:", error);
+    setStatus(status, "This Page could not be loaded. Refresh to try again.", true);
+  });
+</script>
+
+<style>
+  .page-back-link { display: inline-block; margin-bottom: 14px; color: #5967ed; font-size: 9px; font-weight: 800; }
+  .page-hero { overflow: hidden; border: 1px solid #e8eaf0; border-radius: 16px; background: white; box-shadow: 0 7px 24px #151b3510; }
+  .page-cover { height: 190px; background-color: #eef0ff; background-position: center; background-size: cover; }
+  .page-cover[hidden] { display: none; }
+  .page-hero-content { display: flex; min-width: 0; align-items: center; gap: 15px; padding: 18px; }
+  .page-detail-avatar { display: grid; width: 76px; height: 76px; flex: 0 0 auto; place-items: center; overflow: hidden; border: 4px solid white; border-radius: 23px; background: #eef0ff; color: #4b59d9; font: 800 28px "Bricolage Grotesque", sans-serif; box-shadow: 0 4px 15px #151b3517; }
+  .page-detail-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .page-title-copy { min-width: 0; flex: 1 1 auto; }
+  .page-title-copy .social-kicker { margin-bottom: 4px; }
+  .page-title-copy h1 { margin: 0; font: 700 clamp(25px, 4vw, 35px)/1.1 "Bricolage Grotesque", sans-serif; overflow-wrap: anywhere; }
+  .page-subtitle { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 8px 0 0; }
+  .page-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; justify-content: end; gap: 8px; }
+  .page-follow-count, .page-role-label { color: #777d8e; font-size: 8px; font-weight: 800; }
+  .page-detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) 285px; align-items: start; gap: 16px; margin-top: 16px; }
+  .page-detail-grid[hidden] { display: none; }
+  .page-detail-main, .page-detail-aside { display: grid; min-width: 0; gap: 13px; }
+  .page-post-form, .page-settings-form, .page-admin-form { display: grid; gap: 9px; }
+  .page-post-row { display: grid; grid-template-columns: minmax(0, 1fr) 165px; gap: 9px; }
+  .page-post-form input, .page-post-form select, .page-post-form textarea, .page-settings-form input, .page-settings-form textarea, .page-admin-form input, .page-admin-form select { width: 100%; min-height: 39px; padding: 9px 10px; border: 1px solid #e1e3ea; border-radius: 8px; background: white; color: #171a2c; font-size: 9px; }
+  .page-post-form textarea, .page-settings-form textarea { resize: vertical; }
+  .page-post-form .form-help { line-height: 1.6; }
+  .page-about-text { margin: 0; color: #707688; font-size: 9px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .page-created-label { margin: 12px 0 0; color: #9297a5; font-size: 8px; }
+  .page-admins-list { display: grid; gap: 7px; }
+  .page-admin-row { display: flex; min-width: 0; align-items: center; gap: 8px; padding: 9px; border: 1px solid #eef0f4; border-radius: 9px; background: #fff; }
+  .page-admin-identity { display: grid; min-width: 0; flex: 1 1 auto; gap: 3px; }
+  .page-admin-identity strong { overflow: hidden; color: #3a4052; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+  .page-admin-identity span { color: #9297a5; font-size: 8px; }
+  .page-admin-role { flex: 0 0 auto; color: #6f7690; font-size: 8px; font-weight: 800; text-transform: capitalize; }
+  .page-admin-panel h3 { margin: 18px 0 9px; color: #3f4558; font-size: 9px; }
+  .page-admin-management { display: grid; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid #eef0f4; }
+  .page-post-link { display: inline-block; margin-top: 12px; color: #5967ed; font-size: 8px; font-weight: 800; }
+  @media (max-width: 760px) {
+    .page-detail-grid { grid-template-columns: 1fr; }
+    .page-detail-aside { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); align-items: start; }
+  }
+  @media (max-width: 560px) {
+    .page-hero-content { align-items: start; flex-wrap: wrap; }
+    .page-actions { width: 100%; justify-content: start; }
+    .page-post-row { grid-template-columns: 1fr; }
+  }
+</style>

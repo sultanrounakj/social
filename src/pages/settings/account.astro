@@ -1,0 +1,219 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Account"
+  description="Download your iConi account data or permanently delete your account."
+  activePage="account"
+>
+  <main class="social-main">
+    <section class="social-intro" aria-labelledby="account-heading">
+      <p class="social-kicker">Settings</p>
+      <h1 id="account-heading">Account.</h1>
+      <p>Manage a copy of your information or permanently remove your iConi account.</p>
+    </section>
+
+    <p id="account-status" class="feed-status" role="status" aria-live="polite">Checking your sign-in…</p>
+
+    <section class="feed-card" aria-labelledby="export-heading">
+      <h2 id="export-heading" class="feed-card-heading">Download your data</h2>
+      <p class="profile-help">
+        We’ll email a private JSON export containing your profile, posts, comments, messages you sent,
+        saved posts, notifications, follow relationships, and AI Mates gender setting. AI Mates chat
+        history is not stored or included. The download link expires after 24 hours.
+      </p>
+      <button id="export-data" class="primary-button" type="button">Email my data export</button>
+      <p id="export-status" class="form-message" role="status" aria-live="polite" hidden></p>
+    </section>
+
+    <section class="feed-card" aria-labelledby="delete-heading">
+      <h2 id="delete-heading" class="feed-card-heading">Delete your account</h2>
+      <p class="profile-help">
+        This permanently removes your account and uploaded post images. Your posts will be hidden,
+        comments will be anonymized, and messages you sent will be deleted. Other participants’ message
+        history will be retained with your account shown as deleted.
+      </p>
+      <div class="account-setting-field">
+        <label for="delete-username">Type your username to confirm</label>
+        <input
+          id="delete-username"
+          type="text"
+          name="username"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+          maxlength="50"
+          placeholder="Your username"
+        />
+      </div>
+      <p id="delete-username-hint" class="profile-help"></p>
+      <button id="delete-account" class="secondary-button danger-button" type="button" disabled>Delete my account</button>
+      <p id="delete-status" class="form-message" role="status" aria-live="polite" hidden></p>
+    </section>
+  </main>
+</SocialLayout>
+
+<script>
+  import { supabase } from "../../lib/supabase";
+  import { edgeFunctionMessage, rateLimitMessage } from "../../lib/edge-function";
+
+  const accountStatus = document.querySelector<HTMLParagraphElement>("#account-status");
+  const exportButton = document.querySelector<HTMLButtonElement>("#export-data");
+  const exportStatus = document.querySelector<HTMLParagraphElement>("#export-status");
+  const usernameInput = document.querySelector<HTMLInputElement>("#delete-username");
+  const usernameHint = document.querySelector<HTMLParagraphElement>("#delete-username-hint");
+  const deleteButton = document.querySelector<HTMLButtonElement>("#delete-account");
+  const deleteStatus = document.querySelector<HTMLParagraphElement>("#delete-status");
+  const logoutButton = document.querySelector<HTMLButtonElement>("#social-logout");
+
+  if (
+    !accountStatus || !exportButton || !exportStatus || !usernameInput || !usernameHint ||
+    !deleteButton || !deleteStatus || !logoutButton
+  ) {
+    throw new Error("Account settings could not be initialized.");
+  }
+
+  const setStatus = (element: HTMLElement, text: string, kind: "error" | "success" = "error") => {
+    element.textContent = text;
+    element.dataset.kind = kind;
+    element.hidden = !text;
+  };
+
+  const initialize = async () => {
+    if (!supabase) throw new Error("Account settings are not connected to Supabase.");
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    const user = sessionData.session?.user;
+    if (!user) {
+      window.location.replace("/login?next=%2Fsettings%2Faccount");
+      return;
+    }
+
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("username")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (profileError) throw profileError;
+    const username = profile?.username;
+    if (typeof username === "string" && username.trim()) {
+      usernameHint.textContent = `Enter @${username} to confirm.`;
+      usernameInput.placeholder = username;
+      deleteButton.disabled = false;
+    } else {
+      usernameHint.textContent = "A username is required to confirm account deletion. Contact support if your account has none.";
+    }
+    accountStatus.hidden = true;
+  };
+
+  exportButton.addEventListener("click", async () => {
+    if (!supabase) return;
+    exportButton.disabled = true;
+    setStatus(exportStatus, "");
+    try {
+      const { error } = await supabase.functions.invoke("export-my-data", { body: {} });
+      if (error) throw error;
+      setStatus(exportStatus, "Your secure download link has been emailed to your account address.", "success");
+    } catch (error) {
+      setStatus(
+        exportStatus,
+        rateLimitMessage(error, "data exports")
+          ?? await edgeFunctionMessage(error)
+          ?? (error instanceof Error ? error.message : "Your data export could not be requested."),
+      );
+    } finally {
+      exportButton.disabled = false;
+    }
+  });
+
+  deleteButton.addEventListener("click", async () => {
+    if (!supabase) return;
+    if (!usernameInput.value.trim()) {
+      setStatus(deleteStatus, "Type your username to confirm account deletion.");
+      usernameInput.focus();
+      return;
+    }
+    const confirmed = window.confirm(
+      "Delete your iConi account permanently? This action cannot be undone.",
+    );
+    if (!confirmed) return;
+
+    deleteButton.disabled = true;
+    setStatus(deleteStatus, "");
+    try {
+      const { error } = await supabase.functions.invoke("delete-my-account", {
+        body: { username: usernameInput.value },
+      });
+      if (error) throw error;
+      setStatus(deleteStatus, "Your account has been deleted. Signing you out…", "success");
+      try {
+        const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+        if (signOutError) {
+          console.error("The deleted account's local session could not be cleared:", signOutError);
+          setStatus(
+            deleteStatus,
+            "Your account was deleted, but this browser session could not be cleared. Close this tab.",
+            "success",
+          );
+          return;
+        }
+      } catch (error) {
+        console.error("The deleted account's local session could not be cleared:", error);
+        setStatus(
+          deleteStatus,
+          "Your account was deleted, but this browser session could not be cleared. Close this tab.",
+          "success",
+        );
+        return;
+      }
+      window.location.replace("/?account-deleted=1");
+    } catch (error) {
+      setStatus(
+        deleteStatus,
+        await edgeFunctionMessage(error)
+          ?? (error instanceof Error ? error.message : "Account deletion could not be completed."),
+      );
+      deleteButton.disabled = false;
+    }
+  });
+
+  void initialize().catch((error: unknown) => {
+    console.error("Could not initialize account settings:", error);
+    setStatus(
+      accountStatus,
+      error instanceof Error ? error.message : "Account settings could not be loaded.",
+    );
+  });
+</script>
+
+<style>
+  .feed-card + .feed-card { margin-top: 16px; }
+  .form-message {
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    background: #fff1f1;
+    color: #a32929;
+    font-size: 10px;
+    line-height: 1.6;
+  }
+  .form-message[data-kind="success"] { border-color: #b5e3c3; background: #effaf2; color: #20643a; }
+  .form-message[hidden] { display: none; }
+  .account-setting-field { display: grid; max-width: 420px; gap: 7px; margin: 16px 0 10px; }
+  .account-setting-field label { color: #353a4d; font-size: 11px; font-weight: 700; }
+  .account-setting-field input {
+    width: 100%;
+    min-height: 42px;
+    padding: 0 12px;
+    border: 1px solid #e1e3ea;
+    border-radius: 8px;
+    background: white;
+    color: #171a2c;
+    font-size: 12px;
+  }
+  .danger-button { border-color: #fecaca; color: #a32929; }
+  .danger-button:hover:not(:disabled) { border-color: #fca5a5; background: #fff1f1; color: #8f1d1d; }
+  .danger-button:disabled { cursor: not-allowed; opacity: .6; }
+</style>

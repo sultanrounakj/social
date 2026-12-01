@@ -1,0 +1,123 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Moderation audit"
+  description="Review iConi administrator moderation actions."
+  activePage="admin"
+>
+  <main class="social-main">
+    <section class="social-intro" aria-labelledby="audit-heading">
+      <p class="social-kicker">iConi moderation</p>
+      <h1 id="audit-heading">Audit log.</h1>
+      <p>Review recent administrator actions and their targets.</p>
+    </section>
+    <p id="audit-status" class="feed-status" role="status" aria-live="polite">Checking administrator access…</p>
+    <section class="feed-card" aria-label="Administrator audit log">
+      <div id="audit-list" class="feed-list"></div>
+    </section>
+  </main>
+</SocialLayout>
+
+<script>
+  import { supabase } from "../../lib/supabase";
+
+  interface AuditEntry {
+    audit_id: string;
+    created_at: string;
+    admin_id: string;
+    admin_name: string;
+    action: string;
+    target_type: "post" | "comment" | "message" | "profile" | "page";
+    target_id: string;
+    metadata: Record<string, unknown>;
+  }
+
+  const status = document.querySelector<HTMLParagraphElement>("#audit-status");
+  const list = document.querySelector<HTMLDivElement>("#audit-list");
+
+  if (!status || !list) {
+    throw new Error("The audit log page could not be initialized.");
+  }
+
+  const setStatus = (message: string, isError = false) => {
+    status.textContent = message;
+    status.dataset.kind = isError ? "error" : "success";
+  };
+
+  const formatDate = (value: string) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? "Unknown date"
+      : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(date);
+  };
+
+  const renderEntries = (entries: AuditEntry[]) => {
+    list.replaceChildren();
+    if (!entries.length) {
+      const empty = document.createElement("div");
+      empty.className = "feed-empty";
+      const heading = document.createElement("strong");
+      heading.textContent = "No moderation actions yet.";
+      empty.append(heading);
+      list.append(empty);
+      return;
+    }
+
+    for (const entry of entries) {
+      const card = document.createElement("article");
+      card.className = "feed-post report-card";
+      const heading = document.createElement("h2");
+      heading.className = "post-title";
+      heading.textContent = entry.action.replaceAll("_", " ");
+
+      const details = document.createElement("p");
+      details.className = "post-excerpt";
+      details.textContent = `${entry.admin_name} · ${entry.target_type} · ${entry.target_id}`;
+
+      const time = document.createElement("time");
+      time.className = "post-meta";
+      time.dateTime = entry.created_at;
+      time.textContent = formatDate(entry.created_at);
+
+      const metadata = document.createElement("pre");
+      metadata.className = "report-details";
+      metadata.textContent = JSON.stringify(entry.metadata, null, 2);
+
+      card.append(heading, details, time, metadata);
+      list.append(card);
+    }
+  };
+
+  const initialize = async () => {
+    if (!supabase) throw new Error("Supabase is not configured.");
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      window.location.replace("/login?next=%2Fadmin%2Faudit");
+      return;
+    }
+
+    const { data: isAdmin, error: adminError } = await supabase.rpc("is_admin");
+    if (adminError) throw adminError;
+    if (isAdmin !== true) {
+      setStatus("Administrator access is required to view the audit log.", true);
+      return;
+    }
+
+    const { data, error } = await supabase.rpc("list_admin_audit_log");
+    if (error) throw error;
+    if (!Array.isArray(data)) throw new Error("The audit log returned unexpected data.");
+    renderEntries(data as AuditEntry[]);
+    setStatus(`${data.length} recent moderation actions.`);
+  };
+
+  void initialize().catch((error: unknown) => {
+    console.error("Could not load the administrator audit log:", error);
+    setStatus(
+      error instanceof Error ? error.message : "Could not load the audit log. Please try again.",
+      true,
+    );
+  });
+</script>

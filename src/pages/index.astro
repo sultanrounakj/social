@@ -1,0 +1,1076 @@
+---
+import PwaHead from "../components/PwaHead.astro";
+import PwaControls from "../components/PwaControls.astro";
+
+const title = "iConi — Social feed, communities, games & campus";
+const description =
+  "iConi is a social platform concept combining a community feed, private Circles, six skill challenges, an Innovation Campus and Gem-based progress.";
+const canonical = "https://iconi.in/";
+
+const features = [
+  {
+    number: "01",
+    label: "SHARE",
+    title: "Community Feed",
+    description:
+      "Post ideas and progress. Choose a public audience or keep a post for your Inner Circle.",
+    icon: "↗",
+    tone: "feature-blue",
+  },
+  {
+    number: "02",
+    label: "CONNECT",
+    title: "Your Circle",
+    description:
+      "Shape your social space with private-account, comment and trusted-circle controls.",
+    icon: "◎",
+    tone: "feature-orange",
+  },
+  {
+    number: "03",
+    label: "PLAY",
+    title: "Cognitive Arena",
+    description:
+      "Take on six quick skill challenges, build daily streaks and earn Gems and XP.",
+    icon: "✳",
+    tone: "feature-lime",
+  },
+  {
+    number: "04",
+    label: "BUILD",
+    title: "Innovation Campus",
+    description:
+      "Use your progress to develop six skill-themed campus wings, one upgrade at a time.",
+    icon: "⌂",
+    tone: "feature-violet",
+  },
+  {
+    number: "05",
+    label: "GROW",
+    title: "Gem Vault",
+    description:
+      "Keep your earned Gems, activity and progress together in one clear place.",
+    icon: "◈",
+    tone: "feature-pink",
+  },
+];
+
+const steps = [
+  {
+    number: "01",
+    title: "Bring your world with you",
+    description:
+      "Create a profile that can reflect your interests, the people you know and the work you want others to discover.",
+    label: "Your profile",
+  },
+  {
+    number: "02",
+    title: "Choose what belongs in your feed",
+    description:
+      "Follow people, topics and communities. Build a feed around the conversations you actually want to see.",
+    label: "Your interests",
+  },
+  {
+    number: "03",
+    title: "Let good connections happen",
+    description:
+      "Share something useful, join a conversation or find people who can help you take an idea further.",
+    label: "Your next step",
+  },
+];
+
+const faqs = [
+  {
+    question: "What is iConi?",
+    answer:
+      "iConi is a social platform in development. Its product direction combines a community feed and trusted circles with skill challenges, campus-building and progress rewards.",
+  },
+  {
+    question: "Is iConi available to join now?",
+    answer:
+      "The account setup preview is available here. Live sign-up requires Supabase Auth to be configured, and the full iConi community experience is still in development.",
+  },
+  {
+    question: "How is iConi different from other social platforms?",
+    answer:
+      "Alongside sharing and community features, iConi explores playful skill challenges and a campus you can build as you progress. These ideas are being developed and are not yet open for general sign-up.",
+  },
+  {
+    question: "Will iConi have a mobile app?",
+    answer:
+      "This website is designed to work on mobile and desktop screens. Dedicated mobile apps may be considered as the platform develops.",
+  },
+  {
+    question: "Can I keep my personal and professional life separate?",
+    answer:
+      "That is an important part of the iConi vision. The experience should make it clear who can see what you share, while giving people room to express different sides of themselves.",
+  },
+  {
+    question: "How will iConi approach privacy?",
+    answer:
+      "Privacy and user choice should be part of the product from the start. Specific controls and policies will be shared before the community experience launches.",
+  },
+  {
+    question: "What are Gems in iConi?",
+    answer:
+      "In the current product concept, Gems are rewards earned through Arena activities and used for Campus progress. The exact reward system may change before launch.",
+  },
+  {
+    question: "What is the iConi Innovation Campus?",
+    answer:
+      "The Campus concept has six skill-themed wings that people can develop over time using progress from the Cognitive Arena. It is part of the product being prototyped.",
+  },
+];
+
+const organizationSchema = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "iConi",
+  url: canonical,
+  logo: "https://iconi.in/icon.svg",
+  description,
+};
+
+const websiteSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "iConi",
+  url: canonical,
+  inLanguage: "en-IN",
+};
+---
+
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <PwaHead />
+    <meta name="description" content={description} />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="iConi" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <title>{title}</title>
+    <script type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
+    <script type="application/ld+json" set:html={JSON.stringify(websiteSchema)} />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#top" aria-label="iConi home">
+        <img class="brand-logo" src="/icon.svg" width="36" height="36" alt="" />
+        <span>iConi</span>
+      </a>
+      <button
+        class="menu-toggle"
+        type="button"
+        aria-label="Open navigation menu"
+        aria-expanded="false"
+        aria-controls="primary-navigation"
+      >
+        <span></span><span></span>
+      </button>
+      <nav class="navigation" id="primary-navigation" aria-label="Main navigation">
+        <a href="#why-iconi">Why iConi</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#features">The ecosystem</a>
+        <a href="#spaces">Your spaces</a>
+        <a href="#faq">FAQs</a>
+        <a class="nav-cta" href="/signup">Create account <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+
+    <main id="top">
+      <section class="hero page-width" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="pulse-dot"></span> Meet the next social space</div>
+          <h1 id="hero-title">One space<br />for <span>every side</span><br />of you.</h1>
+          <p class="hero-description">
+            The people you love. The ideas you follow. The future you’re building. iConi brings them closer.
+          </p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#why-iconi">Explore the idea <span aria-hidden="true">↘</span></a>
+            <a class="text-link" href="#how-it-works">See how it fits together <span aria-hidden="true">↓</span></a>
+          </div>
+          <div class="hero-note">
+            <img class="hero-note-mark" src="/icon.svg" width="29" height="29" alt="" />
+            <span>A fresh idea for a more connected internet.</span>
+          </div>
+        </div>
+
+        <div class="hero-art" aria-label="Illustrative preview of an iConi feed" role="img">
+          <div class="art-glow"></div>
+          <div class="preview-tag"><span></span> PRODUCT CONCEPT · iCONI</div>
+          <div class="app-window">
+            <div class="app-topbar">
+              <span class="app-brand"><img class="app-brand-mark" src="/icon.svg" width="21" height="21" alt="" /> iConi</span>
+              <span class="app-search"><span>⌕</span> Search people, ideas, communities</span>
+              <span class="app-user">A</span>
+            </div>
+            <div class="app-content">
+              <aside class="app-sidebar" aria-hidden="true">
+                <span class="sidebar-active">⌂ <small>Home</small></span>
+                <span>◎ <small>Explore</small></span>
+                <span>▤ <small>Communities</small></span>
+                <span>✉ <small>Messages</small></span>
+                <div class="sidebar-rule"></div>
+                <span class="sidebar-caption">YOUR SPACES</span>
+                <span class="sidebar-space"><i class="space-dot dot-violet"></i><small>Design people</small></span>
+                <span class="sidebar-space"><i class="space-dot dot-orange"></i><small>Weekend hikers</small></span>
+              </aside>
+              <div class="app-feed">
+                <div class="feed-heading">
+                  <div><span class="feed-kicker">MONDAY, YOUR WAY</span><strong>Your feed</strong></div>
+                  <span class="feed-filter">For you⌄</span>
+                </div>
+                <div class="post-card">
+                  <div class="post-author">
+                    <span class="post-avatar">K</span>
+                    <span><strong>Kavya Mehta</strong><small>Designing things · 12 min</small></span>
+                    <span class="post-menu">···</span>
+                  </div>
+                  <p>Small idea, big question: what if our neighbourhood had a little more room to create together?</p>
+                  <div class="post-art">
+                    <span class="post-art-sun"></span>
+                    <span class="post-art-copy">MAKE<br />SOMETHING<br /><i>TOGETHER.</i></span>
+                    <span class="post-art-flower">✳</span>
+                  </div>
+                  <div class="post-actions">
+                    <span><b>♡</b> 24</span><span><b>◯</b> 8 replies</span><span class="post-share">↗</span>
+                  </div>
+                </div>
+                <div class="mini-community">
+                  <span class="mini-community-icon">✳</span>
+                  <span><small>FROM YOUR COMMUNITY</small><strong>Design people · 3 new ideas</strong></span>
+                  <span class="mini-community-arrow">↗</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="float-note"><span class="float-note-icon">✦</span><span><strong>Good things grow</strong><small>when we connect.</small></span></div>
+          <div class="art-caption"><span></span> A glimpse of the iConi idea — not a live product</div>
+        </div>
+      </section>
+
+      <section class="marquee-band" aria-label="iConi connects people, ideas and opportunities">
+        <div class="marquee-content">
+          <span>PEOPLE</span><i>✳</i><span>IDEAS</span><i>✳</i><span>COMMUNITIES</span><i>✳</i><span>OPPORTUNITY</span><i>✳</i>
+          <span>PEOPLE</span><i>✳</i><span>IDEAS</span><i>✳</i><span>COMMUNITIES</span><i>✳</i><span>OPPORTUNITY</span><i>✳</i>
+        </div>
+      </section>
+
+      <section class="intro-section page-width" id="why-iconi">
+        <div class="section-kicker">A little more connected</div>
+        <div class="intro-grid">
+          <h2>Life doesn’t fit<br />in just one feed.</h2>
+          <div class="intro-copy">
+            <p>
+              The people you care about. The things you’re into. The work you want to do. iConi is imagined as a place where all of it can belong.
+            </p>
+            <p class="muted-copy">
+              Less switching between versions of yourself. More room to connect, share and discover what’s next.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="features-section" id="features">
+        <div class="page-width">
+          <div class="features-heading">
+            <div>
+              <div class="section-kicker">A social world with its own energy</div>
+              <h2>Share. Play. Build.<br /><span>Belong.</span></h2>
+            </div>
+            <p>iConi brings a community feed together with playful challenges, personal progress and the people you trust.</p>
+          </div>
+          <div class="feature-grid">
+            {features.map((feature) => (
+              <article class="feature-card">
+                <div class={`feature-icon ${feature.tone}`} aria-hidden="true">{feature.icon}</div>
+                <div class="feature-meta"><span>{feature.number}</span><span>{feature.label}</span></div>
+                <h3>{feature.title}</h3>
+                <p>{feature.description}</p>
+                <span class="feature-link" aria-hidden="true">↗</span>
+              </article>
+            ))}
+          </div>
+          <div class="ecosystem-loop" aria-label="The iConi participation loop">
+            <span>Share an idea</span><i>→</i><span>Take a challenge</span><i>→</i><span>Build your Campus</span><i>→</i><span>Bring your Circle</span>
+          </div>
+          <p class="concept-note">A product direction in development—not a live feature list.</p>
+        </div>
+      </section>
+
+      <section class="how-section page-width" id="how-it-works">
+        <div class="how-heading">
+          <div class="section-kicker">Simple by design</div>
+          <h2>Make it yours,<br />one connection at a time.</h2>
+          <p>
+            iConi is being shaped around a simple idea: your online space should grow from the things and people you choose.
+          </p>
+        </div>
+        <div class="steps-list">
+          {steps.map((step) => (
+            <article class="step-item">
+              <span class="step-number">{step.number}</span>
+              <div class="step-copy">
+                <span class="step-label">{step.label}</span>
+                <h3>{step.title}</h3>
+                <p>{step.description}</p>
+              </div>
+              <span class="step-arrow" aria-hidden="true">↗</span>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section class="campus-showcase" id="spaces">
+        <div class="page-width campus-layout">
+          <div class="campus-copy">
+            <div class="section-kicker">The iConi Innovation Campus</div>
+            <h2>Turn your progress into a place of your own.</h2>
+            <p>
+              In the iConi concept, Arena-earned Gems help you upgrade six skill-themed campus wings. Your challenges become a visible path for growth.
+            </p>
+            <div class="campus-levels">
+              <div><strong>06</strong><span>skill wings</span></div>
+              <div><strong>01—10</strong><span>levels to build</span></div>
+            </div>
+            <a class="campus-link" href="#how-it-works">See how it fits together <span aria-hidden="true">↓</span></a>
+          </div>
+          <div class="campus-visual">
+            <img
+              src="/iconi-campus.jpg"
+              alt="Isometric concept illustration of the six-wing iConi Innovation Campus"
+              loading="lazy"
+              decoding="async"
+            />
+            <div class="campus-badge">
+              <span>BUILD YOUR WORLD</span>
+              <strong>One challenge at a time.</strong>
+            </div>
+            <span class="campus-corner-note">ILLUSTRATIVE CAMPUS DESIGN</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="choice-section page-width">
+        <div class="choice-art" aria-hidden="true">
+          <div class="choice-orbit"></div>
+          <div class="choice-center"><img src="/icon.svg" width="61" height="61" alt="" /></div>
+          <span class="choice-chip chip-one">People</span>
+          <span class="choice-chip chip-two">Interests</span>
+          <span class="choice-chip chip-three">Work</span>
+        </div>
+        <div class="choice-copy">
+          <div class="section-kicker">Your space, your say</div>
+          <h2>Connection should<br />come with choice.</h2>
+          <p>
+            A social platform should make it easy to understand who can see a post, what shows up in your feed and how to manage your account.
+          </p>
+          <p class="choice-note">
+            These are principles guiding iConi’s design. Specific privacy settings and policies will be published before the community experience launches.
+          </p>
+        </div>
+      </section>
+
+      <section class="quote-section page-width">
+        <div class="quote-sticker" aria-hidden="true">✳</div>
+        <p>“A place to show up as <span>all of you.</span>”</p>
+        <div class="quote-caption">The idea behind iConi</div>
+      </section>
+
+      <section class="faq-section page-width" id="faq">
+        <div class="faq-heading">
+          <div class="section-kicker">Good questions</div>
+          <h2>Curious about<br />iConi?</h2>
+          <p>Here’s what we can tell you so far.</p>
+        </div>
+        <div class="faq-list">
+          {faqs.map((faq) => (
+            <details class="faq-item">
+              <summary>{faq.question}<span class="faq-plus" aria-hidden="true">+</span></summary>
+              <p>{faq.answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section class="closing-section page-width" id="get-started">
+        <div class="closing-card">
+          <div class="closing-spark closing-spark-one">✳</div>
+          <div class="closing-spark closing-spark-two">✦</div>
+          <div class="section-kicker">The beginning of something connected</div>
+          <h2>Social can feel<br />more like us.</h2>
+          <p>Start by setting up your iConi account. The full community experience is still in development.</p>
+          <a class="button button-light" href="/signup">Create an account <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="/login">Already a member? Log in</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer page-width">
+      <a class="brand footer-brand" href="#top" aria-label="iConi home">
+        <img class="brand-logo" src="/icon.svg" width="32" height="32" alt="" /><span>iConi</span>
+      </a>
+      <p>People, ideas and possibilities—closer together.</p>
+      <span class="copyright">© {new Date().getFullYear()} iConi</span>
+    </footer>
+
+    <script>
+      const menuButton = document.querySelector<HTMLButtonElement>(".menu-toggle");
+      const navigation = document.querySelector<HTMLElement>(".navigation");
+
+      menuButton?.addEventListener("click", () => {
+        const isOpen = menuButton.getAttribute("aria-expanded") === "true";
+        menuButton.setAttribute("aria-expanded", String(!isOpen));
+        menuButton.setAttribute("aria-label", isOpen ? "Open navigation menu" : "Close navigation menu");
+        navigation?.classList.toggle("is-open", !isOpen);
+      });
+
+      navigation?.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => {
+          menuButton?.setAttribute("aria-expanded", "false");
+          menuButton?.setAttribute("aria-label", "Open navigation menu");
+          navigation.classList.remove("is-open");
+        });
+      });
+    </script>
+      <PwaControls />
+  </body>
+</html>
+
+<style>
+  :root {
+    --ink: #18203a;
+    --muted: #737b91;
+    --blue: #4667f5;
+    --pale: #f7f8fc;
+    --line: #e9ebf2;
+    font-family: "DM Sans", sans-serif;
+    color: var(--ink);
+    background: var(--pale);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+    scroll-padding-top: 100px;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; min-width: 320px; }
+  a { color: inherit; text-decoration: none; }
+  .page-width { width: min(1160px, calc(100% - 64px)); margin-inline: auto; }
+
+  .site-header {
+    width: min(1280px, calc(100% - 64px));
+    height: 88px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    z-index: 5;
+  }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font: 800 24px "Manrope", sans-serif; letter-spacing: -1.5px; }
+  .brand-mark, .mini-mark {
+    display: grid;
+    place-items: center;
+    color: white;
+    background: var(--blue);
+    font-family: "Manrope", sans-serif;
+    font-weight: 800;
+  }
+  .brand-mark { width: 34px; height: 34px; border-radius: 12px; font-size: 23px; }
+  .navigation { display: flex; align-items: center; gap: 37px; font-size: 13px; font-weight: 600; color: #555e76; }
+  .navigation a:not(.nav-cta):hover, .text-link:hover { color: var(--blue); }
+  .nav-cta { display: inline-flex; gap: 16px; align-items: center; padding: 12px 17px; color: var(--ink); background: white; border: 1px solid var(--line); border-radius: 12px; transition: .2s ease; }
+  .nav-cta:hover { border-color: #cbd3ff; color: var(--blue); transform: translateY(-1px); }
+  .menu-toggle { display: none; }
+
+  .hero { display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: 610px; padding-top: 20px; padding-bottom: 65px; gap: 40px; }
+  .hero-copy { padding: 15px 0 0 10px; }
+  .eyebrow, .section-kicker { color: var(--blue); font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 9px; padding: 9px 13px; border: 1px solid #e8eaff; border-radius: 30px; background: #fff; letter-spacing: .75px; text-transform: none; font-size: 12px; }
+  .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: #71ca9c; box-shadow: 0 0 0 4px #e9f8ef; }
+  h1, h2, h3, p { margin-top: 0; }
+  h1, h2, h3 { font-family: "Manrope", sans-serif; }
+  h1 { margin: 26px 0 18px; font-size: clamp(48px, 5.3vw, 72px); line-height: 1.08; letter-spacing: -4.7px; font-weight: 700; }
+  h1 span { color: var(--blue); }
+  .hero-description { max-width: 445px; margin-bottom: 27px; color: var(--muted); font-size: 16px; line-height: 1.8; }
+  .hero-actions { display: flex; align-items: center; gap: 25px; }
+  .button { min-height: 49px; padding: 0 19px; display: inline-flex; align-items: center; gap: 24px; border-radius: 12px; font-size: 13px; font-weight: 700; transition: transform .2s ease, box-shadow .2s ease; }
+  .button:hover { transform: translateY(-2px); }
+  .button-primary { background: var(--blue); color: white; box-shadow: 0 10px 24px #4667f52c; }
+  .button-primary:hover { box-shadow: 0 13px 28px #4667f545; }
+  .text-link { font-size: 13px; font-weight: 700; }
+  .text-link span { padding-left: 5px; }
+  .hero-note { display: flex; align-items: center; gap: 12px; margin-top: 34px; color: #858ca0; font-size: 11px; font-weight: 600; }
+  .avatar-stack { display: flex; padding-left: 3px; }
+  .avatar { display: grid; place-items: center; width: 27px; height: 27px; margin-left: -4px; border: 2px solid var(--pale); border-radius: 50%; color: #3e4261; font-size: 9px; font-weight: 700; }
+  .avatar-one { background: #f4cbbd; }.avatar-two { background: #c9d5ff; }.avatar-three { background: #d3ebd2; }.avatar-four { background: #e6e5f7; }
+
+  .hero-art { position: relative; min-height: 475px; display: grid; place-items: center; isolation: isolate; }
+  .hero-art::before { content: ""; position: absolute; z-index: -2; width: 390px; height: 390px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #edf0ff, #eaedff 57%, #f5f6ff 72%); }
+  .art-orbit { position: absolute; border: 1px solid #dfe4ff; border-radius: 50%; }
+  .orbit-one { width: 440px; height: 440px; transform: rotate(-24deg) scaleY(.63); }
+  .orbit-two { width: 500px; height: 500px; transform: rotate(32deg) scaleY(.61); }
+  .profile-card { width: 274px; min-height: 324px; padding: 20px; border: 1px solid #f0f1f5; border-radius: 21px; background: #fff; box-shadow: 0 24px 70px #303f7d1a; transform: rotate(-4deg); }
+  .profile-topline { display: flex; justify-content: space-between; align-items: center; color: #abb0be; font-size: 12px; }
+  .mini-mark { width: 22px; height: 22px; border-radius: 8px; font-size: 15px; }
+  .more-dots { letter-spacing: 2px; }
+  .profile-avatar { display: grid; place-items: center; width: 67px; height: 67px; margin: 19px auto 10px; border: 5px solid white; border-radius: 24px; background: linear-gradient(140deg, #ffd8c6, #bcceff); color: #66516a; font: 700 25px "Manrope", sans-serif; box-shadow: 0 4px 16px #22294d16; }
+  .profile-name { text-align: center; font: 700 14px "Manrope", sans-serif; }
+  .verified { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: #e8edff; color: var(--blue); font: 9px sans-serif; vertical-align: 1px; }
+  .profile-role, .profile-bio { text-align: center; color: #858ba0; font-size: 10px; }
+  .profile-role { margin: 4px 0 10px; }.profile-bio { margin-bottom: 18px; }
+  .profile-stats { display: flex; justify-content: center; gap: 37px; border-top: 1px solid #f0f1f5; border-bottom: 1px solid #f0f1f5; padding: 12px 0; }
+  .profile-stats span { display: grid; gap: 3px; text-align: center; }
+  .profile-stats strong { font: 700 13px "Manrope", sans-serif; }.profile-stats small { color: #9298a9; font-size: 9px; }
+  .profile-tags { display: flex; justify-content: center; gap: 6px; margin-top: 14px; }
+  .profile-tags span { padding: 5px 8px; border-radius: 20px; background: #f4f5ff; color: #6876c9; font-size: 8px; font-weight: 600; }
+  .float-card { position: absolute; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid #f0f1f5; border-radius: 13px; background: white; box-shadow: 0 12px 34px #303f7d18; }
+  .community-card { top: 76px; left: 0; transform: rotate(-5deg); }
+  .idea-card { right: 0; bottom: 76px; transform: rotate(4deg); }
+  .community-icon, .idea-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; color: #7957d8; background: #f1eaff; font-size: 18px; }
+  .idea-icon { color: #d37a54; background: #fff0e7; }
+  .float-card strong, .float-card small { display: block; }.float-card strong { font: 700 10px "Manrope", sans-serif; }.float-card small { margin-top: 4px; color: #8c92a5; font-size: 8px; }
+  .card-arrow { margin-left: 3px; color: #9da4b6; font-size: 13px; }
+  .art-spark { position: absolute; color: #8e9cff; }.spark-one { top: 73px; right: 68px; font-size: 28px; }.spark-two { bottom: 95px; left: 37px; color: #f0a77e; font-size: 21px; }.spark-three { top: 124px; left: 75px; font-size: 45px; }
+  .art-caption { position: absolute; bottom: 4px; display: flex; align-items: center; gap: 8px; color: #9299ad; font-size: 10px; }
+  .art-caption span { width: 6px; height: 6px; border-radius: 50%; background: #81cca2; }
+
+  .marquee-band { overflow: hidden; padding: 19px 0; border-top: 1px solid #eceef5; border-bottom: 1px solid #eceef5; background: #fff; }
+  .marquee-content { display: flex; justify-content: center; align-items: center; gap: 30px; min-width: max-content; color: #8e95a8; font: 700 10px "Manrope", sans-serif; letter-spacing: 2px; }
+  .marquee-content i { color: #a4adff; font-size: 13px; font-style: normal; }
+
+  .intro-section { padding-top: 118px; padding-bottom: 115px; }
+  .intro-grid { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 80px; margin-top: 22px; }
+  h2 { margin-bottom: 0; font-size: clamp(36px, 4vw, 52px); line-height: 1.13; letter-spacing: -2.5px; }
+  .intro-copy { max-width: 465px; padding-top: 7px; }
+  .intro-copy p { margin-bottom: 14px; color: #505a72; font: 500 16px/1.8 "Manrope", sans-serif; }
+  .intro-copy .muted-copy { color: #8a91a3; font: 13px/1.8 "DM Sans", sans-serif; }
+
+  .features-section { padding: 100px 0 108px; background: #eef0ff; }
+  .features-heading { display: flex; justify-content: space-between; align-items: end; gap: 35px; margin-bottom: 48px; }
+  .features-heading h2 { margin-top: 16px; }
+  .features-heading > p { max-width: 310px; margin: 0 0 5px; color: #7a8297; font-size: 13px; line-height: 1.8; }
+  .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .feature-card { position: relative; min-height: 255px; padding: 26px 25px 24px; border: 1px solid #e8eaf8; border-radius: 17px; background: #fff; transition: transform .2s ease, box-shadow .2s ease; }
+  .feature-card:hover { transform: translateY(-4px); box-shadow: 0 16px 30px #3441790d; }
+  .feature-icon { display: grid; place-items: center; width: 43px; height: 43px; margin-bottom: 24px; border-radius: 14px; font-size: 23px; }
+  .lavender { color: #6951ca; background: #eeeaff; }.peach { color: #cf7954; background: #fff0e8; }.mint { color: #378d71; background: #e6f7f0; }
+  .feature-number { position: absolute; top: 31px; right: 27px; color: #bbc0ce; font: 600 10px "Manrope", sans-serif; }
+  .feature-card h3 { margin-bottom: 10px; font-size: 15px; letter-spacing: -.3px; }
+  .feature-card p { max-width: 280px; margin-bottom: 0; color: #858ca0; font-size: 12px; line-height: 1.8; }
+  .feature-link { position: absolute; right: 23px; bottom: 20px; color: #9da5ba; font-size: 16px; }
+  .feature-card:hover .feature-link { color: var(--blue); }
+
+  .how-section { display: grid; grid-template-columns: .85fr 1.15fr; gap: 90px; padding-top: 114px; padding-bottom: 112px; }
+  .how-heading h2, .choice-copy h2 { margin: 16px 0; }
+  .how-heading > p, .choice-copy > p { max-width: 380px; color: #7d8599; font-size: 13px; line-height: 1.85; }
+  .steps-list { border-top: 1px solid var(--line); }
+  .step-item { display: grid; grid-template-columns: 39px 1fr 22px; align-items: start; gap: 14px; padding: 21px 0 23px; border-bottom: 1px solid var(--line); }
+  .step-number { padding-top: 2px; color: #a3a9ba; font: 600 10px "Manrope", sans-serif; }
+  .step-label { color: var(--blue); font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+  .step-copy h3 { margin: 7px 0 6px; font-size: 15px; letter-spacing: -.3px; }
+  .step-copy p { max-width: 425px; margin: 0; color: #858ca0; font-size: 11px; line-height: 1.8; }
+  .step-arrow { color: #a9b0c1; font-size: 15px; }
+
+  .choice-section { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 100px; padding-top: 112px; padding-bottom: 110px; }
+  .choice-art { position: relative; display: grid; place-items: center; min-height: 320px; border: 1px solid #eaecf5; border-radius: 21px; background: linear-gradient(145deg, #fff, #f1f3ff); }
+  .choice-orbit { position: absolute; width: 230px; height: 230px; border: 1px dashed #cdd3f8; border-radius: 50%; }
+  .choice-center { display: grid; place-items: center; width: 77px; height: 77px; border: 8px solid white; border-radius: 26px; background: var(--blue); box-shadow: 0 12px 30px #4667f536; color: white; font: 800 43px "Manrope", sans-serif; }
+  .choice-chip { position: absolute; padding: 9px 14px; border: 1px solid #eceef5; border-radius: 20px; background: white; box-shadow: 0 7px 18px #25315b12; color: #59627a; font-size: 10px; font-weight: 700; }
+  .chip-one { top: 50px; left: calc(50% - 35px); }.chip-two { right: 23px; bottom: 78px; }.chip-three { bottom: 77px; left: 24px; }
+  .choice-copy h2 { font-size: clamp(35px, 4vw, 48px); }
+  .choice-copy > p { margin-bottom: 12px; }
+  .choice-copy .choice-note { padding-left: 13px; border-left: 2px solid #c8d0ff; color: #969caf; font-size: 11px; }
+
+  .quote-section { position: relative; padding-top: 115px; padding-bottom: 113px; text-align: center; }
+  .quote-section p { margin: 0 auto 15px; font: 700 clamp(26px, 4vw, 42px)/1.3 "Manrope", sans-serif; letter-spacing: -1.8px; }
+  .quote-section p span { color: var(--blue); }
+  .quote-caption { color: #969caf; font-size: 11px; }
+  .quote-sticker { position: absolute; top: 87px; left: calc(50% - 235px); color: #c3caff; font-size: 21px; }
+
+  .faq-section { display: grid; grid-template-columns: .8fr 1.2fr; gap: 90px; padding-top: 91px; padding-bottom: 112px; border-top: 1px solid var(--line); }
+  .faq-heading h2 { margin: 16px 0 13px; font-size: 43px; }
+  .faq-heading p { color: #8990a3; font-size: 13px; }
+  .faq-list { border-top: 1px solid #e6e8f0; }
+  .faq-item { border-bottom: 1px solid #e6e8f0; }
+  .faq-item summary { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 20px 2px; cursor: pointer; list-style: none; font: 700 13px "Manrope", sans-serif; }
+  .faq-item summary::-webkit-details-marker { display: none; }
+  .faq-plus { color: var(--blue); font: 400 21px "DM Sans", sans-serif; transition: transform .2s ease; }
+  .faq-item[open] .faq-plus { transform: rotate(45deg); }
+  .faq-item > p { max-width: 540px; margin: -4px 0 20px; color: #7f879a; font-size: 12px; line-height: 1.8; }
+
+  .closing-section { padding-bottom: 83px; }
+  .closing-card { position: relative; overflow: hidden; padding: 69px 25px 64px; border-radius: 22px; background: #243a9b; color: white; text-align: center; }
+  .closing-card::before, .closing-card::after { content: ""; position: absolute; width: 280px; height: 280px; border: 1px solid #ffffff14; border-radius: 50%; }
+  .closing-card::before { top: -165px; left: -60px; }.closing-card::after { right: -80px; bottom: -205px; width: 370px; height: 370px; }
+  .closing-card .section-kicker { color: #bdc9ff; }
+  .closing-card h2 { margin: 15px 0 13px; font-size: clamp(37px, 5vw, 55px); }
+  .closing-card > p { max-width: 415px; margin: 0 auto 24px; color: #d2d9ff; font-size: 13px; line-height: 1.8; }
+  .button-light { min-height: 44px; background: white; color: #293d91; }
+  .closing-spark { position: absolute; color: #aebcff; }.closing-spark-one { top: 60px; right: 19%; font-size: 28px; }.closing-spark-two { bottom: 58px; left: 17%; color: #ffcbac; font-size: 22px; }
+
+  .site-footer { display: flex; align-items: center; justify-content: space-between; min-height: 86px; border-top: 1px solid var(--line); }
+  .footer-brand { font-size: 20px; }.footer-brand .brand-mark { width: 29px; height: 29px; border-radius: 10px; font-size: 19px; }
+  .site-footer p, .copyright { margin: 0; color: #9299aa; font-size: 10px; }
+
+  @media (max-width: 850px) {
+    .page-width, .site-header { width: min(100% - 44px, 680px); }
+    .hero { min-height: auto; grid-template-columns: 1fr; gap: 5px; padding-top: 50px; }
+    .hero-copy { padding-left: 0; }.hero-art { min-height: 465px; }
+    .intro-section { padding-top: 85px; padding-bottom: 85px; }
+    .intro-grid { gap: 35px; }
+    .how-section { gap: 40px; }
+    .choice-section { gap: 45px; }
+    .faq-section { gap: 45px; }
+  }
+  @media (max-width: 600px) {
+    .page-width, .site-header { width: calc(100% - 38px); }
+    .site-header { height: 72px; }
+    .brand { font-size: 22px; }.brand-mark { width: 31px; height: 31px; }
+    .menu-toggle { display: grid; gap: 5px; width: 42px; height: 42px; place-content: center; border: 1px solid var(--line); border-radius: 12px; background: white; }
+    .menu-toggle span { display: block; width: 17px; height: 2px; border-radius: 2px; background: var(--ink); transition: transform .2s ease; }
+    .menu-toggle[aria-expanded="true"] span:first-child { transform: translateY(3.5px) rotate(45deg); }
+    .menu-toggle[aria-expanded="true"] span:last-child { transform: translateY(-3.5px) rotate(-45deg); }
+    .navigation { position: absolute; top: 64px; right: 0; left: 0; display: none; align-items: stretch; gap: 0; padding: 10px; border: 1px solid var(--line); border-radius: 16px; background: white; box-shadow: 0 18px 35px #252e5914; }
+    .navigation.is-open { display: grid; }
+    .navigation > a { padding: 13px 12px; }.navigation .nav-cta { justify-content: space-between; margin-top: 4px; }
+    .hero { padding-top: 38px; padding-bottom: 48px; }
+    h1 { margin-top: 22px; font-size: clamp(46px, 12vw, 62px); letter-spacing: -3.4px; }
+    .hero-description { font-size: 14px; }
+    .hero-actions { gap: 18px; }.button { gap: 14px; padding-inline: 15px; }
+    .hero-art { min-height: 385px; transform: scale(.88); transform-origin: center top; margin-bottom: -38px; }
+    .hero-art::before { width: 330px; height: 330px; }.orbit-one { width: 370px; height: 370px; }.orbit-two { width: 420px; height: 420px; }
+    .profile-card { transform: scale(.93) rotate(-4deg); }.community-card { left: -11px; }.idea-card { right: -11px; }
+    .art-caption { bottom: 0; }.marquee-content { justify-content: flex-start; gap: 21px; font-size: 9px; }
+    .intro-section { padding-top: 72px; padding-bottom: 70px; }
+    .intro-grid { grid-template-columns: 1fr; gap: 20px; margin-top: 16px; }
+    h2 { font-size: 39px; letter-spacing: -2px; }
+    .intro-copy p { font-size: 14px; }
+    .features-section { padding: 72px 0; }
+    .features-heading { display: block; margin-bottom: 30px; }.features-heading h2 { margin-top: 13px; }
+    .features-heading > p { margin-top: 15px; }
+    .feature-grid { grid-template-columns: 1fr; gap: 11px; }
+    .feature-card { min-height: 220px; padding: 22px; }.feature-icon { margin-bottom: 18px; }
+    .how-section { grid-template-columns: 1fr; gap: 28px; padding-top: 72px; padding-bottom: 74px; }
+    .step-item { grid-template-columns: 29px 1fr 18px; gap: 9px; }
+    .choice-section { grid-template-columns: 1fr; gap: 30px; padding-top: 72px; padding-bottom: 73px; }
+    .choice-art { min-height: 280px; order: 2; }
+    .choice-copy { order: 1; }
+    .choice-orbit { width: 205px; height: 205px; }
+    .quote-section { padding-top: 78px; padding-bottom: 76px; }
+    .quote-sticker { top: 56px; left: 7%; }
+    .faq-section { grid-template-columns: 1fr; gap: 25px; padding-top: 70px; padding-bottom: 75px; }
+    .faq-heading h2 { font-size: 38px; }
+    .faq-item summary { font-size: 12px; }
+    .closing-section { padding-bottom: 55px; }
+    .closing-card { padding: 56px 19px 52px; border-radius: 18px; }.closing-card > p { font-size: 12px; }
+    .closing-spark-one { right: 8%; }.closing-spark-two { left: 7%; }
+    .site-footer { min-height: 105px; flex-wrap: wrap; gap: 7px; padding: 18px 0; }
+    .site-footer p { order: 3; width: 100%; }.copyright { margin-left: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+  }
+
+  :root {
+    --ink: #171a2c;
+    --muted: #74788a;
+    --blue: #5967ed;
+    --pale: #f7f6f2;
+    --line: #e8e7e2;
+    background: var(--pale);
+  }
+  body { overflow-x: clip; background: var(--pale); }
+  .site-header {
+    width: 100%;
+    height: 82px;
+    padding-inline: max(32px, calc((100vw - 1200px) / 2));
+    background: #101426;
+    color: #fff;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+  .brand { color: #fff; }
+  .brand-mark { border-radius: 11px; background: linear-gradient(145deg, #7d89ff, #5262ef); }
+  .navigation { color: #c4c7d2; }
+  .navigation a:not(.nav-cta):hover { color: #fff; }
+  .nav-cta {
+    border: 0;
+    background: #d7fb63;
+    color: #151a2e;
+    font-weight: 700;
+  }
+  .nav-cta:hover { border: 0; background: #e4ff91; color: #151a2e; }
+
+  .hero.page-width {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    max-width: none;
+    min-height: 650px;
+    margin: 0;
+    overflow: hidden;
+    grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+    gap: clamp(24px, 5vw, 80px);
+    padding: 46px max(32px, calc((100vw - 1200px) / 2)) 73px;
+    background:
+      radial-gradient(ellipse at 76% 57%, #252d53 0, #181e3b 27%, transparent 52%),
+      #101426;
+    color: white;
+  }
+  .hero-copy { position: relative; z-index: 1; padding: 18px 0 0; }
+  .eyebrow {
+    border-color: #ffffff20;
+    background: #ffffff0a;
+    color: #d7d9e3;
+    font-size: 11px;
+  }
+  .pulse-dot { background: #d7fb63; box-shadow: 0 0 0 4px #d7fb6324; }
+  h1 {
+    margin: 25px 0 20px;
+    color: #fbfbfd;
+    font-size: clamp(54px, 6vw, 78px);
+    line-height: 1.03;
+    letter-spacing: -5.8px;
+  }
+  h1 span { color: #d7fb63; }
+  .hero-description { max-width: 470px; color: #b4b8c8; font-size: 15px; line-height: 1.8; }
+  .button-primary {
+    background: #d7fb63;
+    color: #151a2e;
+    box-shadow: 0 10px 32px #d7fb6320;
+  }
+  .button-primary:hover { box-shadow: 0 14px 35px #d7fb6330; }
+  .text-link { color: #e1e2e9; }
+  .text-link:hover { color: #d7fb63; }
+  .hero-note { margin-top: 37px; color: #b1b5c5; }
+  .hero-note-mark {
+    display: block;
+    width: 29px;
+    height: 29px;
+    border-radius: 10px;
+    object-fit: contain;
+  }
+  .hero-art {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 480px;
+    align-items: center;
+    justify-content: center;
+    overflow: visible;
+    transform: none;
+  }
+  .art-glow {
+    position: absolute;
+    width: min(440px, 90%);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, #626bed47 0%, #555fdb24 46%, transparent 72%);
+    animation: glow-breathe 7s ease-in-out infinite alternate;
+  }
+  .preview-tag {
+    position: absolute;
+    z-index: 3;
+    top: 0;
+    left: 3%;
+    transform: translateY(-42%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 11px;
+    border: 1px solid #ffffff25;
+    border-radius: 30px;
+    background: #171c33;
+    color: #d3d5df;
+    font: 700 8px "Manrope", sans-serif;
+    letter-spacing: 1px;
+  }
+  .preview-tag > span { width: 6px; height: 6px; border-radius: 50%; background: #d7fb63; }
+  .app-window {
+    position: relative;
+    z-index: 1;
+    width: min(510px, 100%);
+    overflow: hidden;
+    border: 1px solid #ffffff88;
+    border-radius: 19px;
+    background: #fff;
+    box-shadow: 0 35px 100px #05081670, 0 1px 3px #fff8 inset;
+    transform: rotate(1.3deg);
+  }
+  .app-topbar {
+    display: flex;
+    height: 49px;
+    align-items: center;
+    gap: 18px;
+    padding: 0 15px;
+    border-bottom: 1px solid #eeeff3;
+    color: #25283b;
+  }
+  .app-brand { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; font: 800 11px "Manrope", sans-serif; letter-spacing: -.5px; }
+  .app-brand-mark { display: block; width: 21px; height: 21px; flex: 0 0 auto; border-radius: 7px; object-fit: contain; }
+  .app-search { display: flex; width: 100%; max-width: 205px; align-items: center; gap: 6px; padding: 7px 9px; border-radius: 7px; background: #f5f5f8; color: #a0a3b0; font-size: 8px; }
+  .app-search > span { font-size: 14px; }
+  .app-user { display: grid; width: 24px; height: 24px; flex: 0 0 auto; margin-left: auto; place-items: center; border-radius: 50%; background: linear-gradient(145deg, #f8c5a5, #a9b6ff); color: #37334f; font: 700 9px "Manrope", sans-serif; }
+  .app-content { display: grid; min-height: 346px; grid-template-columns: 113px minmax(0, 1fr); }
+  .app-sidebar { display: flex; flex-direction: column; gap: 8px; padding: 16px 9px; border-right: 1px solid #f0f0f3; color: #85899a; }
+  .app-sidebar > span:not(.sidebar-caption) { display: flex; min-height: 25px; align-items: center; gap: 7px; padding: 4px 6px; border-radius: 6px; font-size: 10px; }
+  .app-sidebar small { font-size: 8px; }
+  .app-sidebar .sidebar-active { background: #f0f1ff; color: #5967ed; font-weight: 700; }
+  .sidebar-rule { height: 1px; margin: 7px 3px 4px; background: #eeeef2; }
+  .app-sidebar .sidebar-caption { padding-left: 6px; color: #b0b3bf; font: 700 7px "Manrope", sans-serif; letter-spacing: .8px; }
+  .app-sidebar .sidebar-space { gap: 6px !important; }
+  .space-dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 3px; }
+  .dot-violet { background: #9c84eb; }.dot-orange { background: #f4a66e; }
+  .app-feed { min-width: 0; padding: 15px 17px 13px; background: #fcfcfd; }
+  .feed-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .feed-heading > div { display: grid; gap: 3px; }
+  .feed-kicker { color: #a5a8b5; font: 700 6px "Manrope", sans-serif; letter-spacing: .8px; }
+  .feed-heading strong { color: #24273a; font: 700 13px "Manrope", sans-serif; }
+  .feed-filter { padding: 5px 7px; border: 1px solid #ececf1; border-radius: 6px; color: #767b8d; font-size: 7px; }
+  .post-card { padding: 11px; border: 1px solid #eeeff3; border-radius: 10px; background: #fff; box-shadow: 0 4px 14px #1f285109; }
+  .post-author { display: flex; align-items: center; gap: 7px; }
+  .post-avatar { display: grid; width: 27px; height: 27px; flex: 0 0 auto; place-items: center; border-radius: 9px; background: linear-gradient(140deg, #f6d2bd, #c2caff); color: #63516a; font: 700 10px "Manrope", sans-serif; }
+  .post-author > span:nth-child(2) { display: grid; gap: 2px; }
+  .post-author strong { color: #282b3c; font: 700 8px "Manrope", sans-serif; }
+  .post-author small { color: #a1a4b1; font-size: 6px; }
+  .post-menu { margin-left: auto; color: #969aa9; letter-spacing: 2px; }
+  .post-card > p { margin: 9px 0; color: #686d7e; font-size: 8px; line-height: 1.6; }
+  .post-art { position: relative; display: flex; min-height: 137px; overflow: hidden; align-items: center; padding: 14px 18px; border-radius: 7px; background: linear-gradient(115deg, #f4b77c 0 46%, #f5c99d 46% 65%, #b4bedb 65%); }
+  .post-art::before, .post-art::after { position: absolute; width: 120px; height: 120px; border: 1px solid #ffffff85; border-radius: 50%; content: ""; }
+  .post-art::before { top: -77px; right: 20px; }.post-art::after { right: -40px; bottom: -83px; width: 165px; height: 165px; }
+  .post-art-sun { position: absolute; top: 15px; right: 76px; width: 40px; height: 40px; border-radius: 50%; background: #ffe4a8; }
+  .post-art-copy { position: relative; z-index: 1; color: #2d3042; font: 800 15px/1.05 "Manrope", sans-serif; letter-spacing: -.8px; }
+  .post-art-copy i { color: #fff; font-style: normal; }
+  .post-art-flower { position: absolute; right: 31px; bottom: 11px; color: white; font-size: 43px; }
+  .post-actions { display: flex; align-items: center; gap: 16px; padding-top: 9px; color: #85899a; font-size: 7px; }
+  .post-actions b { margin-right: 3px; color: #6975e9; font-size: 10px; }
+  .post-share { margin-left: auto; font-size: 11px; }
+  .mini-community { display: flex; align-items: center; gap: 8px; margin-top: 9px; padding: 8px; border: 1px solid #eeeff3; border-radius: 9px; background: white; }
+  .mini-community-icon { display: grid; width: 25px; height: 25px; flex: 0 0 auto; place-items: center; border-radius: 8px; background: #efeaff; color: #8268db; font-size: 14px; }
+  .mini-community > span:nth-child(2) { display: grid; gap: 3px; }
+  .mini-community small { color: #a2a5b1; font: 700 5px "Manrope", sans-serif; letter-spacing: .7px; }
+  .mini-community strong { color: #45495c; font: 700 7px "Manrope", sans-serif; }
+  .mini-community-arrow { margin-left: auto; color: #7a82cd; font-size: 10px; }
+  .float-note { position: absolute; z-index: 2; right: -20px; bottom: 32px; display: flex; align-items: center; gap: 9px; padding: 11px 14px; border: 1px solid #ffffffaa; border-radius: 12px; background: white; box-shadow: 0 14px 36px #060b1e36; transform: rotate(-3deg); }
+  .float-note-icon { display: grid; width: 29px; height: 29px; place-items: center; border-radius: 9px; background: #eff0ff; color: #5967ed; font-size: 15px; }
+  .float-note strong, .float-note small { display: block; }.float-note strong { color: #25283b; font: 700 8px "Manrope", sans-serif; }.float-note small { margin-top: 3px; color: #9296a5; font-size: 7px; }
+  .art-caption { bottom: 0; color: #aeb2c2; font-size: 8px; }
+  .art-caption span { background: #d7fb63; }
+  .marquee-band { border-color: #eceae4; }
+  .marquee-content { animation: marquee-scroll 32s linear infinite; }
+  .marquee-band:hover .marquee-content { animation-play-state: paused; }
+
+  @keyframes glow-breathe {
+    from { opacity: .65; transform: scale(.94); }
+    to { opacity: 1; transform: scale(1.06); }
+  }
+  @keyframes marquee-scroll {
+    to { transform: translateX(-50%); }
+  }
+
+  @media (max-width: 850px) {
+    .site-header { padding-inline: 24px; }
+    .hero.page-width { grid-template-columns: 1fr; gap: 20px; padding: 60px 32px 55px; }
+    .hero-copy { padding-top: 0; }
+    .hero-art { min-height: 470px; }
+    .preview-tag { left: 4%; }
+    .float-note { right: 1%; }
+  }
+  @media (max-width: 600px) {
+    .site-header { height: 70px; padding-inline: 19px; }
+    .navigation {
+      top: 62px;
+      border-color: #30354a;
+      background: #171c30;
+      color: #f5f5f8;
+    }
+    .navigation > a:not(.nav-cta) { color: #e1e2ea; }
+    .navigation > a:not(.nav-cta):hover { color: #d7fb63; }
+    .menu-toggle { border-color: #ffffff2b; background: #ffffff0c; }
+    .menu-toggle span { background: white; }
+    .hero.page-width { gap: 5px; padding: 49px 20px 47px; }
+    h1 { margin: 21px 0 17px; font-size: clamp(48px, 13vw, 65px); letter-spacing: -4px; }
+    .hero-description { max-width: 390px; font-size: 13px; }
+    .hero-actions { flex-wrap: wrap; gap: 15px 18px; }
+    .hero-actions .button { min-height: 46px; }
+    .hero-note { margin-top: 25px; }
+    .hero-art { min-height: 355px; margin: 0 -7px; }
+    .preview-tag { top: 3px; left: 0; font-size: 7px; }
+    .app-window { width: min(430px, 100%); border-radius: 14px; }
+    .app-topbar { height: 42px; gap: 9px; padding-inline: 10px; }
+    .app-content { min-height: 0; grid-template-columns: 76px minmax(0, 1fr); }
+    .app-sidebar { gap: 5px; padding: 12px 5px; }
+    .app-sidebar > span:not(.sidebar-caption) { min-height: 22px; gap: 4px; padding: 3px 4px; font-size: 8px; }
+    .app-sidebar small { font-size: 6px; }
+    .app-sidebar .sidebar-caption { font-size: 6px; }
+    .app-sidebar .sidebar-space { gap: 4px !important; }
+    .app-feed { padding: 11px 9px 9px; }
+    .post-card { padding: 8px; }
+    .post-art { min-height: 105px; }
+    .post-art-copy { font-size: 12px; }
+    .mini-community { gap: 5px; padding: 6px; }
+    .mini-community strong { font-size: 6px; }
+    .float-note { right: -2px; bottom: 14px; padding: 8px 10px; }
+    .art-caption { bottom: -8px; font-size: 7px; }
+    .marquee-content { justify-content: flex-start; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .art-glow, .marquee-content { animation: none !important; }
+  }
+  :root { font-family: "Plus Jakarta Sans", sans-serif; }
+  h1, h2, h3 { font-family: "Bricolage Grotesque", sans-serif; }
+  .brand { font-family: "Bricolage Grotesque", sans-serif; }
+  .brand-logo { display: block; width: 36px; height: 36px; flex: 0 0 auto; }
+  .footer-brand .brand-logo { width: 31px; height: 31px; }
+
+  .features-section {
+    position: relative;
+    overflow: hidden;
+    padding: 104px 0 84px;
+    background:
+      radial-gradient(ellipse at 92% 10%, #37458555, transparent 35%),
+      #151a2e;
+    color: #fff;
+  }
+  .features-section::before {
+    position: absolute;
+    top: -105px;
+    right: -85px;
+    width: 280px;
+    height: 280px;
+    border: 1px solid #ffffff0d;
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+  }
+  .features-section::after {
+    position: absolute;
+    top: -75px;
+    right: -55px;
+    width: 220px;
+    height: 220px;
+    border: 1px solid #ffffff0d;
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+  }
+  .features-section .page-width { position: relative; z-index: 1; }
+  .features-heading { align-items: end; margin-bottom: 39px; }
+  .features-heading .section-kicker { color: #a7b0ff; }
+  .features-heading h2 { color: white; font-size: clamp(42px, 5vw, 61px); letter-spacing: -2.7px; }
+  .features-heading h2 span { color: #d7fb63; }
+  .features-heading > p { max-width: 355px; color: #b6bbcb; font-size: 13px; }
+  .feature-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+  .feature-card {
+    grid-column: span 2;
+    min-height: 263px;
+    padding: 20px 17px 25px;
+    border-color: #ffffff14;
+    border-radius: 14px;
+    background: linear-gradient(155deg, #222943, #1a2036);
+    box-shadow: 0 12px 30px #080b1718;
+  }
+  .feature-card:nth-child(4), .feature-card:nth-child(5) { grid-column: span 3; }
+  .feature-card:hover {
+    border-color: #909aff7a;
+    box-shadow: 0 18px 34px #0609164a;
+  }
+  .feature-icon { width: 39px; height: 39px; margin-bottom: 23px; border-radius: 12px; }
+  .feature-blue { color: #b9c3ff; background: #394782; }
+  .feature-orange { color: #ffc19c; background: #573d3d; }
+  .feature-lime { color: #ddff80; background: #38482f; }
+  .feature-violet { color: #d0baff; background: #493967; }
+  .feature-pink { color: #ffaec5; background: #523448; }
+  .feature-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .feature-meta span:first-child { color: #8189a2; font: 600 9px "Plus Jakarta Sans", sans-serif; }
+  .feature-meta span:last-child { color: #a9b0c7; font: 700 7px "Plus Jakarta Sans", sans-serif; letter-spacing: 1px; }
+  .feature-card h3 { min-height: 40px; margin-bottom: 8px; color: #f7f8fc; font-size: 16px; letter-spacing: -.35px; }
+  .feature-card p { color: #afb5c6; font-size: 10px; line-height: 1.8; }
+  .feature-link { right: 17px; bottom: 15px; color: #c2c8d8; }
+  .feature-card:hover .feature-link { color: #d7fb63; }
+  .ecosystem-loop {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    margin: 28px auto 0;
+    padding: 16px 18px;
+    border: 1px solid #ffffff19;
+    border-radius: 12px;
+    background: #ffffff08;
+    color: #eef0f6;
+    font: 600 10px "Plus Jakarta Sans", sans-serif;
+  }
+  .ecosystem-loop i { color: #d7fb63; font-style: normal; }
+  .concept-note { margin: 11px 0 0; color: #9299ae; text-align: center; font-size: 9px; }
+  .how-section .step-number { color: #5967ed; }
+  .campus-showcase { padding: 104px 0; background: #f0efe9; }
+  .campus-layout { display: grid; grid-template-columns: .82fr 1.18fr; align-items: center; gap: 65px; }
+  .campus-copy .section-kicker { color: #5967ed; }
+  .campus-copy h2 { max-width: 470px; margin: 16px 0; font-size: clamp(39px, 4.5vw, 56px); letter-spacing: -2.7px; }
+  .campus-copy > p { max-width: 445px; color: #73798b; font-size: 13px; line-height: 1.9; }
+  .campus-levels { display: flex; gap: 30px; margin: 25px 0 23px; padding: 18px 0; border-top: 1px solid #dcdcd5; border-bottom: 1px solid #dcdcd5; }
+  .campus-levels > div { display: grid; gap: 3px; }
+  .campus-levels strong { color: #191d31; font: 700 24px "Bricolage Grotesque", sans-serif; letter-spacing: -.8px; }
+  .campus-levels span { color: #818697; font-size: 9px; }
+  .campus-link { display: inline-flex; align-items: center; gap: 12px; color: #4051d1; font-size: 11px; font-weight: 700; }
+  .campus-link:hover { color: #1d4ed8; }
+  .campus-visual { position: relative; overflow: hidden; aspect-ratio: 1.65; border: 1px solid #e4e3de; border-radius: 20px; background: #e8e7e0; box-shadow: 0 25px 65px #1f253312; }
+  .campus-visual > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .campus-badge { position: absolute; bottom: 17px; left: 17px; display: grid; gap: 4px; padding: 12px 15px; border: 1px solid #ffffff2a; border-radius: 11px; background: #151a2ee8; color: white; backdrop-filter: blur(8px); }
+  .campus-badge span { color: #d7fb63; font: 700 7px "Plus Jakarta Sans", sans-serif; letter-spacing: 1px; }
+  .campus-badge strong { font: 600 12px "Bricolage Grotesque", sans-serif; }
+  .campus-corner-note { position: absolute; top: 14px; right: 14px; padding: 7px 9px; border: 1px solid #ffffffae; border-radius: 20px; background: #ffffffd9; color: #666d7e; font-size: 7px; font-weight: 600; backdrop-filter: blur(8px); }
+
+  @media (max-width: 1050px) {
+    .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .feature-card, .feature-card:nth-child(4), .feature-card:nth-child(5) { grid-column: auto; min-height: 245px; }
+    .feature-card:last-child { grid-column: 1 / -1; }
+  }
+  @media (max-width: 850px) {
+    .campus-layout { grid-template-columns: 1fr; gap: 32px; }
+    .campus-copy h2 { max-width: 650px; }
+  }
+  @media (max-width: 700px) {
+    .campus-showcase { padding: 73px 0; }
+    .campus-layout { grid-template-columns: 1fr; gap: 28px; }
+    .campus-copy h2 { max-width: 420px; font-size: 42px; }
+    .campus-visual { aspect-ratio: 1.35; border-radius: 15px; }
+    .campus-badge { bottom: 11px; left: 11px; padding: 10px 12px; }
+    .features-section { padding: 74px 0 64px; }
+    .features-heading { margin-bottom: 26px; }
+    .features-heading h2 { font-size: 43px; }
+    .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .feature-card { grid-column: auto; min-height: 245px; padding: 17px 14px 23px; }
+    .feature-card h3 { min-height: auto; font-size: 15px; }
+    .feature-card p { font-size: 10px; }
+    .feature-card:last-child { grid-column: 1 / -1; min-height: 195px; }
+    .ecosystem-loop { flex-wrap: wrap; gap: 9px; padding: 13px; font-size: 9px; }
+  }
+  @media (max-width: 420px) {
+    .feature-grid { grid-template-columns: 1fr; }
+    .feature-card, .feature-card:nth-child(4), .feature-card:nth-child(5), .feature-card:last-child { min-height: 205px; }
+    .ecosystem-loop { gap: 7px; }
+  }
+</style>

@@ -1,0 +1,240 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Resume management"
+  description="Upload and manage the resumes you use to apply for jobs."
+  activePage="resume-settings"
+>
+  <main class="social-main resume-settings-page">
+    <section class="social-intro" aria-labelledby="resume-settings-heading">
+      <p class="social-kicker">Account settings</p>
+      <h1 id="resume-settings-heading">Your resumes.</h1>
+      <p>Keep a private library of resumes for job applications. PDF, DOC, or DOCX files up to 5 MB.</p>
+      <a class="secondary-button" href="/settings/profile">Back to professional profile</a>
+    </section>
+
+    <section class="feed-card resume-upload-card" aria-labelledby="resume-upload-heading">
+      <h2 id="resume-upload-heading" class="feed-card-heading">Upload a resume</h2>
+      <form id="resume-upload-form" class="resume-upload-form">
+        <label for="resume-upload-file">Resume file</label>
+        <input
+          id="resume-upload-file"
+          name="resume"
+          type="file"
+          accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          required
+        />
+        <button id="resume-upload-submit" class="primary-button" type="submit">Upload resume</button>
+      </form>
+      <p id="resume-settings-status" class="form-message" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="feed-card resume-library-card" aria-labelledby="resume-library-heading">
+      <h2 id="resume-library-heading" class="feed-card-heading">Saved resumes</h2>
+      <p id="resume-library-status" class="form-help" role="status" aria-live="polite">Loading your resumes…</p>
+      <div id="resume-library-list" class="resume-library-list"></div>
+    </section>
+  </main>
+</SocialLayout>
+
+<script>
+  import { edgeFunctionMessage, rateLimitMessage } from "../../lib/edge-function";
+  import { supabase } from "../../lib/supabase";
+
+  interface ManagedResume {
+    id: string;
+    filename: string;
+    is_primary: boolean;
+    uploaded_at: string;
+  }
+
+  const uploadForm = document.querySelector<HTMLFormElement>("#resume-upload-form");
+  const uploadFile = document.querySelector<HTMLInputElement>("#resume-upload-file");
+  const uploadSubmit = document.querySelector<HTMLButtonElement>("#resume-upload-submit");
+  const actionStatus = document.querySelector<HTMLParagraphElement>("#resume-settings-status");
+  const libraryStatus = document.querySelector<HTMLParagraphElement>("#resume-library-status");
+  const resumeList = document.querySelector<HTMLDivElement>("#resume-library-list");
+  if (!uploadForm || !uploadFile || !uploadSubmit || !actionStatus || !libraryStatus || !resumeList) {
+    throw new Error("Resume management could not be initialized.");
+  }
+
+  const acceptedTypes = new Set([
+    "application/pdf",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ]);
+  const maxFileSize = 5 * 1024 * 1024;
+  const setStatus = (element: HTMLElement, message: string, isError = false) => {
+    element.textContent = message;
+    element.dataset.kind = isError ? "error" : "info";
+    element.hidden = !message;
+  };
+  const isManagedResume = (value: unknown): value is ManagedResume => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && typeof row.filename === "string"
+      && typeof row.is_primary === "boolean"
+      && typeof row.uploaded_at === "string";
+  };
+  const formatDate = (value: string) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? "Upload date unavailable"
+      : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(date);
+  };
+
+  const invokeResumeAction = async (action: "set_primary_resume" | "delete_resume", resumeId: string) => {
+    if (!supabase) throw new Error("Resume management is unavailable until Supabase is configured.");
+    const { error } = await supabase.functions.invoke("social-write", {
+      body: { action, payload: { resume_id: resumeId } },
+    });
+    if (error) {
+      const message = rateLimitMessage(error, "resume management") ?? await edgeFunctionMessage(error);
+      throw new Error(message ?? "That resume action could not be completed.");
+    }
+  };
+
+  const renderResumes = (resumes: ManagedResume[]) => {
+    resumeList.replaceChildren();
+    for (const resume of resumes) {
+      const item = document.createElement("article");
+      item.className = "resume-library-item";
+      const details = document.createElement("div");
+      details.className = "resume-library-details";
+      const filename = document.createElement("strong");
+      filename.textContent = resume.filename;
+      const date = document.createElement("time");
+      date.dateTime = resume.uploaded_at;
+      date.textContent = `Uploaded ${formatDate(resume.uploaded_at)}`;
+      details.append(filename, date);
+      if (resume.is_primary) {
+        const primary = document.createElement("span");
+        primary.className = "resume-primary-badge";
+        primary.textContent = "Primary";
+        details.append(primary);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "resume-library-actions";
+      if (!resume.is_primary) {
+        const setPrimary = document.createElement("button");
+        setPrimary.type = "button";
+        setPrimary.className = "secondary-button";
+        setPrimary.textContent = "Set as primary";
+        setPrimary.addEventListener("click", () => {
+          setPrimary.disabled = true;
+          void invokeResumeAction("set_primary_resume", resume.id)
+            .then(() => loadResumes("Primary resume updated."))
+            .catch((error: unknown) => {
+              console.error("Could not set the primary resume:", error);
+              setStatus(actionStatus, error instanceof Error ? error.message : "The primary resume could not be updated.", true);
+            })
+            .finally(() => {
+              setPrimary.disabled = false;
+            });
+        });
+        actions.append(setPrimary);
+      }
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "secondary-button resume-delete-button";
+      remove.textContent = "Delete";
+      remove.addEventListener("click", () => {
+        if (!window.confirm(`Delete "${resume.filename}"? Resumes attached to an application cannot be deleted.`)) return;
+        remove.disabled = true;
+        void invokeResumeAction("delete_resume", resume.id)
+          .then(() => loadResumes("Resume deleted."))
+          .catch((error: unknown) => {
+            console.error("Could not delete the resume:", error);
+            setStatus(actionStatus, error instanceof Error ? error.message : "The resume could not be deleted.", true);
+          })
+          .finally(() => {
+            remove.disabled = false;
+          });
+      });
+      actions.append(remove);
+      item.append(details, actions);
+      resumeList.append(item);
+    }
+  };
+
+  async function loadResumes(successMessage?: string) {
+    if (!libraryStatus) throw new Error("Resume status could not be displayed.");
+    if (successMessage && !actionStatus) throw new Error("Resume action status could not be displayed.");
+    if (!supabase) {
+      setStatus(libraryStatus, "Resume management is unavailable until Supabase is configured.", true);
+      return;
+    }
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    const user = sessionData.session?.user;
+    if (!user) {
+      window.location.replace(`/login?next=${encodeURIComponent("/settings/resume")}`);
+      return;
+    }
+
+    setStatus(libraryStatus, "Loading your resumes…");
+    const { data, error } = await supabase.from("resumes")
+      .select("id,filename,is_primary,uploaded_at")
+      .eq("user_id", user.id)
+      .order("uploaded_at", { ascending: false });
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isManagedResume)) {
+      throw new Error("Your saved resumes returned an unexpected response.");
+    }
+    renderResumes(data);
+    setStatus(libraryStatus, data.length ? `${data.length} saved ${data.length === 1 ? "resume" : "resumes"}.` : "You have not uploaded a resume yet.");
+    if (successMessage) {
+      if (!actionStatus) throw new Error("Resume action status could not be displayed.");
+      setStatus(actionStatus, successMessage);
+    }
+  }
+
+  uploadForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const file = uploadFile.files?.[0];
+    if (!file || !uploadForm.reportValidity()) return;
+    if (!acceptedTypes.has(file.type) || file.size < 1 || file.size > maxFileSize) {
+      setStatus(actionStatus, "Choose a PDF, DOC, or DOCX file no larger than 5 MB.", true);
+      return;
+    }
+    if (!supabase) {
+      setStatus(actionStatus, "Resume uploads are unavailable until Supabase is configured.", true);
+      return;
+    }
+
+    const formData = new FormData();
+    formData.set("action", "upload_resume");
+    formData.set("resume", file);
+    uploadSubmit.disabled = true;
+    setStatus(actionStatus, "Uploading your resume…");
+    void supabase.functions.invoke("social-write", { body: formData })
+      .then(async ({ data, error }) => {
+        if (error) {
+          const message = rateLimitMessage(error, "resume uploads") ?? await edgeFunctionMessage(error);
+          throw new Error(message ?? "Your resume could not be uploaded.");
+        }
+        if (typeof data !== "object" || data === null || typeof (data as Record<string, unknown>).resume_id !== "string") {
+          throw new Error("The resume upload returned an unexpected response.");
+        }
+        uploadForm.reset();
+        await loadResumes("Resume uploaded.");
+      })
+      .catch((error: unknown) => {
+        console.error("Could not upload the resume:", error);
+        setStatus(actionStatus, error instanceof Error ? error.message : "Your resume could not be uploaded.", true);
+      })
+      .finally(() => {
+        uploadSubmit.disabled = false;
+      });
+  });
+
+  void loadResumes().catch((error: unknown) => {
+    console.error("Could not load resume management:", error);
+    setStatus(libraryStatus, error instanceof Error ? error.message : "Your resumes could not be loaded.", true);
+  });
+</script>

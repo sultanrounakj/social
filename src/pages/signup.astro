@@ -1,0 +1,295 @@
+---
+import AccountLayout from "../layouts/AccountLayout.astro";
+
+const nextPath = "/social";
+---
+
+<AccountLayout
+  documentTitle="Create your account"
+  eyebrow="YOUR iCONI ACCOUNT"
+  heading="Create your account"
+  description="Join iConi and make this space yours."
+>
+  <div class="auth-tabs" aria-label="Account options">
+    <a href={`/login?next=${encodeURIComponent(nextPath)}`}>Log in</a>
+    <a href={`/signup?next=${encodeURIComponent(nextPath)}`} aria-current="page">Create account</a>
+  </div>
+
+  <div class="form-stepper" aria-label="Sign-up steps">
+    <span id="step-profile" aria-current="step">1</span> Profile
+    <i aria-hidden="true"></i>
+    <span id="step-interests">2</span> Your interests
+  </div>
+
+  <div id="signup-message" class="form-message" role="status" aria-live="polite" hidden></div>
+
+  <form id="signup-form" class="account-form" data-next={nextPath} novalidate>
+    <fieldset id="profile-step">
+      <div class="field-row">
+        <div class="field">
+          <label for="full-name">Your name</label>
+          <input id="full-name" name="fullName" type="text" autocomplete="name" minlength="2" maxlength="80" placeholder="Aarav Sharma" required />
+        </div>
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" placeholder="aarav_builds" required />
+          <span class="field-hint">Letters, numbers and underscores.</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="signup-email">Email address</label>
+        <input id="signup-email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required />
+      </div>
+      <div class="password-pair">
+        <div class="field">
+          <label for="signup-password">Password</label>
+          <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required />
+        </div>
+        <div class="field">
+          <label for="confirm-password">Confirm password</label>
+          <input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Enter it again" required />
+        </div>
+      </div>
+      <button id="continue-signup" class="form-submit" type="button">Continue <span aria-hidden="true">→</span></button>
+    </fieldset>
+
+    <fieldset id="interests-step" hidden disabled>
+      <div class="field">
+        <span class="field-label">What are you into?</span>
+        <span class="field-hint">Choose up to five. You can change these later.</span>
+        <div class="interest-grid">
+          {["Building", "Design", "Gaming", "Campus", "Learning", "Photography", "Career", "Community"].map((interest) => (
+            <label class="interest-chip">
+              <input type="checkbox" name="interests" value={interest} />
+              <span>{interest}</span>
+            </label>
+          ))}
+        </div>
+        <p id="interest-count" class="interest-limit">0 of 5 selected</p>
+      </div>
+
+      <label class="privacy-choice">
+        <input type="checkbox" name="privateProfile" />
+        <span><strong>Start with a private profile</strong><br />Review follow requests before people see your posts.</span>
+      </label>
+
+      <div class="form-actions">
+        <button id="back-to-profile" class="form-secondary" type="button">← Back</button>
+        <button id="create-account" class="form-submit" type="submit">Create account <span aria-hidden="true">→</span></button>
+      </div>
+    </fieldset>
+  </form>
+
+  <p class="auth-switch">Already have an iConi account? <a href={`/login?next=${encodeURIComponent(nextPath)}`}>Log in</a></p>
+</AccountLayout>
+
+<script>
+  import type { Session, User } from "@supabase/supabase-js";
+  import { supabase } from "../lib/supabase";
+  import { ensureProfileForUser, ProfileSetupError } from "../lib/profile";
+  import { getSafeNextPath } from "../lib/auth-redirect";
+  import { edgeFunctionMessage, edgeFunctionResponse, rateLimitMessage } from "../lib/edge-function";
+
+  const form = document.querySelector<HTMLFormElement>("#signup-form");
+  const profileStep = document.querySelector<HTMLFieldSetElement>("#profile-step");
+  const interestsStep = document.querySelector<HTMLFieldSetElement>("#interests-step");
+  const continueButton = document.querySelector<HTMLButtonElement>("#continue-signup");
+  const backButton = document.querySelector<HTMLButtonElement>("#back-to-profile");
+  const submitButton = document.querySelector<HTMLButtonElement>("#create-account");
+  const message = document.querySelector<HTMLDivElement>("#signup-message");
+  const profileIndicator = document.querySelector<HTMLSpanElement>("#step-profile");
+  const interestsIndicator = document.querySelector<HTMLSpanElement>("#step-interests");
+  const interestCount = document.querySelector<HTMLParagraphElement>("#interest-count");
+
+  if (
+    !form || !profileStep || !interestsStep || !continueButton || !backButton ||
+    !submitButton || !message || !profileIndicator || !interestsIndicator || !interestCount
+  ) {
+    throw new Error("The iConi sign-up form could not be initialized.");
+  }
+  const nextPath = getSafeNextPath(
+    new URLSearchParams(window.location.search).get("next"),
+    window.location.origin,
+  );
+
+  const setMessage = (text: string, kind: "error" | "success" = "error") => {
+    message.textContent = text;
+    message.dataset.kind = kind;
+    message.hidden = false;
+  };
+
+  const clearMessage = () => {
+    message.textContent = "";
+    message.hidden = true;
+    delete message.dataset.kind;
+  };
+
+  const showInterests = () => {
+    profileStep.hidden = true;
+    profileStep.disabled = true;
+    interestsStep.hidden = false;
+    interestsStep.disabled = false;
+    profileIndicator.removeAttribute("aria-current");
+    interestsIndicator.setAttribute("aria-current", "step");
+  };
+
+  const showProfile = () => {
+    interestsStep.hidden = true;
+    interestsStep.disabled = true;
+    profileStep.hidden = false;
+    profileStep.disabled = false;
+    interestsIndicator.removeAttribute("aria-current");
+    profileIndicator.setAttribute("aria-current", "step");
+    clearMessage();
+  };
+
+  continueButton.addEventListener("click", () => {
+    clearMessage();
+    if (!profileStep.checkValidity()) {
+      profileStep.reportValidity();
+      return;
+    }
+
+    const password = form.elements.namedItem("password");
+    const confirmation = form.elements.namedItem("confirmPassword");
+    if (!(password instanceof HTMLInputElement) || !(confirmation instanceof HTMLInputElement)) {
+      throw new Error("The password fields could not be found.");
+    }
+    if (password.value !== confirmation.value) {
+      setMessage("Those passwords don’t match yet. Check them and try again.");
+      confirmation.focus();
+      return;
+    }
+    showInterests();
+  });
+
+  backButton.addEventListener("click", showProfile);
+
+  form.querySelectorAll<HTMLInputElement>('input[name="interests"]').forEach((input) => {
+    input.addEventListener("change", () => {
+      const selected = form.querySelectorAll<HTMLInputElement>('input[name="interests"]:checked');
+      if (selected.length > 5) {
+        input.checked = false;
+        setMessage("Choose up to five interests.");
+        return;
+      }
+      clearMessage();
+      interestCount.textContent = `${selected.length} of 5 selected`;
+    });
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    clearMessage();
+
+    if (!supabase) {
+      setMessage("Sign-up is not connected yet. Your details were not sent or saved. Add the Supabase URL and public anon key to this project’s .env file to enable accounts.");
+      return;
+    }
+
+    const fullName = form.elements.namedItem("fullName");
+    const username = form.elements.namedItem("username");
+    const email = form.elements.namedItem("email");
+    const password = form.elements.namedItem("password");
+    const privateProfile = form.elements.namedItem("privateProfile");
+
+    if (
+      !(fullName instanceof HTMLInputElement) ||
+      !(username instanceof HTMLInputElement) ||
+      !(email instanceof HTMLInputElement) ||
+      !(password instanceof HTMLInputElement) ||
+      !(privateProfile instanceof HTMLInputElement)
+    ) {
+      throw new Error("The sign-up profile fields could not be read.");
+    }
+
+    const interests = Array.from(
+      form.querySelectorAll<HTMLInputElement>('input[name="interests"]:checked'),
+      (input) => input.value,
+    );
+
+    submitButton.disabled = true;
+    submitButton.textContent = "Creating account…";
+    let accountCreated = false;
+
+    try {
+      const { data, error } = await supabase.functions.invoke<{
+        user: User | null;
+        session: Session | null;
+      }>("signup", {
+        body: {
+          fullName: fullName.value.trim(),
+          username: username.value.trim().toLowerCase(),
+          email: email.value.trim(),
+          password: password.value,
+          privateProfile: privateProfile.checked,
+          interests,
+          emailRedirectTo: new URL(
+            `/login?confirmed=1&next=${encodeURIComponent(nextPath)}`,
+            window.location.origin,
+          ).href,
+        },
+      });
+
+      if (error) {
+        const rateLimitError = rateLimitMessage(error, "sign-up requests");
+        const response = edgeFunctionResponse(error);
+        if (rateLimitError) {
+          setMessage(rateLimitError);
+          return;
+        }
+        const backendMessage = await edgeFunctionMessage(error);
+        setMessage(
+          response?.status === 409 || error.message.includes("profiles_username_ci_unique")
+            ? "That username is already taken. Choose another one and try again."
+            : backendMessage ?? "Could not create your account. Check your details and try again.",
+        );
+        return;
+      }
+      if (!data?.user) {
+        setMessage("Supabase did not return a new account. Please try again.");
+        return;
+      }
+      if (data.user.identities?.length === 0) {
+        setMessage("We couldn’t create an account with that email. If you already have one, try logging in or resetting your password.");
+        return;
+      }
+      accountCreated = true;
+
+      if (data.session) {
+        const { error: sessionError } = await supabase.auth.setSession({
+          access_token: data.session.access_token,
+          refresh_token: data.session.refresh_token,
+        });
+        if (sessionError) throw sessionError;
+        const { data: userData, error: userError } = await supabase.auth.getUser();
+        if (userError) throw userError;
+        if (!userData.user) throw new Error("Your new account session could not be verified.");
+        await ensureProfileForUser(userData.user);
+        window.location.assign(nextPath);
+        return;
+      }
+
+      form.reset();
+      interestCount.textContent = "0 of 5 selected";
+      showProfile();
+      setMessage(
+        data.session
+          ? "Account created. The iConi community workspace is not connected in this build yet."
+          : "Account request received. Check your email to confirm your address, then log in.",
+        "success",
+      );
+    } catch (error) {
+      if (error instanceof ProfileSetupError) {
+        setMessage("Your account was created, but its profile could not be prepared. Please try logging in again.");
+      } else if (accountCreated) {
+        setMessage("Your account was created, but setup could not finish. Please try logging in again.");
+      } else {
+        setMessage(error instanceof Error ? error.message : "Could not reach the sign-up service. Please try again.");
+      }
+    } finally {
+      submitButton.disabled = false;
+      submitButton.innerHTML = 'Create account <span aria-hidden="true">→</span>';
+    }
+  });
+</script>

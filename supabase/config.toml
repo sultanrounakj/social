@@ -1,0 +1,47 @@
+project_id = "iconi"
+
+[auth.email]
+enable_confirmations = true
+otp_expiry = 3600
+
+# Yaha se hook ko comment out kar diya hai
+# [auth.hook.password_verification_attempt]
+# enabled = false
+# uri = "http://host.docker.internal:54321/functions/v1/password-verification-attempt"
+# secrets = "env(PASSWORD_VERIFICATION_HOOK_SECRET)"
+
+[functions.login-with-username]
+verify_jwt = false
+
+[functions.signup]
+verify_jwt = false
+
+[functions.social-write]
+verify_jwt = true
+
+[functions.security-events]
+verify_jwt = true
+
+[functions.password-verification-attempt]
+verify_jwt = false
+
+[functions.ai-mates-chat]
+verify_jwt = true
+
+[functions.export-my-data]
+verify_jwt = true
+
+[functions.delete-my-account]
+verify_jwt = true
+
+[functions.cleanup-stories]
+verify_jwt = true
+
+[functions.save-push-sub]
+verify_jwt = true
+
+[functions.send-push]
+verify_jwt = true
+
+[functions.email-digest]
+verify_jwt = true

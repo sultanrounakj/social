@@ -1,0 +1,291 @@
+---
+import SocialLayout from "../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Notifications"
+  description="See recent follows, requests, messages, likes, and replies on iConi."
+  activePage="notifications"
+>
+  <main class="social-main">
+    <section class="social-intro" aria-labelledby="notifications-heading">
+      <p class="social-kicker">Your iConi space</p>
+      <div class="notifications-title-row">
+        <div>
+          <h1 id="notifications-heading">Notifications.</h1>
+          <p>Catch up on mentions, messages, connections, and the moments around your posts.</p>
+        </div>
+        <button id="mark-all-read" class="secondary-button" type="button" hidden>Mark all read</button>
+      </div>
+    </section>
+
+    <p id="notifications-status" class="feed-status" role="status" aria-live="polite">Checking your sign-in…</p>
+    <p id="notifications-live-status" class="live-update-note" role="status" aria-live="polite"></p>
+    <section class="notification-list-card feed-card" aria-label="Recent notifications">
+      <div id="notification-list" class="notification-list"></div>
+    </section>
+  </main>
+</SocialLayout>
+
+<script>
+  import type { User } from "@supabase/supabase-js";
+  import { supabase } from "../lib/supabase";
+
+  type NotificationType = "follow_request" | "follow" | "follow_accepted" | "like" | "comment" | "message" | "mention";
+  interface SocialNotification {
+    id: string;
+    type: NotificationType;
+    actor_id: string | null;
+    actor_name: string;
+    actor_handle: string | null;
+    post_id: string | null;
+    post_title: string | null;
+    created_at: string;
+    read_at: string | null;
+  }
+
+  const status = document.querySelector<HTMLParagraphElement>("#notifications-status");
+  const liveStatus = document.querySelector<HTMLParagraphElement>("#notifications-live-status");
+  const list = document.querySelector<HTMLDivElement>("#notification-list");
+  const markAllButton = document.querySelector<HTMLButtonElement>("#mark-all-read");
+  const logoutButton = document.querySelector<HTMLButtonElement>("#social-logout");
+
+  if (!status || !liveStatus || !list || !markAllButton || !logoutButton) {
+    throw new Error("The notification page could not be initialized.");
+  }
+
+  let currentUser: User | null = null;
+  let refreshTimer: number | undefined;
+
+  const setStatus = (element: HTMLElement, text: string, kind: "error" | "success" = "error") => {
+    element.textContent = text;
+    element.dataset.kind = kind;
+    element.hidden = !text;
+  };
+
+  const isNotification = (value: unknown): value is SocialNotification => {
+    if (typeof value !== "object" || value === null) return false;
+    const notification = value as Record<string, unknown>;
+    return typeof notification.id === "string"
+      && (notification.type === "follow_request"
+        || notification.type === "follow"
+        || notification.type === "follow_accepted"
+        || notification.type === "like"
+        || notification.type === "comment"
+        || notification.type === "message"
+        || notification.type === "mention")
+      && (typeof notification.actor_id === "string" || notification.actor_id === null)
+      && typeof notification.actor_name === "string"
+      && (typeof notification.actor_handle === "string" || notification.actor_handle === null)
+      && (typeof notification.post_id === "string" || notification.post_id === null)
+      && (typeof notification.post_title === "string" || notification.post_title === null)
+      && typeof notification.created_at === "string"
+      && (typeof notification.read_at === "string" || notification.read_at === null);
+  };
+
+  const destinationFor = (notification: SocialNotification) => {
+    if (notification.type === "follow_request") return "/profile#follow-requests";
+    if (notification.type === "message") return "/messages";
+    if (notification.type === "like" || notification.type === "comment" || notification.type === "mention") {
+      return notification.post_id ? `/social#post-${encodeURIComponent(notification.post_id)}` : "/social";
+    }
+    return notification.actor_id
+      ? `/member?user=${encodeURIComponent(notification.actor_id)}`
+      : "/profile";
+  };
+
+  const messageFor = (notification: SocialNotification) => {
+    const actor = notification.actor_name || "A community member";
+    const post = notification.post_title ? ` “${notification.post_title}”` : " your post";
+    switch (notification.type) {
+      case "follow_request":
+        return `${actor} requested to follow you.`;
+      case "follow":
+        return `${actor} started following you.`;
+      case "follow_accepted":
+        return `${actor} accepted your follow request.`;
+      case "like":
+        return `${actor} liked${post}.`;
+      case "comment":
+        return `${actor} replied to${post}.`;
+      case "message":
+        return `${actor} sent you a message.`;
+      case "mention":
+        return `${actor} mentioned you${notification.post_title ? ` in “${notification.post_title}”` : " in a post"}.`;
+    }
+  };
+
+  const renderNotifications = (notifications: SocialNotification[]) => {
+    list.replaceChildren();
+    const unreadCount = notifications.filter((notification) => notification.read_at === null).length;
+    markAllButton.hidden = unreadCount === 0;
+    markAllButton.disabled = unreadCount === 0;
+
+    if (!notifications.length) {
+      const empty = document.createElement("div");
+      empty.className = "feed-empty";
+      const heading = document.createElement("strong");
+      heading.textContent = "You’re all caught up.";
+      const message = document.createElement("span");
+      message.textContent = "Follow requests, messages, likes, and replies will show up here.";
+      empty.append(heading, message);
+      list.append(empty);
+      return;
+    }
+
+    for (const notification of notifications) {
+      const link = document.createElement("a");
+      link.className = "notification-card";
+      link.href = destinationFor(notification);
+      if (notification.read_at === null) link.dataset.unread = "true";
+
+      const avatar = document.createElement("span");
+      avatar.className = "person-avatar";
+      avatar.setAttribute("aria-hidden", "true");
+      avatar.textContent = notification.actor_name.trim().charAt(0).toUpperCase() || "i";
+
+      const copy = document.createElement("span");
+      copy.className = "notification-copy";
+      const message = document.createElement("span");
+      message.className = "notification-message";
+      message.textContent = messageFor(notification);
+      const details = document.createElement("span");
+      details.className = "notification-details";
+      const date = new Date(notification.created_at);
+      details.textContent = Number.isNaN(date.getTime())
+        ? "Recently"
+        : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(date);
+      copy.append(message, details);
+
+      const indicator = document.createElement("span");
+      indicator.className = "notification-indicator";
+      indicator.setAttribute("aria-label", notification.read_at === null ? "Unread" : "Read");
+      link.append(avatar, copy, indicator);
+      link.addEventListener("click", (event) => {
+        if (notification.read_at !== null || !currentUser || !supabase) return;
+        event.preventDefault();
+        const destination = link.href;
+        void Promise.resolve(supabase
+          .from("notifications")
+          .update({ read_at: new Date().toISOString() })
+          .eq("id", notification.id)
+          .eq("recipient_id", currentUser.id)
+          .is("read_at", null)
+        )
+          .then(({ error }) => {
+            if (error) throw error;
+            window.location.assign(destination);
+          })
+          .catch((error: unknown) => {
+            setStatus(status, error instanceof Error ? error.message : "Could not mark notification as read.");
+          });
+      });
+      list.append(link);
+    }
+  };
+
+  const loadNotifications = async (announceLoading = false) => {
+    if (!supabase) return;
+    if (announceLoading) setStatus(status, "Loading notifications…", "success");
+    const { data, error } = await supabase.rpc("list_social_notifications");
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isNotification)) {
+      throw new Error("Notifications returned data in an unexpected format.");
+    }
+    renderNotifications(data);
+    setStatus(status, "", "success");
+  };
+
+  const subscribeToNotifications = (userId: string) => {
+    if (!supabase) return;
+    const client = supabase;
+    const channel = client
+      .channel(`notifications-page:${userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "notifications",
+          filter: `recipient_id=eq.${userId}`,
+        },
+        () => {
+          window.clearTimeout(refreshTimer);
+          refreshTimer = window.setTimeout(() => {
+            void loadNotifications().catch((error: unknown) => {
+              console.error("Could not refresh notifications:", error);
+              setStatus(status, error instanceof Error ? error.message : "Could not refresh notifications.");
+            });
+          }, 200);
+        },
+      )
+      .subscribe((subscriptionStatus, error) => {
+        if (subscriptionStatus === "SUBSCRIBED") {
+          setStatus(liveStatus, "Notifications update live.", "success");
+        } else if (subscriptionStatus === "CHANNEL_ERROR" || subscriptionStatus === "TIMED_OUT") {
+          console.error("Notification Realtime subscription failed:", error);
+          setStatus(liveStatus, "Live notifications are unavailable. Reload to check again.");
+        }
+      });
+
+    window.addEventListener("pagehide", () => {
+      window.clearTimeout(refreshTimer);
+      void client.removeChannel(channel);
+    }, { once: true });
+  };
+
+  markAllButton.addEventListener("click", async () => {
+    if (!supabase || !currentUser) return;
+    markAllButton.disabled = true;
+    try {
+      const { error } = await supabase
+        .from("notifications")
+        .update({ read_at: new Date().toISOString() })
+        .eq("recipient_id", currentUser.id)
+        .is("read_at", null);
+      if (error) throw error;
+      await loadNotifications();
+    } catch (error) {
+      setStatus(status, error instanceof Error ? error.message : "Could not mark notifications as read.");
+      markAllButton.disabled = false;
+    }
+  });
+
+  logoutButton.addEventListener("click", async () => {
+    if (!supabase) return;
+    logoutButton.disabled = true;
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      window.location.assign("/login");
+    } catch (error) {
+      setStatus(status, error instanceof Error ? error.message : "Could not log out. Please try again.");
+      logoutButton.disabled = false;
+    }
+  });
+
+  const initialize = async () => {
+    if (!supabase) throw new Error("Supabase is not configured for this build.");
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      window.location.replace(`/login?next=${encodeURIComponent("/notifications")}`);
+      return;
+    }
+
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user) {
+      window.location.replace(`/login?next=${encodeURIComponent("/notifications")}`);
+      return;
+    }
+
+    currentUser = userData.user;
+    await loadNotifications(true);
+    subscribeToNotifications(currentUser.id);
+  };
+
+  void initialize().catch((error: unknown) => {
+    setStatus(status, error instanceof Error ? error.message : "Could not load notifications.");
+  });
+</script>

@@ -1,0 +1,788 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+
+export function getStaticPaths() {
+  return [{ params: { id: "_dynamic" } }];
+}
+
+const { id } = Astro.params;
+if (!id) throw new Error("An event URL is required.");
+---
+
+<SocialLayout title="Event" description="Event details and discussion on iConi." activePage="events">
+  <main class="social-main event-detail-page" data-event-id={id}>
+    <a class="event-back-link" href="/events">← All events</a>
+    <section class="event-detail-hero" aria-labelledby="event-heading">
+      <div id="event-cover" class="event-detail-cover"></div>
+      <div class="event-hero-copy">
+        <p id="event-time-label" class="social-kicker">iConi community event</p>
+        <h1 id="event-heading">Loading event…</h1>
+        <p id="event-location" class="event-detail-location"></p>
+        <div id="event-host" class="event-host"></div>
+      </div>
+    </section>
+
+    <p id="event-status" class="feed-status" role="status" aria-live="polite">Loading event…</p>
+
+    <div id="event-content" class="event-detail-grid" hidden>
+      <div class="event-detail-main">
+        <section class="feed-card event-description-card" aria-labelledby="event-about-heading">
+          <h2 id="event-about-heading" class="feed-card-heading">About this event</h2>
+          <p id="event-description" class="event-description"></p>
+          <div class="event-datetime">
+            <div><span>Starts</span><time id="event-start-time"></time></div>
+            <div><span>Ends</span><time id="event-end-time"></time></div>
+          </div>
+        </section>
+
+        <section class="feed-card event-rsvp-card" aria-labelledby="event-rsvp-heading">
+          <div class="event-rsvp-heading">
+            <h2 id="event-rsvp-heading" class="feed-card-heading">Your RSVP</h2>
+            <span id="event-live-label" class="event-live-label">Live counts</span>
+          </div>
+          <div id="event-rsvp-actions" class="event-rsvp-actions"></div>
+          <div class="event-rsvp-counts" aria-label="RSVP counts">
+            <div><strong id="event-going-count">0</strong><span>Going</span></div>
+            <div><strong id="event-interested-count">0</strong><span>Interested</span></div>
+            <div><strong id="event-not-going-count">0</strong><span>Not going</span></div>
+          </div>
+        </section>
+
+        <section class="feed-card event-discussion-card" aria-labelledby="event-discussion-heading">
+          <h2 id="event-discussion-heading" class="feed-card-heading">Event discussion</h2>
+          <form id="event-discussion-form" class="event-discussion-form" hidden>
+            <input name="title" type="text" maxlength="140" placeholder="Give your message a title" aria-label="Discussion title" required />
+            <textarea name="excerpt" maxlength="420" rows="3" placeholder="Share with event attendees…" aria-label="Discussion message"></textarea>
+            <p id="event-discussion-status" class="form-message" role="status" aria-live="polite" hidden></p>
+            <button id="event-discussion-submit" class="primary-button" type="submit">Post to discussion</button>
+          </form>
+          <p id="event-discussion-signin" class="form-help" hidden></p>
+          <div id="event-discussion-posts" class="feed-list"></div>
+        </section>
+      </div>
+
+      <aside class="event-detail-aside">
+        <section class="feed-card" aria-labelledby="event-attendees-heading">
+          <div class="event-attendees-heading">
+            <h2 id="event-attendees-heading" class="feed-card-heading">Attendees</h2>
+            <span id="event-attendee-count-label" class="event-attendee-count-label"></span>
+          </div>
+          <div id="event-attendees" class="event-attendees-list"></div>
+        </section>
+        <section id="event-admin-panel" class="feed-card event-admin-panel" aria-labelledby="event-admin-heading" hidden>
+          <h2 id="event-admin-heading" class="feed-card-heading">Event settings</h2>
+          <form id="event-edit-form" class="event-edit-form">
+            <label for="event-edit-title">Title</label>
+            <input id="event-edit-title" name="title" type="text" maxlength="120" required />
+            <label for="event-edit-description">Description</label>
+            <textarea id="event-edit-description" name="description" maxlength="5000" rows="4"></textarea>
+            <label for="event-edit-cover">Cover image URL</label>
+            <input id="event-edit-cover" name="cover_url" type="url" maxlength="2048" placeholder="https://" />
+            <label for="event-edit-online" class="event-online-toggle">
+              <input id="event-edit-online" name="is_online" type="checkbox" />
+              This is an online event
+            </label>
+            <label for="event-edit-location">Location or online link</label>
+            <input id="event-edit-location" name="location" type="text" maxlength="240" />
+            <label for="event-edit-start">Starts
+              <input id="event-edit-start" name="start_at" type="datetime-local" required />
+            </label>
+            <label for="event-edit-end">Ends
+              <input id="event-edit-end" name="end_at" type="datetime-local" required />
+            </label>
+            <p id="event-edit-status" class="form-message" role="status" aria-live="polite" hidden></p>
+            <button id="event-edit-submit" class="primary-button" type="submit">Save event</button>
+            <button id="event-delete-button" class="secondary-button event-delete-button" type="button">Delete event</button>
+          </form>
+        </section>
+      </aside>
+    </div>
+  </main>
+</SocialLayout>
+
+<script>
+  import { edgeFunctionMessage, rateLimitMessage } from "../../lib/edge-function";
+  import { supabase } from "../../lib/supabase";
+
+  type RsvpStatus = "going" | "interested" | "not_going";
+  interface EventRow {
+    id: string;
+    title: string;
+    description: string;
+    cover_url: string | null;
+    location: string;
+    is_online: boolean;
+    start_at: string;
+    end_at: string;
+    created_at: string;
+  }
+  interface EventAccess {
+    can_manage: boolean;
+    my_status: RsvpStatus | null;
+  }
+  interface EventHost {
+    host_name: string;
+    host_avatar_url: string | null;
+    page_name: string | null;
+    page_slug: string | null;
+    page_avatar_url: string | null;
+  }
+  interface RsvpCounts {
+    going_count: number;
+    interested_count: number;
+    not_going_count: number;
+    my_status: RsvpStatus | null;
+  }
+  interface Attendee {
+    display_name: string;
+    username: string | null;
+    avatar_url: string | null;
+    status: RsvpStatus;
+  }
+  interface DiscussionPost {
+    id: string;
+    title: string;
+    category: string;
+    excerpt: string;
+    author_name: string;
+    author_avatar_url: string | null;
+    created_at: string;
+  }
+
+  const page = document.querySelector<HTMLElement>(".event-detail-page");
+  const cover = document.querySelector<HTMLDivElement>("#event-cover");
+  const timeLabel = document.querySelector<HTMLParagraphElement>("#event-time-label");
+  const heading = document.querySelector<HTMLHeadingElement>("#event-heading");
+  const location = document.querySelector<HTMLParagraphElement>("#event-location");
+  const hostElement = document.querySelector<HTMLDivElement>("#event-host");
+  const status = document.querySelector<HTMLParagraphElement>("#event-status");
+  const content = document.querySelector<HTMLDivElement>("#event-content");
+  const description = document.querySelector<HTMLParagraphElement>("#event-description");
+  const startTime = document.querySelector<HTMLTimeElement>("#event-start-time");
+  const endTime = document.querySelector<HTMLTimeElement>("#event-end-time");
+  const rsvpActions = document.querySelector<HTMLDivElement>("#event-rsvp-actions");
+  const liveLabel = document.querySelector<HTMLSpanElement>("#event-live-label");
+  const goingCount = document.querySelector<HTMLElement>("#event-going-count");
+  const interestedCount = document.querySelector<HTMLElement>("#event-interested-count");
+  const notGoingCount = document.querySelector<HTMLElement>("#event-not-going-count");
+  const attendeeCountLabel = document.querySelector<HTMLSpanElement>("#event-attendee-count-label");
+  const attendeesList = document.querySelector<HTMLDivElement>("#event-attendees");
+  const adminPanel = document.querySelector<HTMLElement>("#event-admin-panel");
+  const editForm = document.querySelector<HTMLFormElement>("#event-edit-form");
+  const editTitle = document.querySelector<HTMLInputElement>("#event-edit-title");
+  const editDescription = document.querySelector<HTMLTextAreaElement>("#event-edit-description");
+  const editCover = document.querySelector<HTMLInputElement>("#event-edit-cover");
+  const editOnline = document.querySelector<HTMLInputElement>("#event-edit-online");
+  const editLocation = document.querySelector<HTMLInputElement>("#event-edit-location");
+  const editStart = document.querySelector<HTMLInputElement>("#event-edit-start");
+  const editEnd = document.querySelector<HTMLInputElement>("#event-edit-end");
+  const editSubmit = document.querySelector<HTMLButtonElement>("#event-edit-submit");
+  const editStatus = document.querySelector<HTMLParagraphElement>("#event-edit-status");
+  const deleteButton = document.querySelector<HTMLButtonElement>("#event-delete-button");
+  const discussionForm = document.querySelector<HTMLFormElement>("#event-discussion-form");
+  const discussionSignIn = document.querySelector<HTMLParagraphElement>("#event-discussion-signin");
+  const discussionStatus = document.querySelector<HTMLParagraphElement>("#event-discussion-status");
+  const discussionSubmit = document.querySelector<HTMLButtonElement>("#event-discussion-submit");
+  const discussionPosts = document.querySelector<HTMLDivElement>("#event-discussion-posts");
+
+  if (
+    !page || !cover || !timeLabel || !heading || !location || !hostElement || !status ||
+    !content || !description || !startTime || !endTime || !rsvpActions || !liveLabel ||
+    !goingCount || !interestedCount || !notGoingCount || !attendeeCountLabel ||
+    !attendeesList || !adminPanel || !editForm || !editTitle || !editDescription ||
+    !editCover || !editOnline || !editLocation || !editStart || !editEnd ||
+    !editSubmit || !editStatus || !deleteButton || !discussionForm || !discussionSignIn ||
+    !discussionStatus || !discussionSubmit || !discussionPosts
+  ) {
+    throw new Error("The event page could not be initialized.");
+  }
+
+  const requestedId = window.location.pathname.split("/").filter(Boolean).at(-1);
+  const routeId = requestedId && requestedId !== "_dynamic"
+    ? requestedId
+    : page.dataset.eventId?.split("/").filter(Boolean).at(-1);
+  const eventId = routeId && routeId !== "_dynamic" ? decodeURIComponent(routeId) : routeId;
+  if (!eventId) throw new Error("The event URL is missing its ID.");
+
+  let eventRow: EventRow | null = null;
+  let access: EventAccess = { can_manage: false, my_status: null };
+  let userIsSignedIn = false;
+  let eventChannel: ReturnType<NonNullable<typeof supabase>["channel"]> | null = null;
+  let refreshCountsTimer = 0;
+  let pollCountsTimer = 0;
+
+  const setStatus = (element: HTMLElement, message: string, isError = false) => {
+    element.textContent = message;
+    element.dataset.kind = isError ? "error" : "info";
+    element.hidden = !message;
+  };
+
+  const isEvent = (value: unknown): value is EventRow => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string" && typeof row.title === "string"
+      && typeof row.description === "string"
+      && (typeof row.cover_url === "string" || row.cover_url === null)
+      && typeof row.location === "string" && typeof row.is_online === "boolean"
+      && typeof row.start_at === "string" && typeof row.end_at === "string"
+      && typeof row.created_at === "string";
+  };
+
+  const isEventHost = (value: unknown): value is EventHost => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.host_name === "string"
+      && (typeof row.host_avatar_url === "string" || row.host_avatar_url === null)
+      && (typeof row.page_name === "string" || row.page_name === null)
+      && (typeof row.page_slug === "string" || row.page_slug === null)
+      && (typeof row.page_avatar_url === "string" || row.page_avatar_url === null);
+  };
+
+  const isRsvpStatus = (value: unknown): value is RsvpStatus | null =>
+    value === null || value === "going" || value === "interested" || value === "not_going";
+
+  const parseCount = (value: unknown) => {
+    const count = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
+    if (!Number.isSafeInteger(count) || count < 0) throw new Error("The event RSVP count was invalid.");
+    return count;
+  };
+
+  const isEventAccess = (value: unknown): value is EventAccess => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.can_manage === "boolean" && isRsvpStatus(row.my_status);
+  };
+
+  const isRsvpCounts = (value: unknown): value is RsvpCounts => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return (typeof row.going_count === "number" || typeof row.going_count === "string")
+      && (typeof row.interested_count === "number" || typeof row.interested_count === "string")
+      && (typeof row.not_going_count === "number" || typeof row.not_going_count === "string")
+      && isRsvpStatus(row.my_status);
+  };
+
+  const isAttendee = (value: unknown): value is Attendee => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.display_name === "string"
+      && (typeof row.username === "string" || row.username === null)
+      && (typeof row.avatar_url === "string" || row.avatar_url === null)
+      && (row.status === "going" || row.status === "interested");
+  };
+
+  const isDiscussionPost = (value: unknown): value is DiscussionPost => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string" && typeof row.title === "string"
+      && typeof row.category === "string" && typeof row.excerpt === "string"
+      && typeof row.author_name === "string"
+      && (typeof row.author_avatar_url === "string" || row.author_avatar_url === null)
+      && typeof row.created_at === "string";
+  };
+
+  const safeImageUrl = (value: string | null) => {
+    if (!value) return null;
+    try {
+      const url = new URL(value, window.location.origin);
+      return url.protocol === "https:" || url.origin === window.location.origin ? url.href : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const toLocalInputValue = (value: string) => {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+    return date.toISOString().slice(0, 16);
+  };
+
+  const formatDate = (value: string) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? "Date unavailable"
+      : new Intl.DateTimeFormat("en-IN", { dateStyle: "full", timeStyle: "short" }).format(date);
+  };
+
+  const makeEmpty = (text: string) => {
+    const empty = document.createElement("div");
+    empty.className = "feed-empty";
+    const message = document.createElement("span");
+    message.textContent = text;
+    empty.append(message);
+    return empty;
+  };
+
+  const invokeEventAction = async (action: string, payload: Record<string, unknown>) => {
+    if (!supabase) throw new Error("Events are unavailable until Supabase is configured.");
+    const { error } = await supabase.functions.invoke("social-write", { body: { action, payload } });
+    if (error) {
+      const message = rateLimitMessage(
+        error,
+        action === "rsvp_event" ? "event RSVPs" : action === "create_event_post" ? "posts" : "event actions",
+      ) ?? await edgeFunctionMessage(error);
+      throw new Error(message ?? "That event action could not be completed.");
+    }
+  };
+
+  const renderEvent = (host: EventHost) => {
+    if (!eventRow) return;
+    heading.textContent = eventRow.title;
+    description.textContent = eventRow.description || "The host has not added an event description.";
+    startTime.dateTime = eventRow.start_at;
+    startTime.textContent = formatDate(eventRow.start_at);
+    endTime.dateTime = eventRow.end_at;
+    endTime.textContent = formatDate(eventRow.end_at);
+    const coverUrl = safeImageUrl(eventRow.cover_url);
+    cover.classList.toggle("event-detail-cover-image", Boolean(coverUrl));
+    cover.style.backgroundImage = coverUrl ? `url("${coverUrl.replaceAll('"', "%22")}")` : "";
+    cover.textContent = coverUrl ? "" : "iConi Events";
+    const startDate = new Date(eventRow.start_at);
+    timeLabel.textContent = Number.isNaN(startDate.getTime()) || startDate < new Date()
+      ? "iConi community event"
+      : `Upcoming · ${new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(startDate)}`;
+    location.replaceChildren();
+    const marker = document.createElement("span");
+    marker.textContent = eventRow.is_online ? "Online event" : eventRow.location || "Location to be announced";
+    location.append(marker);
+    if (eventRow.is_online && eventRow.location.startsWith("https://")) {
+      const joinLink = document.createElement("a");
+      joinLink.href = eventRow.location;
+      joinLink.target = "_blank";
+      joinLink.rel = "noopener noreferrer";
+      joinLink.textContent = "Join online";
+      location.append(joinLink);
+    }
+    hostElement.replaceChildren();
+    const hostAvatarUrl = safeImageUrl(host.page_avatar_url ?? host.host_avatar_url);
+    const hostAvatar = document.createElement("span");
+    hostAvatar.className = "event-host-avatar";
+    if (hostAvatarUrl) {
+      const image = document.createElement("img");
+      image.src = hostAvatarUrl;
+      image.alt = "";
+      hostAvatar.append(image);
+    } else {
+      hostAvatar.textContent = (host.page_name ?? host.host_name).trim().charAt(0).toLocaleUpperCase("en") || "i";
+    }
+    const hostCopy = document.createElement("span");
+    hostCopy.className = "event-host-copy";
+    const hostLabel = document.createElement("small");
+    hostLabel.textContent = "Hosted by";
+    const hostName = document.createElement(host.page_slug ? "a" : "strong");
+    hostName.textContent = host.page_name ?? host.host_name;
+    if (host.page_slug) hostName.setAttribute("href", `/pages/${encodeURIComponent(host.page_slug)}`);
+    hostCopy.append(hostLabel, hostName);
+    hostElement.append(hostAvatar, hostCopy);
+
+    editTitle.value = eventRow.title;
+    editDescription.value = eventRow.description;
+    editCover.value = eventRow.cover_url ?? "";
+    editOnline.checked = eventRow.is_online;
+    editLocation.value = eventRow.location;
+    editStart.value = toLocalInputValue(eventRow.start_at);
+    editEnd.value = toLocalInputValue(eventRow.end_at);
+    adminPanel.hidden = !access.can_manage;
+  };
+
+  const renderRsvpActions = () => {
+    rsvpActions.replaceChildren();
+    if (!userIsSignedIn) {
+      const signIn = document.createElement("a");
+      signIn.className = "primary-button";
+      signIn.href = `/login?next=${encodeURIComponent(`/events/${eventId}`)}`;
+      signIn.textContent = "Sign in to RSVP";
+      rsvpActions.append(signIn);
+      return;
+    }
+    for (const [value, label] of [
+      ["going", "Going"],
+      ["interested", "Interested"],
+      ["not_going", "Not Going"],
+    ] as const) {
+      const button = document.createElement("button");
+      button.className = access.my_status === value ? "primary-button" : "secondary-button";
+      button.type = "button";
+      button.textContent = access.my_status === value ? `${label} ✓` : label;
+      button.setAttribute("aria-pressed", String(access.my_status === value));
+      button.addEventListener("click", () => void runButtonAction(button, async () => {
+        await invokeEventAction("rsvp_event", { event_id: eventId, status: value });
+        access.my_status = value;
+        renderRsvpActions();
+        await loadCountsAndAttendees();
+        if (eventChannel) {
+          const sendStatus = await eventChannel.send({
+            type: "broadcast",
+            event: "rsvp_changed",
+            payload: {},
+          });
+          if (sendStatus !== "ok") {
+            console.error("Could not broadcast the event RSVP update:", sendStatus);
+            setStatus(status, "Your RSVP was saved. Other viewers may see updated counts shortly.");
+          }
+        }
+      }));
+      rsvpActions.append(button);
+    }
+  };
+
+  const renderCounts = (counts: RsvpCounts) => {
+    goingCount.textContent = parseCount(counts.going_count).toLocaleString("en-IN");
+    interestedCount.textContent = parseCount(counts.interested_count).toLocaleString("en-IN");
+    notGoingCount.textContent = parseCount(counts.not_going_count).toLocaleString("en-IN");
+    if (isRsvpStatus(counts.my_status)) {
+      access.my_status = counts.my_status;
+      renderRsvpActions();
+    }
+  };
+
+  const renderAttendees = (attendees: Attendee[]) => {
+    attendeesList.replaceChildren();
+    const visibleAttendees = attendees.filter((attendee) => attendee.status !== "not_going");
+    attendeeCountLabel.textContent = `${visibleAttendees.length} visible`;
+    if (!visibleAttendees.length) {
+      attendeesList.append(makeEmpty("No visible attendees yet."));
+      return;
+    }
+    for (const attendee of visibleAttendees) {
+      const row = document.createElement("div");
+      row.className = "event-attendee-row";
+      const avatar = document.createElement("span");
+      avatar.className = "event-attendee-avatar";
+      const avatarUrl = safeImageUrl(attendee.avatar_url);
+      if (avatarUrl) {
+        const image = document.createElement("img");
+        image.src = avatarUrl;
+        image.alt = "";
+        image.loading = "lazy";
+        avatar.append(image);
+      } else {
+        avatar.textContent = attendee.display_name.trim().charAt(0).toLocaleUpperCase("en") || "i";
+      }
+      const identity = document.createElement("span");
+      identity.className = "event-attendee-identity";
+      const name = document.createElement("strong");
+      name.textContent = attendee.display_name;
+      identity.append(name);
+      if (attendee.username) {
+        const username = document.createElement("small");
+        username.textContent = `@${attendee.username}`;
+        identity.append(username);
+      }
+      const rsvp = document.createElement("span");
+      rsvp.className = "event-attendee-rsvp";
+      rsvp.textContent = attendee.status;
+      row.append(avatar, identity, rsvp);
+      attendeesList.append(row);
+    }
+  };
+
+  const renderDiscussion = (posts: DiscussionPost[]) => {
+    discussionPosts.replaceChildren();
+    if (!posts.length) {
+      discussionPosts.append(makeEmpty("No discussion posts yet. Start the conversation."));
+      return;
+    }
+    for (const post of posts) {
+      const card = document.createElement("article");
+      card.className = "feed-post event-discussion-post";
+      const header = document.createElement("header");
+      header.className = "post-header";
+      const avatar = document.createElement("span");
+      avatar.className = "post-avatar";
+      const avatarUrl = safeImageUrl(post.author_avatar_url);
+      if (avatarUrl) {
+        const image = document.createElement("img");
+        image.src = avatarUrl;
+        image.alt = "";
+        image.loading = "lazy";
+        avatar.append(image);
+      } else {
+        avatar.textContent = post.author_name.trim().charAt(0).toLocaleUpperCase("en") || "i";
+      }
+      const byline = document.createElement("div");
+      byline.className = "post-byline";
+      const author = document.createElement("strong");
+      author.className = "post-author";
+      author.textContent = post.author_name;
+      const postedAt = document.createElement("time");
+      postedAt.className = "post-meta";
+      postedAt.dateTime = post.created_at;
+      postedAt.textContent = formatDate(post.created_at);
+      byline.append(author, postedAt);
+      header.append(avatar, byline);
+      const title = document.createElement("h3");
+      title.className = "post-title";
+      title.textContent = post.title;
+      const text = document.createElement("p");
+      text.className = "post-excerpt";
+      text.textContent = post.excerpt;
+      card.append(header, title, text);
+      discussionPosts.append(card);
+    }
+  };
+
+  const loadCountsAndAttendees = async () => {
+    if (!supabase) return;
+    const [{ data: countRows, error: countError }, { data: attendeeRows, error: attendeeError }] = await Promise.all([
+      supabase.rpc("get_social_event_rsvp_counts", { target_event_id: eventId }),
+      supabase.rpc("list_social_event_attendees", { target_event_id: eventId }),
+    ]);
+    if (countError || attendeeError) throw countError ?? attendeeError;
+    if (!Array.isArray(countRows) || countRows.length !== 1 || !isRsvpCounts(countRows[0])) {
+      throw new Error("Event RSVP counts returned an unexpected response.");
+    }
+    if (!Array.isArray(attendeeRows) || !attendeeRows.every(isAttendee)) {
+      throw new Error("The event attendee list returned an unexpected response.");
+    }
+    renderCounts(countRows[0]);
+    renderAttendees(attendeeRows);
+  };
+
+  const loadEvent = async () => {
+    if (!supabase) {
+      setStatus(status, "Events are unavailable until Supabase is configured.", true);
+      return;
+    }
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    userIsSignedIn = Boolean(sessionData.session);
+
+    const { data: eventData, error: eventError } = await supabase.from("events")
+      .select("id,title,description,cover_url,location,is_online,start_at,end_at,created_at")
+      .eq("id", eventId)
+      .maybeSingle();
+    if (eventError) throw eventError;
+    if (!isEvent(eventData)) {
+      content.hidden = true;
+      setStatus(status, "This event could not be found.", true);
+      return;
+    }
+    eventRow = eventData;
+
+    let host: EventHost;
+    const { data: hostRows, error: hostError } = await supabase.rpc("get_social_event_host", {
+      target_event_id: eventId,
+    });
+    if (hostError) throw hostError;
+    if (!Array.isArray(hostRows) || hostRows.length !== 1 || !isEventHost(hostRows[0])) {
+      throw new Error("Event host details returned an unexpected response.");
+    }
+    host = hostRows[0];
+
+    access = { can_manage: false, my_status: null };
+    if (userIsSignedIn) {
+      const { data: accessRows, error: accessError } = await supabase.rpc("get_social_event_access", {
+        target_event_id: eventId,
+      });
+      if (accessError) throw accessError;
+      if (Array.isArray(accessRows) && accessRows.length === 1) {
+        if (!isEventAccess(accessRows[0])) throw new Error("Event access returned an unexpected response.");
+        access = accessRows[0];
+      }
+    }
+
+    const { data: postRows, error: postsError } = await supabase.from("posts")
+      .select("id,title,category,excerpt,author_name,author_avatar_url,created_at")
+      .eq("event_id", eventId)
+      .eq("status", "published")
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (postsError) throw postsError;
+    if (!Array.isArray(postRows) || !postRows.every(isDiscussionPost)) {
+      throw new Error("The event discussion returned an unexpected response.");
+    }
+
+    renderEvent(host);
+    renderRsvpActions();
+    renderDiscussion(postRows);
+    discussionForm.hidden = !userIsSignedIn;
+    discussionSignIn.hidden = userIsSignedIn;
+    discussionSignIn.replaceChildren();
+    if (!userIsSignedIn) {
+      const signIn = document.createElement("a");
+      signIn.href = `/login?next=${encodeURIComponent(`/events/${eventId}`)}`;
+      signIn.textContent = "Sign in to join the discussion.";
+      discussionSignIn.append(signIn);
+    }
+    content.hidden = false;
+    setStatus(status, "");
+    await loadCountsAndAttendees();
+    if (!eventChannel) {
+      eventChannel = supabase.channel(`event-rsvp-${eventId}`, {
+        config: { broadcast: { self: false } },
+      }).on("broadcast", { event: "rsvp_changed" }, () => {
+        window.clearTimeout(refreshCountsTimer);
+        refreshCountsTimer = window.setTimeout(() => {
+          void loadCountsAndAttendees().catch((error: unknown) => {
+            console.error("Could not refresh event RSVP data:", error);
+          });
+        }, 200);
+      });
+      eventChannel.subscribe((channelStatus: string) => {
+        if (channelStatus === "CHANNEL_ERROR" || channelStatus === "TIMED_OUT") {
+          console.error("Event RSVP live updates are unavailable:", channelStatus);
+          liveLabel.textContent = "Counts refresh periodically";
+        }
+      });
+      pollCountsTimer = window.setInterval(() => {
+        void loadCountsAndAttendees().catch((error: unknown) => {
+          console.error("Could not refresh event RSVP data:", error);
+        });
+      }, 30_000);
+    }
+  };
+
+  const runButtonAction = async (button: HTMLButtonElement, action: () => Promise<void>) => {
+    button.disabled = true;
+    try {
+      await action();
+    } catch (error) {
+      console.error("Could not complete the event action:", error);
+      setStatus(status, error instanceof Error ? error.message : "The event action failed.", true);
+    } finally {
+      button.disabled = false;
+    }
+  };
+
+  discussionForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!eventRow) return;
+    discussionSubmit.disabled = true;
+    setStatus(discussionStatus, "Publishing to the discussion…");
+    void (async () => {
+      try {
+        const formData = new FormData(discussionForm);
+        await invokeEventAction("create_event_post", {
+          event_id: eventRow!.id,
+          title: String(formData.get("title") ?? "").trim(),
+          category: "Community",
+          excerpt: String(formData.get("excerpt") ?? "").trim(),
+        });
+        discussionForm.reset();
+        setStatus(discussionStatus, "Your discussion post was published.");
+        await loadEvent();
+      } catch (error) {
+        console.error("Could not publish the event discussion:", error);
+        setStatus(
+          discussionStatus,
+          error instanceof Error ? error.message : "Your discussion post could not be published.",
+          true,
+        );
+      } finally {
+        discussionSubmit.disabled = false;
+      }
+    })();
+  });
+
+  editForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!eventRow) return;
+    if (Date.parse(editEnd.value) <= Date.parse(editStart.value)) {
+      setStatus(editStatus, "Choose an end time after the start time.", true);
+      return;
+    }
+    editSubmit.disabled = true;
+    setStatus(editStatus, "Saving event…");
+    void invokeEventAction("update_event", {
+      event_id: eventRow.id,
+      title: editTitle.value.trim(),
+      description: editDescription.value.trim(),
+      cover_url: editCover.value.trim() || null,
+      is_online: editOnline.checked,
+      location: editLocation.value.trim(),
+      start_at: new Date(editStart.value).toISOString(),
+      end_at: new Date(editEnd.value).toISOString(),
+    }).then(async () => {
+      await loadEvent();
+      setStatus(editStatus, "Event details saved.");
+    }).catch((error: unknown) => {
+      console.error("Could not update the event:", error);
+      setStatus(editStatus, error instanceof Error ? error.message : "The event could not be updated.", true);
+    }).finally(() => {
+      editSubmit.disabled = false;
+    });
+  });
+
+  deleteButton.addEventListener("click", () => {
+    if (!eventRow || !window.confirm("Delete this event and its discussion? This cannot be undone.")) return;
+    deleteButton.disabled = true;
+    void invokeEventAction("delete_event", { event_id: eventRow.id }).then(() => {
+      window.location.assign("/events");
+    }).catch((error: unknown) => {
+      console.error("Could not delete the event:", error);
+      setStatus(editStatus, error instanceof Error ? error.message : "The event could not be deleted.", true);
+      deleteButton.disabled = false;
+    });
+  });
+
+  void loadEvent().catch((error: unknown) => {
+    console.error("Could not load the event:", error);
+    setStatus(status, "This event could not be loaded. Refresh to try again.", true);
+  });
+
+  window.addEventListener("pagehide", () => {
+    window.clearTimeout(refreshCountsTimer);
+    window.clearInterval(pollCountsTimer);
+    if (eventChannel) void eventChannel.unsubscribe();
+  }, { once: true });
+</script>
+
+<style>
+  .event-back-link { display: inline-block; margin-bottom: 14px; color: #5967ed; font-size: 9px; font-weight: 800; }
+  .event-detail-hero { overflow: hidden; border: 1px solid #e8eaf0; border-radius: 16px; background: white; box-shadow: 0 7px 24px #151b3510; }
+  .event-detail-cover { display: grid; min-height: 220px; place-items: center; background: linear-gradient(130deg, #eef0ff, #e5f8ee 58%, #fbf7de); background-position: center; background-size: cover; color: #6870c9; font: 800 24px "Bricolage Grotesque", sans-serif; }
+  .event-detail-cover-image { background-repeat: no-repeat; }
+  .event-hero-copy { display: grid; gap: 8px; padding: 18px; }
+  .event-hero-copy .social-kicker { margin: 0; }
+  .event-hero-copy h1 { margin: 0; color: #252a3c; font: 700 clamp(28px, 4vw, 40px)/1.1 "Bricolage Grotesque", sans-serif; overflow-wrap: anywhere; }
+  .event-detail-location { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; color: #72798b; font-size: 9px; }
+  .event-detail-location a { color: #4653ce; font-weight: 800; }
+  .event-host { display: flex; align-items: center; gap: 9px; margin-top: 5px; }
+  .event-host-avatar { display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center; overflow: hidden; border-radius: 12px; background: #eef0ff; color: #4b59d9; font: 800 13px "Bricolage Grotesque", sans-serif; }
+  .event-host-avatar img, .event-attendee-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .event-host-copy { display: grid; gap: 3px; }
+  .event-host-copy small { color: #9297a5; font-size: 7px; }
+  .event-host-copy a, .event-host-copy strong { color: #3d4356; font-size: 9px; font-weight: 800; }
+  .event-detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; align-items: start; gap: 15px; margin-top: 15px; }
+  .event-detail-grid[hidden] { display: none; }
+  .event-detail-main, .event-detail-aside { display: grid; min-width: 0; gap: 13px; }
+  .event-description { margin: 0; color: #707688; font-size: 10px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .event-datetime { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 17px; padding-top: 13px; border-top: 1px solid #eef0f4; }
+  .event-datetime > div { display: grid; gap: 5px; }
+  .event-datetime span { color: #9297a5; font-size: 8px; font-weight: 800; }
+  .event-datetime time { color: #43495c; font-size: 9px; line-height: 1.5; }
+  .event-rsvp-heading, .event-attendees-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .event-rsvp-heading .feed-card-heading, .event-attendees-heading .feed-card-heading { margin-bottom: 10px; }
+  .event-live-label, .event-attendee-count-label { color: #6f7690; font-size: 8px; font-weight: 700; }
+  .event-rsvp-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+  .event-rsvp-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #eef0f4; }
+  .event-rsvp-counts > div { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border-radius: 9px; background: #f8f9fc; }
+  .event-rsvp-counts strong { color: #30364a; font: 700 17px "Bricolage Grotesque", sans-serif; }
+  .event-rsvp-counts span { color: #858b9a; font-size: 7px; font-weight: 800; }
+  .event-attendees-list { display: grid; gap: 7px; }
+  .event-attendee-row { display: flex; min-width: 0; align-items: center; gap: 8px; padding: 8px; border: 1px solid #eef0f4; border-radius: 9px; }
+  .event-attendee-avatar { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; overflow: hidden; border-radius: 11px; background: #eef0ff; color: #4b59d9; font: 800 11px "Bricolage Grotesque", sans-serif; }
+  .event-attendee-identity { display: grid; min-width: 0; flex: 1 1 auto; gap: 3px; }
+  .event-attendee-identity strong { overflow: hidden; color: #3a4052; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+  .event-attendee-identity small { color: #9297a5; font-size: 7px; }
+  .event-attendee-rsvp { color: #71788b; font-size: 7px; font-weight: 800; text-transform: capitalize; }
+  .event-discussion-form, .event-edit-form { display: grid; gap: 9px; margin-bottom: 13px; }
+  .event-discussion-form input, .event-discussion-form textarea, .event-edit-form input, .event-edit-form textarea { width: 100%; min-height: 38px; padding: 9px 10px; border: 1px solid #e1e3ea; border-radius: 8px; background: white; color: #171a2c; font-size: 9px; }
+  .event-discussion-form textarea, .event-edit-form textarea { resize: vertical; }
+  .event-discussion-form .primary-button, .event-edit-form .primary-button, .event-edit-form .secondary-button { justify-self: start; }
+  .event-edit-form > label { color: #626879; font-size: 8px; font-weight: 800; }
+  .event-edit-form > label:has(input[type="checkbox"]) { display: flex; align-items: center; gap: 7px; }
+  .event-edit-form input[type="checkbox"] { width: 15px; height: 15px; min-height: 0; accent-color: #5967ed; }
+  .event-delete-button { color: #a32929; }
+  .event-discussion-post { min-width: 0; }
+  .event-discussion-post .post-header { margin-bottom: 10px; }
+  .event-discussion-post .post-title { margin-top: 0; }
+  .event-discussion-post .post-meta { display: block; }
+  @media (max-width: 800px) { .event-detail-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) {
+    .event-detail-cover { min-height: 160px; }
+    .event-datetime { grid-template-columns: 1fr; }
+  }
+</style>

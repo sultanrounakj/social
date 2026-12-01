@@ -1,0 +1,332 @@
+---
+import SocialLayout from "../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Search"
+  description="Search community profiles, published posts, and hashtags on iConi."
+  activePage="search"
+>
+  <main class="social-main search-page">
+    <section class="social-intro" aria-labelledby="search-heading">
+      <p class="social-kicker">Explore iConi</p>
+      <h1 id="search-heading">Search.</h1>
+      <p>Find people, published posts, and hashtags in your community.</p>
+    </section>
+
+    <p id="search-status" class="feed-status" role="status" aria-live="polite">
+      Enter a search term to get started.
+    </p>
+    <section class="feed-card search-results-card" aria-label="Search results">
+      <div class="search-tabs" role="group" aria-label="Filter results">
+        <button class="search-tab" type="button" data-kind="all" aria-pressed="true">All</button>
+        <button class="search-tab" type="button" data-kind="person" aria-pressed="false">People</button>
+        <button class="search-tab" type="button" data-kind="post" aria-pressed="false">Posts</button>
+        <button class="search-tab" type="button" data-kind="hashtag" aria-pressed="false">Hashtags</button>
+      </div>
+      <div id="search-results" class="search-results"></div>
+    </section>
+  </main>
+</SocialLayout>
+
+<script>
+  import {
+    createConnectionDegreeBadge,
+    isConnectionDegreeResult,
+  } from "../lib/connection-degrees";
+  import { supabase } from "../lib/supabase";
+  import {
+    createVerifiedBadge,
+    loadVerifiedPageIds,
+    loadVerifiedProfileIds,
+  } from "../lib/verified-badges";
+
+  type SearchKind = "person" | "post" | "hashtag";
+  type SearchFilter = "all" | SearchKind;
+
+  interface SearchResult {
+    kind: SearchKind;
+    result_id: string;
+    title: string;
+    subtitle: string;
+    description: string;
+    created_at: string;
+    rank: number;
+  }
+
+  interface SearchPostAuthor {
+    id: string;
+    author_id: string;
+    author_name: string;
+    page_id: string | null;
+  }
+
+  const searchForm = document.querySelector<HTMLFormElement>("#global-search-form");
+  const searchInput = document.querySelector<HTMLInputElement>("#global-search-input");
+  const searchStatus = document.querySelector<HTMLParagraphElement>("#search-status");
+  const resultsList = document.querySelector<HTMLDivElement>("#search-results");
+  const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>(".search-tab"));
+
+  if (!searchForm || !searchInput || !searchStatus || !resultsList || filterButtons.length !== 4) {
+    throw new Error("The search page could not be initialized.");
+  }
+
+  let results: SearchResult[] = [];
+  let activeFilter: SearchFilter = "all";
+  let debounceTimer: number | undefined;
+  let requestSequence = 0;
+  let emptyMessage = "Enter a search term to get started.";
+  let verifiedProfileIds = new Set<string>();
+  let verifiedPageIds = new Set<string>();
+  let postAuthors = new Map<string, SearchPostAuthor>();
+  let connectionDegrees = new Map<string, 1 | 2 | 3>();
+
+  const setStatus = (message: string, kind: "error" | "success" | "info" = "info") => {
+    searchStatus.textContent = message;
+    searchStatus.dataset.kind = kind;
+    searchStatus.hidden = !message;
+  };
+
+  const isSearchResult = (value: unknown): value is SearchResult => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return (row.kind === "person" || row.kind === "post" || row.kind === "hashtag")
+      && typeof row.result_id === "string"
+      && typeof row.title === "string"
+      && typeof row.subtitle === "string"
+      && typeof row.description === "string"
+      && typeof row.created_at === "string"
+      && typeof row.rank === "number";
+  };
+
+  const isSearchPostAuthor = (value: unknown): value is SearchPostAuthor => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && typeof row.author_id === "string"
+      && typeof row.author_name === "string"
+      && (typeof row.page_id === "string" || row.page_id === null);
+  };
+
+  const hrefFor = (result: SearchResult) => {
+    if (result.kind === "person") {
+      return result.subtitle.startsWith("@")
+        ? `/member?u=${encodeURIComponent(result.subtitle.slice(1))}`
+        : `/member?user=${encodeURIComponent(result.result_id)}`;
+    }
+    if (result.kind === "hashtag") {
+      return `/hashtag/${encodeURIComponent(result.title.replace(/^#/, ""))}`;
+    }
+    return `/social#post-${encodeURIComponent(result.result_id)}`;
+  };
+
+  const renderResults = () => {
+    resultsList.replaceChildren();
+    const filteredResults = activeFilter === "all"
+      ? results
+      : results.filter((result) => result.kind === activeFilter);
+
+    if (!filteredResults.length) {
+      const empty = document.createElement("div");
+      empty.className = "search-empty";
+      empty.textContent = results.length ? "No results in this category." : emptyMessage;
+      resultsList.append(empty);
+      return;
+    }
+
+    for (const result of filteredResults) {
+      const link = document.createElement("a");
+      link.className = "search-result";
+      link.href = hrefFor(result);
+      const title = document.createElement("strong");
+      title.className = "search-result-title";
+      title.textContent = result.title;
+      if (result.kind === "person" && verifiedProfileIds.has(result.result_id)) {
+        title.append(createVerifiedBadge());
+      }
+      if (result.kind === "person") {
+        const degree = connectionDegrees.get(result.result_id);
+        if (degree) title.append(createConnectionDegreeBadge(degree));
+      }
+      const meta = document.createElement("span");
+      meta.className = "search-result-meta";
+      if (result.kind === "post") {
+        const author = postAuthors.get(result.result_id);
+        meta.textContent = author
+          ? `by ${author.author_name} · ${result.subtitle}`
+          : result.subtitle;
+        if (
+          author
+          && ((author.page_id && verifiedPageIds.has(author.page_id))
+            || (!author.page_id && verifiedProfileIds.has(author.author_id)))
+        ) {
+          meta.append(createVerifiedBadge());
+        }
+      } else {
+        meta.textContent = result.subtitle;
+      }
+      link.append(title, meta);
+      if (result.description) {
+        const description = document.createElement("p");
+        description.className = "search-result-description";
+        description.textContent = result.description;
+        link.append(description);
+      }
+      resultsList.append(link);
+    }
+  };
+
+  const runSearch = async (rawQuery: string) => {
+    const query = rawQuery.trim();
+    const sequence = ++requestSequence;
+    results = [];
+    verifiedProfileIds = new Set();
+    verifiedPageIds = new Set();
+    postAuthors = new Map();
+    connectionDegrees = new Map();
+    emptyMessage = query.length >= 2
+      ? "Searching…"
+      : query
+        ? "Enter at least 2 characters to search."
+        : "Enter a search term to get started.";
+    renderResults();
+    if (query.length < 2) {
+      setStatus(query ? "Enter at least 2 characters to search." : "Enter a search term to get started.");
+      return;
+    }
+    if (!supabase) {
+      emptyMessage = "Search is unavailable.";
+      renderResults();
+      setStatus("Supabase is not configured for this build.", "error");
+      return;
+    }
+
+    setStatus("Searching…", "success");
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      const user = sessionData.session?.user;
+      if (!user) {
+        const nextPath = `/search?q=${encodeURIComponent(query)}`;
+        window.location.replace(`/login?next=${encodeURIComponent(nextPath)}`);
+        return;
+      }
+
+      const { data, error } = await supabase.rpc("search_all", {
+        query,
+        viewer_id: user.id,
+      });
+      if (error) throw error;
+      if (!Array.isArray(data) || !data.every(isSearchResult)) {
+        throw new Error("Search returned data in an unexpected format.");
+      }
+      if (sequence !== requestSequence) return;
+      const nextVerifiedProfileIds = new Set<string>();
+      const nextVerifiedPageIds = new Set<string>();
+      const nextPostAuthors = new Map<string, SearchPostAuthor>();
+      const nextConnectionDegrees = new Map<string, 1 | 2 | 3>();
+      const postIds = [...new Set(data.filter((result) => result.kind === "post").map((result) => result.result_id))];
+      if (postIds.length) {
+        const { data: authorData, error: authorError } = await supabase
+          .from("posts")
+          .select("id,author_id,author_name,page_id")
+          .in("id", postIds);
+        if (authorError) throw authorError;
+        if (!Array.isArray(authorData) || !authorData.every(isSearchPostAuthor)) {
+          throw new Error("Search post authors returned data in an unexpected format.");
+        }
+        authorData.forEach((author) => nextPostAuthors.set(author.id, author));
+        const [profileIds, pageIds] = await Promise.all([
+          loadVerifiedProfileIds(
+            supabase,
+            authorData.filter((author) => author.page_id === null).map((author) => author.author_id),
+          ),
+          loadVerifiedPageIds(
+            supabase,
+            authorData.flatMap((author) => author.page_id ? [author.page_id] : []),
+          ),
+        ]);
+        profileIds.forEach((id) => nextVerifiedProfileIds.add(id));
+        pageIds.forEach((id) => nextVerifiedPageIds.add(id));
+      }
+      const personIds = data
+        .filter((result) => result.kind === "person")
+        .map((result) => result.result_id);
+      if (personIds.length) {
+        const [personVerifiedIds, degreeResult] = await Promise.all([
+          loadVerifiedProfileIds(supabase, personIds),
+          supabase.rpc("get_connection_degrees", { target_ids: personIds }),
+        ]);
+        if (degreeResult.error) throw degreeResult.error;
+        if (!Array.isArray(degreeResult.data) || !degreeResult.data.every(isConnectionDegreeResult)) {
+          throw new Error("Connection degrees returned data in an unexpected format.");
+        }
+        degreeResult.data.forEach((row) => {
+          if (personIds.includes(row.target_id) && row.connection_degree !== null) {
+            nextConnectionDegrees.set(row.target_id, row.connection_degree);
+          }
+        });
+        personVerifiedIds.forEach((id) => nextVerifiedProfileIds.add(id));
+      }
+      if (sequence !== requestSequence) return;
+      results = data;
+      verifiedProfileIds = nextVerifiedProfileIds;
+      verifiedPageIds = nextVerifiedPageIds;
+      postAuthors = nextPostAuthors;
+      connectionDegrees = nextConnectionDegrees;
+      emptyMessage = "No results found.";
+      renderResults();
+      setStatus(
+        results.length
+          ? `${results.length} ${results.length === 1 ? "result" : "results"} found.`
+          : "No results found.",
+        "success",
+      );
+    } catch (error) {
+      if (sequence !== requestSequence) return;
+      emptyMessage = "Search results are unavailable. Try again.";
+      renderResults();
+      setStatus(
+        `Could not search iConi: ${error instanceof Error ? error.message : "Please try again."}`,
+        "error",
+      );
+    }
+  };
+
+  searchForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    window.clearTimeout(debounceTimer);
+    const query = searchInput.value.trim();
+    const searchUrl = query ? `/search?q=${encodeURIComponent(query)}` : "/search";
+    window.history.replaceState(null, "", searchUrl);
+    void runSearch(query);
+  });
+
+  searchInput.addEventListener("input", () => {
+    window.clearTimeout(debounceTimer);
+    debounceTimer = window.setTimeout(() => {
+      const query = searchInput.value.trim();
+      const searchUrl = query ? `/search?q=${encodeURIComponent(query)}` : "/search";
+      window.history.replaceState(null, "", searchUrl);
+      void runSearch(query);
+    }, 300);
+  });
+
+  filterButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const nextFilter = button.dataset.kind;
+      if (nextFilter !== "all" && nextFilter !== "person" && nextFilter !== "post" && nextFilter !== "hashtag") {
+        return;
+      }
+      activeFilter = nextFilter;
+      filterButtons.forEach((filterButton) => {
+        filterButton.setAttribute("aria-pressed", String(filterButton === button));
+      });
+      renderResults();
+    });
+  });
+
+  const initialQuery = new URLSearchParams(window.location.search).get("q") ?? "";
+  searchInput.value = initialQuery;
+  void runSearch(initialQuery);
+</script>

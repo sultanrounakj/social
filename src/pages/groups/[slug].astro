@@ -1,0 +1,717 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+
+export function getStaticPaths() {
+  return [{ params: { slug: "_dynamic" } }];
+}
+
+const { slug } = Astro.params;
+if (!slug) throw new Error("A group URL is required.");
+---
+
+<SocialLayout title="Group" description="A community on iConi." activePage="groups">
+  <main class="social-main group-detail-page" data-group-slug={slug}>
+    <a class="group-back-link" href="/groups">← All groups</a>
+    <section class="social-intro group-detail-intro" aria-labelledby="group-heading">
+      <p class="social-kicker">iConi community</p>
+      <h1 id="group-heading">Loading group…</h1>
+      <p id="group-description"></p>
+      <div id="group-summary" class="group-summary"></div>
+      <div id="group-membership-actions" class="group-membership-actions"></div>
+    </section>
+
+    <p id="group-status" class="feed-status" role="status" aria-live="polite">Loading group…</p>
+    <div id="private-group-request" class="feed-card private-group-request" hidden></div>
+
+    <div id="group-content" class="group-detail-grid" hidden>
+      <div class="group-detail-main">
+        <section id="group-post-form-card" class="feed-card" aria-labelledby="group-post-form-heading" hidden>
+          <h2 id="group-post-form-heading" class="feed-card-heading">Post to this group</h2>
+          <form id="group-post-form" class="group-post-form">
+            <div class="group-post-row">
+              <input name="title" type="text" maxlength="140" placeholder="Give your post a title" aria-label="Post title" required />
+              <select name="category" aria-label="Post category">
+                <option value="Community">Community</option>
+                <option value="Building">Building</option>
+                <option value="Design">Design</option>
+                <option value="Learning">Learning</option>
+                <option value="Campus">Campus</option>
+                <option value="Question">Question</option>
+              </select>
+            </div>
+            <textarea name="excerpt" maxlength="420" rows="3" placeholder="Share with group members…" aria-label="Post text"></textarea>
+            <p id="group-post-status" class="form-message" role="status" aria-live="polite" hidden></p>
+            <div class="group-form-actions">
+              <button id="group-post-submit" class="primary-button" type="submit">Publish to group</button>
+            </div>
+          </form>
+        </section>
+        <section class="feed-card group-posts-section" aria-labelledby="group-posts-heading">
+          <h2 id="group-posts-heading" class="feed-card-heading">Group posts</h2>
+          <div id="group-posts" class="feed-list"></div>
+        </section>
+      </div>
+
+      <aside class="group-detail-aside">
+        <section class="feed-card" aria-labelledby="group-about-heading">
+          <h2 id="group-about-heading" class="feed-card-heading">About</h2>
+          <p id="group-about" class="group-about-text"></p>
+          <p id="group-created" class="group-created-label"></p>
+        </section>
+        <section class="feed-card" aria-labelledby="group-members-heading">
+          <h2 id="group-members-heading" class="feed-card-heading">Members</h2>
+          <div id="group-members" class="group-members-list"></div>
+        </section>
+        <section id="group-admin-panel" class="feed-card group-admin-panel" aria-labelledby="group-admin-heading" hidden>
+          <h2 id="group-admin-heading" class="feed-card-heading">Group admin</h2>
+          <h3>Join requests</h3>
+          <div id="group-requests" class="group-requests-list"></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</SocialLayout>
+
+<script>
+  import { edgeFunctionMessage, rateLimitMessage } from "../../lib/edge-function";
+  import { supabase } from "../../lib/supabase";
+
+  interface GroupRow {
+    id: string;
+    name: string;
+    slug: string;
+    description: string;
+    privacy: "public" | "private";
+    created_by: string;
+    created_at: string;
+  }
+
+  interface GroupAccess {
+    group_id: string;
+    privacy: "public" | "private";
+    member_role: "member" | "moderator" | "admin" | null;
+    request_status: "pending" | "approved" | "rejected" | null;
+    is_banned: boolean;
+    can_moderate: boolean;
+  }
+
+  interface GroupMember {
+    user_id: string;
+    display_name: string;
+    handle: string | null;
+    role: "member" | "moderator" | "admin";
+    joined_at: string;
+  }
+
+  interface GroupPost {
+    id: string;
+    title: string;
+    category: string;
+    excerpt: string;
+    author_id: string;
+    created_at: string;
+  }
+
+  const page = document.querySelector<HTMLElement>(".group-detail-page");
+  const heading = document.querySelector<HTMLHeadingElement>("#group-heading");
+  const description = document.querySelector<HTMLParagraphElement>("#group-description");
+  const summary = document.querySelector<HTMLDivElement>("#group-summary");
+  const membershipActions = document.querySelector<HTMLDivElement>("#group-membership-actions");
+  const status = document.querySelector<HTMLParagraphElement>("#group-status");
+  const privateRequest = document.querySelector<HTMLDivElement>("#private-group-request");
+  const groupContent = document.querySelector<HTMLDivElement>("#group-content");
+  const groupAbout = document.querySelector<HTMLParagraphElement>("#group-about");
+  const groupCreated = document.querySelector<HTMLParagraphElement>("#group-created");
+  const membersList = document.querySelector<HTMLDivElement>("#group-members");
+  const postsList = document.querySelector<HTMLDivElement>("#group-posts");
+  const postFormCard = document.querySelector<HTMLElement>("#group-post-form-card");
+  const postForm = document.querySelector<HTMLFormElement>("#group-post-form");
+  const postStatus = document.querySelector<HTMLParagraphElement>("#group-post-status");
+  const postSubmit = document.querySelector<HTMLButtonElement>("#group-post-submit");
+  const adminPanel = document.querySelector<HTMLElement>("#group-admin-panel");
+  const requestsList = document.querySelector<HTMLDivElement>("#group-requests");
+
+  if (
+    !page || !heading || !description || !summary || !membershipActions || !status ||
+    !privateRequest || !groupContent || !groupAbout || !groupCreated || !membersList ||
+    !postsList || !postFormCard || !postForm || !postStatus || !postSubmit ||
+    !adminPanel || !requestsList
+  ) {
+    throw new Error("The group page could not be initialized.");
+  }
+
+  const requestedSlug = window.location.pathname.split("/").filter(Boolean).at(-1);
+  const routeSlug = requestedSlug && requestedSlug !== "_dynamic"
+    ? requestedSlug
+    : page.dataset.groupSlug?.split("/").filter(Boolean).at(-1);
+  const slug = routeSlug && routeSlug !== "_dynamic"
+    ? decodeURIComponent(routeSlug)
+    : routeSlug;
+  if (!slug) throw new Error("The group URL is missing its slug.");
+
+  let group: GroupRow | null = null;
+  let access: GroupAccess | null = null;
+  let signedInUserId: string | null = null;
+
+  const setStatus = (element: HTMLElement, message: string, isError = false) => {
+    element.textContent = message;
+    element.dataset.kind = isError ? "error" : "info";
+    element.hidden = !message;
+  };
+
+  const isGroup = (value: unknown): value is GroupRow => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string" && typeof row.name === "string"
+      && typeof row.slug === "string" && typeof row.description === "string"
+      && (row.privacy === "public" || row.privacy === "private")
+      && typeof row.created_by === "string" && typeof row.created_at === "string";
+  };
+
+  const isGroupAccess = (value: unknown): value is GroupAccess => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.group_id === "string"
+      && (row.privacy === "public" || row.privacy === "private")
+      && (row.member_role === null || row.member_role === "member" || row.member_role === "moderator" || row.member_role === "admin")
+      && (row.request_status === null || row.request_status === "pending" || row.request_status === "approved" || row.request_status === "rejected")
+      && typeof row.is_banned === "boolean"
+      && typeof row.can_moderate === "boolean";
+  };
+
+  const isMember = (value: unknown): value is GroupMember => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.user_id === "string"
+      && typeof row.display_name === "string"
+      && (typeof row.handle === "string" || row.handle === null)
+      && (row.role === "member" || row.role === "moderator" || row.role === "admin")
+      && typeof row.joined_at === "string";
+  };
+
+  const isGroupPost = (value: unknown): value is GroupPost => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && typeof row.title === "string"
+      && typeof row.category === "string"
+      && typeof row.excerpt === "string"
+      && typeof row.author_id === "string"
+      && typeof row.created_at === "string";
+  };
+
+  const formatDate = (date: string) => {
+    const parsed = new Date(date);
+    return Number.isNaN(parsed.getTime())
+      ? "Date unavailable"
+      : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(parsed);
+  };
+
+  const makeEmpty = (message: string) => {
+    const empty = document.createElement("div");
+    empty.className = "feed-empty";
+    const text = document.createElement("span");
+    text.textContent = message;
+    empty.append(text);
+    return empty;
+  };
+
+  const invokeGroupAction = async (action: string, payload: Record<string, unknown>) => {
+    if (!supabase) throw new Error("Groups are unavailable until Supabase is configured.");
+    const { error } = await supabase.functions.invoke("social-write", { body: { action, payload } });
+    if (error) {
+      const message = rateLimitMessage(error, "posting in groups") ?? await edgeFunctionMessage(error);
+      throw new Error(message ?? "That group action could not be completed.");
+    }
+  };
+
+  const renderMembershipActions = () => {
+    membershipActions.replaceChildren();
+    if (!group || !access) return;
+    if (!signedInUserId) {
+      const signIn = document.createElement("a");
+      signIn.className = "secondary-button";
+      signIn.href = "/login";
+      signIn.textContent = group.privacy === "private" ? "Sign in to request access" : "Sign in to join";
+      membershipActions.append(signIn);
+      return;
+    }
+    if (access.is_banned) {
+      const note = document.createElement("span");
+      note.className = "group-membership-note";
+      note.textContent = "You cannot join this group.";
+      membershipActions.append(note);
+      return;
+    }
+    if (access.member_role) {
+      const label = document.createElement("span");
+      label.className = "group-role-label";
+      label.textContent = access.member_role;
+      membershipActions.append(label);
+      if (group.created_by !== signedInUserId) {
+        const leave = document.createElement("button");
+        leave.className = "secondary-button";
+        leave.type = "button";
+        leave.textContent = "Leave group";
+        leave.addEventListener("click", () => void runAction(leave, async () => {
+          await invokeGroupAction("leave_group", { group_id: group?.id });
+          window.location.reload();
+        }));
+        membershipActions.append(leave);
+      }
+      return;
+    }
+    if (group.privacy === "private" && access.request_status === "approved") {
+      const approved = document.createElement("span");
+      approved.className = "group-role-label";
+      approved.textContent = "Access approved";
+      membershipActions.append(approved);
+      return;
+    }
+    if (group.privacy === "private" && access.request_status === "pending") {
+      const pending = document.createElement("span");
+      pending.className = "group-pending-label";
+      pending.textContent = "Request pending";
+      membershipActions.append(pending);
+      return;
+    }
+    const join = document.createElement("button");
+    join.className = "primary-button";
+    join.type = "button";
+    join.textContent = group.privacy === "private" ? "Request to Join" : "Join Group";
+    join.addEventListener("click", () => void runAction(join, async () => {
+      const { data, error } = await supabase!.functions.invoke<{ status: string }>("social-write", {
+        body: { action: "join_group", payload: { group_id: group?.id, slug } },
+      });
+      if (error) {
+        const message = rateLimitMessage(error, "joining groups") ?? await edgeFunctionMessage(error);
+        throw new Error(message ?? "Your group request could not be saved.");
+      }
+      if (data?.status === "pending") {
+        if (access) access.request_status = "pending";
+        renderMembershipActions();
+        setStatus(status, "Your request to join is pending.");
+      } else {
+        window.location.reload();
+      }
+    }));
+    membershipActions.append(join);
+  };
+
+  const runAction = async (button: HTMLButtonElement, action: () => Promise<void>) => {
+    button.disabled = true;
+    try {
+      await action();
+    } catch (error) {
+      console.error("Could not complete the group action:", error);
+      setStatus(status, error instanceof Error ? error.message : "The group action failed.", true);
+    } finally {
+      button.disabled = false;
+    }
+  };
+
+  const renderPrivateRequest = () => {
+    heading.textContent = "Private group";
+    description.textContent = "This group is private. Members can see its posts and details.";
+    summary.replaceChildren();
+    groupContent.hidden = true;
+    privateRequest.hidden = false;
+    privateRequest.replaceChildren();
+    const title = document.createElement("h2");
+    title.textContent = "Request access";
+    const note = document.createElement("p");
+    note.textContent = "Request to join to see the group feed and member list.";
+    privateRequest.append(title, note);
+    if (!signedInUserId) {
+      const login = document.createElement("a");
+      login.className = "primary-button";
+      login.href = "/login";
+      login.textContent = "Sign in to request access";
+      privateRequest.append(login);
+      return;
+    }
+    if (access?.is_banned) {
+      note.textContent = "You cannot join this group.";
+      return;
+    }
+    if (access?.request_status === "pending") {
+      const pending = document.createElement("span");
+      pending.className = "group-pending-label";
+      pending.textContent = "Request pending";
+      privateRequest.append(pending);
+      return;
+    }
+    if (access?.request_status === "approved") {
+      note.textContent = "Your request was approved. Refresh this page to open the group.";
+      return;
+    }
+    const request = document.createElement("button");
+    request.className = "primary-button";
+    request.type = "button";
+    request.textContent = "Request to Join";
+    request.addEventListener("click", () => void runAction(request, async () => {
+      const { data, error } = await supabase!.functions.invoke<{ status: string; group_id: string }>("social-write", {
+        body: { action: "join_group", payload: { slug } },
+      });
+      if (error) {
+        const message = rateLimitMessage(error, "joining groups") ?? await edgeFunctionMessage(error);
+        throw new Error(message ?? "Your request could not be saved.");
+      }
+      if (data?.status !== "pending" || typeof data.group_id !== "string") {
+        throw new Error("The group request returned an unexpected response.");
+      }
+      access = {
+        group_id: data.group_id,
+        privacy: "private",
+        member_role: null,
+        request_status: "pending",
+        is_banned: false,
+        can_moderate: false,
+      };
+      renderPrivateRequest();
+      setStatus(status, "Your request to join is pending.");
+    }));
+    privateRequest.append(request);
+  };
+
+  const renderMembers = (members: GroupMember[]) => {
+    membersList.replaceChildren();
+    if (!members.length) {
+      membersList.append(makeEmpty("No visible members yet."));
+      return;
+    }
+    for (const member of members) {
+      const row = document.createElement("div");
+      row.className = "group-member-row";
+      const identity = document.createElement("div");
+      const name = document.createElement("strong");
+      name.textContent = member.display_name;
+      identity.append(name);
+      if (member.handle) {
+        const handle = document.createElement("span");
+        handle.textContent = `@${member.handle}`;
+        identity.append(handle);
+      }
+      const role = document.createElement("span");
+      role.className = "group-member-role";
+      role.textContent = member.role;
+      row.append(identity, role);
+
+      if (
+        access?.can_moderate
+        && member.user_id !== signedInUserId
+        && (member.role === "member" || group?.created_by === signedInUserId)
+      ) {
+        const actions = document.createElement("div");
+        actions.className = "group-member-actions";
+        for (const [action, label] of [
+          ["remove_group_member", "Remove"],
+          ["ban_group_member", "Ban"],
+        ] as const) {
+          const button = document.createElement("button");
+          button.className = "secondary-button";
+          button.type = "button";
+          button.textContent = label;
+          button.addEventListener("click", () => void runAction(button, async () => {
+            await invokeGroupAction(action, { group_id: group?.id, user_id: member.user_id });
+            await loadGroupContent();
+          }));
+          actions.append(button);
+        }
+        row.append(actions);
+      }
+      membersList.append(row);
+    }
+  };
+
+  const renderPosts = (posts: GroupPost[]) => {
+    postsList.replaceChildren();
+    if (!posts.length) {
+      postsList.append(makeEmpty("No posts yet. Start the conversation."));
+      return;
+    }
+    for (const post of posts) {
+      const card = document.createElement("article");
+      card.className = "feed-post group-post-card";
+      const author = document.createElement("p");
+      author.className = "post-meta";
+      author.textContent = `${post.category} · ${formatDate(post.created_at)}`;
+      const title = document.createElement("h3");
+      title.className = "post-title";
+      title.textContent = post.title;
+      const text = document.createElement("p");
+      text.className = "post-excerpt";
+      text.textContent = post.excerpt;
+      const link = document.createElement("a");
+      link.className = "group-post-link";
+      link.href = `/social#post-${encodeURIComponent(post.id)}`;
+      link.textContent = "Open post";
+      card.append(author, title, text, link);
+      postsList.append(card);
+    }
+  };
+
+  const renderRequests = (requests: Array<{ user_id: string; created_at: string }>) => {
+    requestsList.replaceChildren();
+    if (!requests.length) {
+      requestsList.append(makeEmpty("No pending join requests."));
+      return;
+    }
+    for (const request of requests) {
+      const row = document.createElement("div");
+      row.className = "group-request-row";
+      const identity = document.createElement("span");
+      identity.textContent = `Join request · ${formatDate(request.created_at)}`;
+      const actions = document.createElement("div");
+      actions.className = "group-member-actions";
+      for (const [decision, label] of [
+        ["approved", "Approve"],
+        ["rejected", "Reject"],
+      ] as const) {
+        const button = document.createElement("button");
+        button.className = decision === "approved" ? "primary-button" : "secondary-button";
+        button.type = "button";
+        button.textContent = label;
+        button.addEventListener("click", () => void runAction(button, async () => {
+          await invokeGroupAction("review_group_join_request", {
+            group_id: group?.id,
+            user_id: request.user_id,
+            decision,
+          });
+          await loadGroupContent();
+        }));
+        actions.append(button);
+      }
+      row.append(identity, actions);
+      requestsList.append(row);
+    }
+  };
+
+  const loadGroupContent = async () => {
+    if (!supabase || !group || !access) return;
+    const [{ data: members, error: membersError }, { data: postRows, error: postsError }] = await Promise.all([
+      supabase.rpc("list_social_group_members", { target_group_id: group.id }),
+      supabase.from("group_posts")
+        .select("created_at,posts(id,title,category,excerpt,author_id,created_at,status)")
+        .eq("group_id", group.id)
+        .order("created_at", { ascending: false })
+        .limit(50),
+    ]);
+    if (membersError || postsError) throw membersError ?? postsError;
+    if (!Array.isArray(members) || !members.every(isMember)) {
+      throw new Error("The group member list returned an unexpected response.");
+    }
+    if (!Array.isArray(postRows)) throw new Error("The group feed returned an unexpected response.");
+    const posts = postRows.flatMap((row: unknown) => {
+      if (typeof row !== "object" || row === null || !("posts" in row)) return [];
+      const nested = row.posts;
+      return isGroupPost(nested) ? [nested] : [];
+    });
+    renderMembers(members);
+    renderPosts(posts);
+
+    if (access.can_moderate) {
+      adminPanel.hidden = false;
+      const { data: requests, error: requestsError } = await supabase.from("group_join_requests")
+        .select("user_id,created_at")
+        .eq("group_id", group.id)
+        .eq("status", "pending")
+        .order("created_at", { ascending: true });
+      if (requestsError) throw requestsError;
+      renderRequests(Array.isArray(requests) ? requests.filter((request): request is { user_id: string; created_at: string } =>
+        typeof request.user_id === "string" && typeof request.created_at === "string"
+      ) : []);
+    } else {
+      adminPanel.hidden = true;
+    }
+  };
+
+  const loadGroup = async () => {
+    if (!supabase) {
+      setStatus(status, "Groups are unavailable until Supabase is configured.", true);
+      return;
+    }
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    signedInUserId = sessionData.session?.user.id ?? null;
+
+    const { data: groupData, error: groupError } = await supabase.from("groups")
+      .select("id,name,slug,description,privacy,created_by,created_at")
+      .eq("slug", slug)
+      .maybeSingle();
+    if (groupError) throw groupError;
+    if (groupData && !isGroup(groupData)) throw new Error("The group returned an unexpected response.");
+
+    if (!groupData) {
+      if (signedInUserId) {
+        const { data: accessRows, error: accessError } = await supabase.rpc("get_social_group_access", {
+          target_slug: slug,
+        });
+        if (accessError) throw accessError;
+        if (!Array.isArray(accessRows) || !accessRows.every(isGroupAccess)) {
+          throw new Error("Group access returned an unexpected response.");
+        }
+        access = accessRows[0] ?? null;
+      } else {
+        renderPrivateRequest();
+        setStatus(status, "Sign in to request access to a private group.");
+        return;
+      }
+      if (access?.privacy === "private") {
+        renderPrivateRequest();
+        setStatus(status, "Private group details are available to members only.");
+      } else {
+        heading.textContent = "Group not found";
+        description.textContent = "This group may have been removed or its URL may be incorrect.";
+        privateRequest.hidden = true;
+        groupContent.hidden = true;
+        setStatus(status, "This group is not available.", true);
+      }
+      return;
+    }
+
+    group = groupData;
+    if (signedInUserId) {
+      const { data: accessRows, error: accessError } = await supabase.rpc("get_social_group_access", {
+        target_slug: slug,
+      });
+      if (accessError) throw accessError;
+      if (!Array.isArray(accessRows) || !accessRows.every(isGroupAccess)) {
+        throw new Error("Group access returned an unexpected response.");
+      }
+      access = accessRows[0] ?? null;
+    } else {
+      access = {
+        group_id: group.id,
+        privacy: group.privacy,
+        member_role: null,
+        request_status: null,
+        is_banned: false,
+        can_moderate: false,
+      };
+    }
+    if (!access || access.is_banned) {
+      heading.textContent = "Private group";
+      description.textContent = "This group is private. Members can see its posts and details.";
+      privateRequest.hidden = false;
+      groupContent.hidden = true;
+      if (access) renderPrivateRequest();
+      setStatus(status, access?.is_banned ? "You cannot access this group." : "This group is private.");
+      return;
+    }
+    if (group.privacy === "private" && !access.member_role && access.request_status !== "approved") {
+      access.group_id = group.id;
+      renderPrivateRequest();
+      setStatus(status, "Private group details are available to members only.");
+      return;
+    }
+
+    heading.textContent = group.name;
+    document.title = `${group.name} | iConi`;
+    description.textContent = group.description || "A community on iConi.";
+    groupAbout.textContent = group.description || "No description yet.";
+    groupCreated.textContent = `Created ${formatDate(group.created_at)}`;
+    const privacy = document.createElement("span");
+    privacy.className = "group-privacy-label";
+    privacy.textContent = group.privacy;
+    summary.replaceChildren(privacy);
+    privateRequest.hidden = true;
+    groupContent.hidden = false;
+    postFormCard.hidden = !access.member_role;
+    if (access.member_role && signedInUserId) {
+      const { data: verified, error: verifiedError } = await supabase.rpc("is_verified");
+      if (verifiedError) throw verifiedError;
+      if (verified !== true) {
+        postFormCard.hidden = true;
+        setStatus(status, "Verify your email before posting in groups.");
+      } else {
+        setStatus(status, "");
+      }
+    } else {
+      setStatus(status, "");
+    }
+    renderMembershipActions();
+    await loadGroupContent();
+  };
+
+  postForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!group || !supabase) return;
+    postSubmit.disabled = true;
+    setStatus(postStatus, "Publishing your group post…");
+    const formData = new FormData(postForm);
+    try {
+      const { data, error } = await supabase.functions.invoke("social-write", {
+        body: {
+          action: "create_group_post",
+          payload: {
+            group_id: group.id,
+            title: String(formData.get("title") ?? ""),
+            category: String(formData.get("category") ?? ""),
+            excerpt: String(formData.get("excerpt") ?? ""),
+          },
+        },
+      });
+      if (error) {
+        const message = rateLimitMessage(error, "posting in groups") ?? await edgeFunctionMessage(error);
+        throw new Error(message ?? "Your group post could not be published.");
+      }
+      postForm.reset();
+      setStatus(postStatus, "Your post was published to the group.");
+      await loadGroupContent();
+    } catch (error) {
+      console.error("Could not publish the group post:", error);
+      setStatus(postStatus, error instanceof Error ? error.message : "Your group post could not be published.", true);
+    } finally {
+      postSubmit.disabled = false;
+    }
+  });
+
+  void loadGroup().catch((error: unknown) => {
+    console.error("Could not load the group:", error);
+    setStatus(status, "The group could not be loaded. Refresh to try again.", true);
+  });
+</script>
+
+<style>
+  .group-back-link { display: inline-block; margin-bottom: 18px; color: #5967ed; font-size: 10px; font-weight: 800; }
+  .group-detail-intro { padding: 21px; border: 1px solid #e8eaf0; border-radius: 15px; background: white; }
+  .group-detail-intro h1 { overflow-wrap: anywhere; }
+  .group-summary { display: flex; gap: 8px; margin-top: 12px; }
+  .group-membership-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 15px; }
+  .group-role-label, .group-pending-label { padding: 7px 10px; border-radius: 20px; background: #eef0ff; color: #4f59c9; font-size: 9px; font-weight: 800; text-transform: capitalize; }
+  .group-membership-note { color: #a32929; font-size: 10px; font-weight: 700; }
+  .group-detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) 285px; align-items: start; gap: 16px; }
+  .group-detail-main, .group-detail-aside { display: grid; min-width: 0; gap: 14px; }
+  .group-detail-aside .feed-card { min-width: 0; }
+  .group-about-text { margin: 0; color: #646a7b; font-size: 10px; line-height: 1.8; white-space: pre-wrap; }
+  .group-created-label { margin: 11px 0 0; color: #8c91a0; font-size: 8px; }
+  .group-post-form { display: grid; gap: 9px; }
+  .group-post-row { display: grid; grid-template-columns: minmax(0, 1fr) 155px; gap: 8px; }
+  .group-post-form input, .group-post-form select, .group-post-form textarea { width: 100%; min-width: 0; min-height: 39px; padding: 9px 10px; border: 1px solid #e1e3ea; border-radius: 8px; background: white; font-size: 9px; }
+  .group-post-form textarea { resize: vertical; }
+  .group-form-actions { display: flex; justify-content: end; }
+  .group-posts-section { min-width: 0; }
+  .group-post-card { padding: 15px; }
+  .group-post-card .post-meta { margin: 0 0 8px; }
+  .group-post-card .post-excerpt { white-space: pre-wrap; }
+  .group-post-link { color: #5967ed; font-size: 9px; font-weight: 800; }
+  .group-members-list, .group-requests-list { display: grid; gap: 9px; }
+  .group-member-row, .group-request-row { display: grid; gap: 8px; padding: 9px 0; border-bottom: 1px solid #eef0f4; }
+  .group-member-row > div:first-child { display: grid; gap: 3px; min-width: 0; }
+  .group-member-row strong { overflow: hidden; color: #353a4b; font-size: 9px; text-overflow: ellipsis; }
+  .group-member-row span, .group-request-row > span { color: #8a8f9e; font-size: 8px; }
+  .group-member-role { justify-self: start; color: #5967ed !important; font-weight: 800; text-transform: capitalize; }
+  .group-member-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .group-member-actions button { min-height: 29px; padding: 0 9px; font-size: 8px; }
+  .group-admin-panel h3 { margin: 15px 0 8px; font-size: 9px; }
+  .private-group-request { margin-top: 14px; }
+  .private-group-request h2 { margin: 0 0 8px; font: 700 20px "Bricolage Grotesque", sans-serif; }
+  .private-group-request p { margin: 0 0 15px; color: #777d8e; font-size: 10px; line-height: 1.7; }
+  .private-group-request .primary-button { display: inline-flex; align-items: center; }
+  @media (max-width: 760px) {
+    .group-detail-grid { grid-template-columns: minmax(0, 1fr); }
+    .group-detail-aside { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); align-items: start; }
+  }
+  @media (max-width: 520px) { .group-post-row { grid-template-columns: minmax(0, 1fr); } }
+</style>

@@ -1,0 +1,481 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+
+export function getStaticPaths() {
+  return [{ params: { id: "_dynamic" } }];
+}
+
+const { id } = Astro.params;
+if (!id) throw new Error("A job URL is required.");
+---
+
+<SocialLayout title="Job" description="Job details and applications on iConi." activePage="jobs">
+  <main class="social-main job-detail-page" data-job-id={id}>
+    <a class="job-back-link" href="/jobs">← All jobs</a>
+    <p id="job-detail-status" class="feed-status" role="status" aria-live="polite">Loading job…</p>
+    <div id="job-detail-content" class="job-detail-grid" hidden>
+      <div class="job-detail-main">
+        <section class="feed-card job-detail-heading">
+          <p id="job-detail-type" class="social-kicker"></p>
+          <h1 id="job-detail-title"></h1>
+          <p id="job-detail-meta" class="job-detail-meta"></p>
+          <p id="job-detail-poster" class="job-detail-poster"></p>
+        </section>
+        <section class="feed-card job-description-card" aria-labelledby="job-description-heading">
+          <h2 id="job-description-heading" class="feed-card-heading">About the role</h2>
+          <p id="job-detail-description" class="job-detail-description"></p>
+        </section>
+      </div>
+      <aside class="job-detail-aside">
+        <section id="job-apply-card" class="feed-card job-apply-card" aria-labelledby="job-apply-heading" hidden>
+          <h2 id="job-apply-heading" class="feed-card-heading">Apply for this job</h2>
+          <p id="job-application-state" class="job-application-state" hidden></p>
+          <p id="job-apply-signin" class="form-help" hidden></p>
+          <form id="job-apply-form" class="job-form" hidden>
+            <label for="job-saved-resume">Choose a saved resume</label>
+            <select id="job-saved-resume" name="resume_id"></select>
+            <p class="form-help">Your primary resume is selected automatically when available.</p>
+            <label for="job-resume">Or upload a new resume <span>(PDF, DOC or DOCX · up to 5 MB)</span></label>
+            <input id="job-resume" name="resume" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+            <label for="job-cover-note">Cover note <span>(optional)</span></label>
+            <textarea id="job-cover-note" name="cover_note" maxlength="3000" rows="5"></textarea>
+            <p id="job-apply-status" class="form-message" role="status" aria-live="polite" hidden></p>
+            <button id="job-apply-submit" class="primary-button" type="submit">Submit application</button>
+          </form>
+        </section>
+        <section id="job-applicants-card" class="feed-card job-applicants-card" aria-labelledby="job-applicants-heading" hidden>
+          <h2 id="job-applicants-heading" class="feed-card-heading">Applicants</h2>
+          <p id="job-applicants-status" class="form-help" role="status" aria-live="polite"></p>
+          <div id="job-applicants-list" class="job-applicants-list"></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</SocialLayout>
+
+<script>
+  import { edgeFunctionMessage, rateLimitMessage } from "../../lib/edge-function";
+  import { supabase } from "../../lib/supabase";
+
+  type EmploymentType = "full-time" | "part-time" | "contract" | "internship";
+  type ApplicationStatus = "submitted" | "reviewed" | "rejected" | "hired";
+
+  interface JobDetails {
+    id: string;
+    page_id: string | null;
+    posted_by: string;
+    title: string;
+    description: string;
+    location: string;
+    is_remote: boolean;
+    employment_type: EmploymentType;
+    salary_range: string;
+    status: "open" | "closed";
+    created_at: string;
+  }
+
+  interface JobApplication {
+    id: string;
+    applicant_id: string;
+    applicant_name: string;
+    username: string | null;
+    cover_note: string;
+    status: ApplicationStatus;
+    created_at: string;
+  }
+
+  interface ManagedResume {
+    id: string;
+    filename: string;
+    is_primary: boolean;
+  }
+
+  const pageElement = document.querySelector<HTMLElement>(".job-detail-page");
+  const status = document.querySelector<HTMLParagraphElement>("#job-detail-status");
+  const content = document.querySelector<HTMLDivElement>("#job-detail-content");
+  const typeLabel = document.querySelector<HTMLParagraphElement>("#job-detail-type");
+  const title = document.querySelector<HTMLHeadingElement>("#job-detail-title");
+  const meta = document.querySelector<HTMLParagraphElement>("#job-detail-meta");
+  const poster = document.querySelector<HTMLParagraphElement>("#job-detail-poster");
+  const description = document.querySelector<HTMLParagraphElement>("#job-detail-description");
+  const applyCard = document.querySelector<HTMLElement>("#job-apply-card");
+  const applicationState = document.querySelector<HTMLParagraphElement>("#job-application-state");
+  const applySignin = document.querySelector<HTMLParagraphElement>("#job-apply-signin");
+  const applyForm = document.querySelector<HTMLFormElement>("#job-apply-form");
+  const savedResumeSelect = document.querySelector<HTMLSelectElement>("#job-saved-resume");
+  const resumeInput = document.querySelector<HTMLInputElement>("#job-resume");
+  const coverNoteInput = document.querySelector<HTMLTextAreaElement>("#job-cover-note");
+  const applyStatus = document.querySelector<HTMLParagraphElement>("#job-apply-status");
+  const applySubmit = document.querySelector<HTMLButtonElement>("#job-apply-submit");
+  const applicantsCard = document.querySelector<HTMLElement>("#job-applicants-card");
+  const applicantsStatus = document.querySelector<HTMLParagraphElement>("#job-applicants-status");
+  const applicantsList = document.querySelector<HTMLDivElement>("#job-applicants-list");
+
+  if (
+    !pageElement || !status || !content || !typeLabel || !title || !meta || !poster || !description ||
+    !applyCard || !applicationState || !applySignin || !applyForm || !savedResumeSelect || !resumeInput ||
+    !coverNoteInput || !applyStatus || !applySubmit || !applicantsCard ||
+    !applicantsStatus || !applicantsList
+  ) {
+    throw new Error("Job details could not be initialized.");
+  }
+
+  const requestedId = window.location.pathname.split("/").filter(Boolean).at(-1);
+  const routeId = requestedId && requestedId !== "_dynamic" ? requestedId : pageElement.dataset.jobId;
+  const jobId = routeId && routeId !== "_dynamic" ? decodeURIComponent(routeId) : routeId;
+  if (!jobId) throw new Error("The job URL is missing its ID.");
+
+  let currentUserId: string | null = null;
+  let job: JobDetails | null = null;
+  const acceptedResumeTypes = new Set([
+    "application/pdf",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ]);
+  const maxResumeSize = 5 * 1024 * 1024;
+
+  const setStatus = (element: HTMLElement, message: string, isError = false) => {
+    element.textContent = message;
+    element.dataset.kind = isError ? "error" : "info";
+    element.hidden = !message;
+  };
+
+  const isJobDetails = (value: unknown): value is JobDetails => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && (typeof row.page_id === "string" || row.page_id === null)
+      && typeof row.posted_by === "string"
+      && typeof row.title === "string"
+      && typeof row.description === "string"
+      && typeof row.location === "string"
+      && typeof row.is_remote === "boolean"
+      && (row.employment_type === "full-time" || row.employment_type === "part-time"
+        || row.employment_type === "contract" || row.employment_type === "internship")
+      && typeof row.salary_range === "string"
+      && (row.status === "open" || row.status === "closed")
+      && typeof row.created_at === "string";
+  };
+
+  const isApplicationStatus = (value: unknown): value is ApplicationStatus =>
+    value === "submitted" || value === "reviewed" || value === "rejected" || value === "hired";
+
+  const isJobApplication = (value: unknown): value is JobApplication => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && typeof row.applicant_id === "string"
+      && typeof row.applicant_name === "string"
+      && (typeof row.username === "string" || row.username === null)
+      && typeof row.cover_note === "string"
+      && isApplicationStatus(row.status)
+      && typeof row.created_at === "string";
+  };
+
+  const isManagedResume = (value: unknown): value is ManagedResume => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && typeof row.filename === "string"
+      && typeof row.is_primary === "boolean";
+  };
+
+  const formatDate = (value: string) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? "Date unavailable"
+      : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(date);
+  };
+
+  const invokeJobAction = async (action: string, payload: Record<string, unknown>) => {
+    if (!supabase) throw new Error("Job actions are unavailable until Supabase is configured.");
+    const { data, error } = await supabase.functions.invoke("social-write", { body: { action, payload } });
+    if (error) {
+      const label = action === "apply_job" ? "job applications" : "job review";
+      const message = rateLimitMessage(error, label) ?? await edgeFunctionMessage(error);
+      throw new Error(message ?? "That job action could not be completed.");
+    }
+    return data as unknown;
+  };
+
+  const loadSavedResumes = async (preferredId?: string) => {
+    if (!supabase || !currentUserId) return;
+    const { data, error } = await supabase.from("resumes")
+      .select("id,filename,is_primary")
+      .eq("user_id", currentUserId)
+      .order("uploaded_at", { ascending: false });
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isManagedResume)) {
+      throw new Error("Your saved resumes returned an unexpected response.");
+    }
+    savedResumeSelect.replaceChildren();
+    if (!data.length) {
+      savedResumeSelect.add(new Option("No saved resumes — upload one below", ""));
+      return;
+    }
+    for (const resume of data) {
+      savedResumeSelect.add(new Option(
+        `${resume.filename}${resume.is_primary ? " · Primary" : ""}`,
+        resume.id,
+      ));
+    }
+    const preferred = preferredId && data.some((resume) => resume.id === preferredId)
+      ? preferredId
+      : data.find((resume) => resume.is_primary)?.id ?? data[0].id;
+    savedResumeSelect.value = preferred;
+  };
+
+  const uploadResume = async (file: File) => {
+    if (!supabase) throw new Error("Resume uploads are unavailable until Supabase is configured.");
+    const formData = new FormData();
+    formData.set("action", "upload_resume");
+    formData.set("resume", file);
+    const { data, error } = await supabase.functions.invoke("social-write", { body: formData });
+    if (error) {
+      const message = rateLimitMessage(error, "resume uploads") ?? await edgeFunctionMessage(error);
+      throw new Error(message ?? "Your resume could not be uploaded.");
+    }
+    if (
+      typeof data !== "object"
+      || data === null
+      || typeof (data as Record<string, unknown>).resume_id !== "string"
+    ) {
+      throw new Error("The resume upload returned an unexpected response.");
+    }
+    const resumeId = (data as Record<string, unknown>).resume_id;
+    if (typeof resumeId !== "string") throw new Error("The resume upload returned an unexpected response.");
+    return resumeId;
+  };
+
+  const loadApplicants = async () => {
+    if (!job || !supabase || !currentUserId) return;
+    const { data: accessRows, error: accessError } = job.page_id
+      ? await supabase.rpc("get_social_page_access", { target_page_id: job.page_id })
+      : { data: null, error: null };
+    if (accessError) throw accessError;
+    const pageCanManage = Array.isArray(accessRows)
+      && typeof accessRows[0] === "object"
+      && accessRows[0] !== null
+      && (accessRows[0] as Record<string, unknown>).can_manage === true;
+    if (job.posted_by !== currentUserId && !pageCanManage) return;
+
+    applicantsCard.hidden = false;
+    setStatus(applicantsStatus, "Loading applicants…");
+    const response = await invokeJobAction("list_job_applications", { job_id: job.id });
+    if (typeof response !== "object" || response === null) throw new Error("Applicant data returned an unexpected response.");
+    const rows = (response as Record<string, unknown>).applications;
+    if (!Array.isArray(rows) || !rows.every(isJobApplication)) {
+      throw new Error("Applicant data returned an unexpected response.");
+    }
+    applicantsList.replaceChildren();
+    if (!rows.length) {
+      setStatus(applicantsStatus, "No applications yet.");
+      return;
+    }
+    setStatus(applicantsStatus, `${rows.length} ${rows.length === 1 ? "applicant" : "applicants"}.`);
+    for (const application of rows) {
+      const card = document.createElement("article");
+      card.className = "job-applicant-card";
+      const heading = document.createElement("div");
+      heading.className = "job-applicant-heading";
+      const identity = document.createElement("div");
+      const name = document.createElement("strong");
+      name.textContent = application.applicant_name;
+      identity.append(name);
+      if (application.username) {
+        const username = document.createElement("span");
+        username.textContent = `@${application.username}`;
+        identity.append(username);
+      }
+      const date = document.createElement("time");
+      date.dateTime = application.created_at;
+      date.textContent = formatDate(application.created_at);
+      heading.append(identity, date);
+      const note = document.createElement("p");
+      note.className = "job-applicant-note";
+      note.textContent = application.cover_note || "No cover note provided.";
+      const actions = document.createElement("div");
+      actions.className = "job-applicant-actions";
+      const download = document.createElement("button");
+      download.type = "button";
+      download.className = "secondary-button";
+      download.textContent = "Download resume";
+      download.addEventListener("click", () => {
+        const resumeWindow = window.open("about:blank", "_blank");
+        if (!resumeWindow) {
+          setStatus(applicantsStatus, "Allow pop-ups to open the resume.", true);
+          return;
+        }
+        resumeWindow.opener = null;
+        void invokeJobAction("get_job_resume_url", { application_id: application.id })
+          .then((result) => {
+            if (typeof result !== "object" || result === null) {
+              throw new Error("The resume download link returned an unexpected response.");
+            }
+            const resumeUrl = (result as Record<string, unknown>).url;
+            if (typeof resumeUrl !== "string") {
+              throw new Error("The resume download link returned an unexpected response.");
+            }
+            resumeWindow.location.href = resumeUrl;
+          })
+          .catch((error: unknown) => {
+            resumeWindow.close();
+            console.error("Could not open the applicant resume:", error);
+            setStatus(applicantsStatus, error instanceof Error ? error.message : "The resume could not be opened.", true);
+          });
+      });
+      const statusSelect = document.createElement("select");
+      statusSelect.setAttribute("aria-label", `Application status for ${application.applicant_name}`);
+      const submittedOption = new Option("Submitted", "submitted");
+      submittedOption.disabled = true;
+      statusSelect.add(submittedOption);
+      for (const [value, label] of [
+        ["reviewed", "Reviewed"],
+        ["rejected", "Rejected"],
+        ["hired", "Hired"],
+      ]) {
+        statusSelect.add(new Option(label, value));
+      }
+      statusSelect.value = application.status;
+      const saveStatus = document.createElement("button");
+      saveStatus.type = "button";
+      saveStatus.className = "primary-button";
+      saveStatus.textContent = "Update status";
+      saveStatus.addEventListener("click", () => {
+        saveStatus.disabled = true;
+        void invokeJobAction("update_application_status", {
+          application_id: application.id,
+          status: statusSelect.value,
+        }).then(() => loadApplicants()).catch((error: unknown) => {
+          console.error("Could not update application status:", error);
+          setStatus(applicantsStatus, error instanceof Error ? error.message : "The status could not be updated.", true);
+        }).finally(() => {
+          saveStatus.disabled = false;
+        });
+      });
+      actions.append(download, statusSelect, saveStatus);
+      card.append(heading, note, actions);
+      applicantsList.append(card);
+    }
+  };
+
+  const loadJob = async () => {
+    if (!supabase) {
+      setStatus(status, "Jobs are unavailable until Supabase is configured.", true);
+      return;
+    }
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    currentUserId = sessionData.session?.user.id ?? null;
+    const { data, error } = await supabase.from("jobs")
+      .select("id,page_id,posted_by,title,description,location,is_remote,employment_type,salary_range,status,created_at")
+      .eq("id", jobId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!isJobDetails(data)) {
+      setStatus(status, "This job listing could not be found.", true);
+      content.hidden = true;
+      return;
+    }
+    job = data;
+    typeLabel.textContent = job.employment_type.replace("-", " ");
+    title.textContent = job.title;
+    meta.textContent = [
+      job.is_remote ? `Remote${job.location ? ` · ${job.location}` : ""}` : job.location || "Location not specified",
+      job.salary_range || "Salary not listed",
+      `Posted ${formatDate(job.created_at)}`,
+      job.status === "open" ? "Accepting applications" : "Closed",
+    ].join(" · ");
+    poster.textContent = "Posted by an iConi member";
+    if (job.page_id) {
+      const { data: page, error: pageError } = await supabase.from("pages")
+        .select("name,slug")
+        .eq("id", job.page_id)
+        .maybeSingle();
+      if (pageError) throw pageError;
+      if (page && typeof page.name === "string" && typeof page.slug === "string") {
+        const link = document.createElement("a");
+        link.href = `/pages/${encodeURIComponent(page.slug)}`;
+        link.textContent = page.name;
+        poster.replaceChildren(document.createTextNode("Posted by "), link);
+      }
+    }
+    description.textContent = job.description;
+    applyCard.hidden = false;
+    applicationState.hidden = true;
+    applySignin.hidden = true;
+    applyForm.hidden = true;
+    if (!currentUserId) {
+      if (job.status === "open") {
+        applySignin.textContent = "Sign in to apply for this job.";
+        applySignin.hidden = false;
+      } else {
+        applyCard.hidden = true;
+      }
+    } else {
+      const { data: application, error: applicationError } = await supabase.from("job_applications")
+        .select("id,status")
+        .eq("job_id", job.id)
+        .eq("applicant_id", currentUserId)
+        .maybeSingle();
+      if (applicationError) throw applicationError;
+      if (application && isApplicationStatus(application.status)) {
+        applicationState.textContent = `You applied on this job · ${application.status}.`;
+        applicationState.hidden = false;
+      } else if (job.status === "open") {
+        applyForm.hidden = false;
+        await loadSavedResumes();
+      } else {
+        applyCard.hidden = true;
+      }
+    }
+    content.hidden = false;
+    setStatus(status, "");
+    await loadApplicants();
+  };
+
+  applyForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!job || !supabase || !applyForm.reportValidity()) return;
+    const file = resumeInput.files?.[0];
+    if (file && (!acceptedResumeTypes.has(file.type) || file.size < 1 || file.size > maxResumeSize)) {
+      setStatus(applyStatus, "Choose a PDF, DOC, or DOCX resume no larger than 5 MB.", true);
+      return;
+    }
+    applySubmit.disabled = true;
+    setStatus(applyStatus, "Submitting your application…");
+    void (async () => {
+      try {
+        let resumeId = savedResumeSelect.value;
+        if (file) {
+          setStatus(applyStatus, "Saving your new resume…");
+          resumeId = await uploadResume(file);
+          await loadSavedResumes(resumeId);
+        }
+        if (!resumeId) {
+          throw new Error("Choose a saved resume or upload one to apply.");
+        }
+        setStatus(applyStatus, "Submitting your application…");
+        await invokeJobAction("apply_job", {
+          job_id: job.id,
+          cover_note: coverNoteInput.value.trim(),
+          resume_id: resumeId,
+        });
+        applyForm.reset();
+        await loadJob();
+        setStatus(applicationState, "Your application was submitted.");
+        applicationState.hidden = false;
+      } catch (error: unknown) {
+        console.error("Could not submit the job application:", error);
+        setStatus(applyStatus, error instanceof Error ? error.message : "Your application could not be submitted.", true);
+      } finally {
+        applySubmit.disabled = false;
+      }
+    })();
+  });
+
+  void loadJob().catch((error: unknown) => {
+    console.error("Could not load the job listing:", error);
+    setStatus(status, error instanceof Error ? error.message : "The job listing could not be loaded.", true);
+  });
+</script>

@@ -1,0 +1,213 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+
+export function getStaticPaths() {
+  return [{ params: { id: "_dynamic" } }];
+}
+
+const { id } = Astro.params;
+if (!id) throw new Error("A thread URL is required.");
+---
+
+<SocialLayout title="Thread" description="Read a conversation thread on iConi.">
+  <main class="social-main thread-page" data-thread-id={id}>
+    <a class="thread-back-link" href="/social">← Back to feed</a>
+    <section class="social-intro thread-intro" aria-labelledby="thread-heading">
+      <p class="social-kicker">iConi conversation</p>
+      <h1 id="thread-heading">Thread</h1>
+      <p>Posts you can view are shown in order.</p>
+    </section>
+    <p id="thread-status" class="feed-status" role="status" aria-live="polite">Loading thread…</p>
+    <ol id="thread-post-list" class="thread-post-list" aria-label="Posts in this thread"></ol>
+  </main>
+</SocialLayout>
+
+<script>
+  import { supabase } from "../../lib/supabase";
+
+  interface ThreadPost {
+    id: string;
+    thread_id: string;
+    thread_position: number;
+    author_id: string;
+    author_name: string;
+    author_avatar_url: string | null;
+    title: string;
+    category: string;
+    excerpt: string;
+    created_at: string;
+  }
+
+  const page = document.querySelector<HTMLElement>(".thread-page");
+  const status = document.querySelector<HTMLParagraphElement>("#thread-status");
+  const postList = document.querySelector<HTMLOListElement>("#thread-post-list");
+  if (!page || !status || !postList) {
+    throw new Error("The thread view could not be initialized.");
+  }
+
+  const isThreadPost = (value: unknown): value is ThreadPost => {
+    if (typeof value !== "object" || value === null) return false;
+    const post = value as Record<string, unknown>;
+    return typeof post.id === "string"
+      && typeof post.thread_id === "string"
+      && typeof post.thread_position === "number"
+      && Number.isInteger(post.thread_position)
+      && post.thread_position >= 0
+      && typeof post.author_id === "string"
+      && typeof post.author_name === "string"
+      && (typeof post.author_avatar_url === "string" || post.author_avatar_url === null)
+      && typeof post.title === "string"
+      && typeof post.category === "string"
+      && typeof post.excerpt === "string"
+      && typeof post.created_at === "string";
+  };
+
+  const formatDate = (value: string) => {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "Date unavailable";
+    return new Intl.DateTimeFormat("en", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(date);
+  };
+
+  const setStatus = (message: string, kind: "info" | "error" | "success" = "info") => {
+    status.textContent = message;
+    status.dataset.kind = kind;
+    status.hidden = !message;
+  };
+
+  const makePost = (post: ThreadPost, isLast: boolean) => {
+    const item = document.createElement("li");
+    item.className = "thread-post-item";
+
+    const rail = document.createElement("div");
+    rail.className = "thread-post-rail";
+    const avatar = document.createElement("span");
+    avatar.className = "post-avatar thread-post-avatar";
+    avatar.setAttribute("aria-hidden", "true");
+    let avatarUrl: string | null = null;
+    if (post.author_avatar_url) {
+      try {
+        const parsed = new URL(post.author_avatar_url, window.location.origin);
+        if (parsed.protocol === "https:" || parsed.origin === window.location.origin) {
+          avatarUrl = parsed.href;
+        }
+      } catch {
+        avatarUrl = null;
+      }
+    }
+    if (avatarUrl) {
+      const image = document.createElement("img");
+      image.src = avatarUrl;
+      image.alt = "";
+      avatar.append(image);
+    } else {
+      avatar.textContent = post.author_name.trim().charAt(0).toLocaleUpperCase("en") || "i";
+    }
+    rail.append(avatar);
+    if (isLast) rail.classList.add("thread-post-rail-last");
+
+    const article = document.createElement("article");
+    article.className = "feed-card feed-post thread-post-card";
+    const header = document.createElement("header");
+    header.className = "thread-post-header";
+    const identity = document.createElement("div");
+    identity.className = "thread-post-identity";
+    const author = document.createElement("strong");
+    author.className = "post-author";
+    author.textContent = post.author_name;
+    const time = document.createElement("time");
+    time.className = "post-meta";
+    time.dateTime = post.created_at;
+    time.textContent = formatDate(post.created_at);
+    identity.append(author, time);
+    const category = document.createElement("span");
+    category.className = "post-category";
+    category.textContent = post.category;
+    header.append(identity, category);
+
+    const title = document.createElement("h2");
+    title.className = "post-title";
+    title.textContent = post.title;
+    article.append(header, title);
+    if (post.excerpt) {
+      const excerpt = document.createElement("p");
+      excerpt.className = "post-excerpt";
+      excerpt.textContent = post.excerpt;
+      article.append(excerpt);
+    }
+    item.append(rail, article);
+    return item;
+  };
+
+  const loadThread = async () => {
+    const threadId = page.dataset.threadId;
+    if (!threadId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(threadId)) {
+      setStatus("This thread URL is invalid.", "error");
+      return;
+    }
+    if (!supabase) {
+      setStatus("Thread loading is unavailable because the app is not configured.", "error");
+      return;
+    }
+
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (!sessionData.session) {
+        setStatus("Sign in to view this thread.");
+        return;
+      }
+
+      const { data: privacyData, error: privacyError } = await supabase.rpc("list_privacy_users");
+      if (privacyError) throw privacyError;
+      const mutedUserIds = new Set(
+        Array.isArray(privacyData)
+          ? privacyData.flatMap((entry) => {
+            if (
+              typeof entry === "object"
+              && entry !== null
+              && "category" in entry
+              && entry.category === "muted"
+              && "user_id" in entry
+              && typeof entry.user_id === "string"
+            ) {
+              return [entry.user_id];
+            }
+            return [];
+          })
+          : [],
+      );
+
+      const { data, error } = await supabase
+        .from("posts")
+        .select("id,thread_id,thread_position,author_id,author_name,author_avatar_url,title,category,excerpt,created_at")
+        .eq("thread_id", threadId)
+        .eq("status", "published")
+        .order("thread_position", { ascending: true });
+      if (error) throw error;
+      if (!Array.isArray(data) || !data.every(isThreadPost)) {
+        throw new Error("Thread posts returned data in an unexpected format.");
+      }
+
+      const visiblePosts = data.filter((post) => !mutedUserIds.has(post.author_id));
+      if (!visiblePosts.length) {
+        setStatus("This thread is unavailable or you do not have permission to view it.");
+        return;
+      }
+      postList.replaceChildren(...visiblePosts.map((post, index) =>
+        makePost(post, index === visiblePosts.length - 1)
+      ));
+      setStatus(`${visiblePosts.length} ${visiblePosts.length === 1 ? "post" : "posts"} in this thread.`, "success");
+    } catch (error) {
+      console.error("Could not load this thread:", error);
+      setStatus(
+        `Could not load this thread: ${error instanceof Error ? error.message : String(error)}`,
+        "error",
+      );
+    }
+  };
+
+  void loadThread();
+</script>

@@ -1,0 +1,212 @@
+---
+import SocialLayout from "../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="AI Mates"
+  description="A clearly identified AI companion for supportive conversation on iConi."
+  activePage="ai-mates"
+>
+  <main class="social-main">
+    <section class="social-intro" aria-labelledby="ai-mates-heading">
+      <p class="social-kicker">Emotional support, with transparency</p>
+      <h1 id="ai-mates-heading">AI Mates.</h1>
+      <p>A calm space to talk things through, one message at a time.</p>
+    </section>
+
+    <p id="ai-mates-status" class="feed-status" role="status" aria-live="polite">Checking your sign-in…</p>
+    <section class="ai-mates-panel feed-card" aria-label="AI Mates conversation">
+      <div class="ai-mates-disclosure">
+        <strong>You’re chatting with AI, not a human.</strong>
+        <p>AI Mates is an AI companion, not a therapist or emergency service. Your private profile setting adjusts its text persona; that style instruction and your messages are sent to Groq and/or Google Gemini, depending on iConi’s server setting. In both-provider mode, the second is tried for network, temporary, key, or model errors—not safety refusals. iConi does not save chat text, but stores a minimal request count for usage limits; each provider may process requests under its own policies.</p>
+        <p>If you or someone else is in immediate danger, contact local emergency services. In India, call 112. For mental-health support in India, Tele-MANAS is available at 14416.</p>
+      </div>
+      <div id="ai-mates-log" class="ai-mates-log" role="log" aria-live="polite" aria-relevant="additions text">
+        <article class="chat-message">
+          <p>Hi, I’m an AI Mate. I’m here to listen and help you reflect. What’s on your mind?</p>
+          <span class="ai-mate-message-label">AI Mate · AI-generated</span>
+        </article>
+      </div>
+      <form id="ai-mates-form" class="ai-mates-form">
+        <label class="visually-hidden" for="ai-mates-input">Write what you’d like to talk about</label>
+        <textarea id="ai-mates-input" name="message" maxlength="2000" rows="3" placeholder="What’s on your mind?" required></textarea>
+        <label class="ai-mates-consent" for="ai-mates-consent">
+          <input id="ai-mates-consent" type="checkbox" required />
+          <span>I understand my messages and AI persona style instruction may be sent to Groq and/or Google Gemini.</span>
+        </label>
+        <div class="ai-mates-form-footer">
+          <button id="ai-mates-clear" class="secondary-button" type="button">Clear chat</button>
+          <button id="ai-mates-send" class="primary-button" type="submit" disabled>Send</button>
+        </div>
+      </form>
+    </section>
+  </main>
+</SocialLayout>
+
+<script>
+  import type { User } from "@supabase/supabase-js";
+  import { supabase } from "../lib/supabase";
+  import { edgeFunctionMessage, rateLimitMessage } from "../lib/edge-function";
+
+  interface ChatMessage {
+    role: "user" | "assistant";
+    content: string;
+    provider?: "groq" | "gemini";
+  }
+
+  interface AIReply {
+    reply: string;
+    provider: "groq" | "gemini";
+  }
+
+  const status = document.querySelector<HTMLParagraphElement>("#ai-mates-status");
+  const log = document.querySelector<HTMLDivElement>("#ai-mates-log");
+  const form = document.querySelector<HTMLFormElement>("#ai-mates-form");
+  const input = document.querySelector<HTMLTextAreaElement>("#ai-mates-input");
+  const consent = document.querySelector<HTMLInputElement>("#ai-mates-consent");
+  const sendButton = document.querySelector<HTMLButtonElement>("#ai-mates-send");
+  const clearButton = document.querySelector<HTMLButtonElement>("#ai-mates-clear");
+  const logoutButton = document.querySelector<HTMLButtonElement>("#social-logout");
+
+  if (!status || !log || !form || !input || !consent || !sendButton || !clearButton || !logoutButton) {
+    throw new Error("AI Mates could not be initialized.");
+  }
+
+  let currentUser: User | null = null;
+  const messages: ChatMessage[] = [];
+
+  const setStatus = (text: string, kind: "error" | "success" | "info" = "error") => {
+    status.textContent = text;
+    status.dataset.kind = kind;
+    status.hidden = !text;
+  };
+
+  const isAIReply = (value: unknown): value is AIReply =>
+    typeof value === "object" &&
+    value !== null &&
+    "reply" in value &&
+    typeof value.reply === "string" &&
+    value.reply.trim().length > 0 &&
+    "provider" in value &&
+    (value.provider === "groq" || value.provider === "gemini");
+
+  const appendMessage = (message: ChatMessage) => {
+    const article = document.createElement("article");
+    article.className = "chat-message";
+    article.dataset.own = String(message.role === "user");
+    const body = document.createElement("p");
+    body.textContent = message.content;
+    article.append(body);
+    if (message.role === "assistant") {
+      const label = document.createElement("span");
+      label.className = "ai-mate-message-label";
+      const providerName = message.provider === "gemini" ? "Google Gemini" : message.provider === "groq" ? "Groq" : "";
+      label.textContent = `AI Mate · AI-generated${providerName ? ` · ${providerName}` : ""}`;
+      article.append(label);
+    }
+    log.append(article);
+    log.scrollTop = log.scrollHeight;
+  };
+
+  const initialize = async () => {
+    if (!supabase) throw new Error("AI Mates is not connected to Supabase.");
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      window.location.replace(`/login?next=${encodeURIComponent("/ai-mates")}`);
+      return;
+    }
+
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user) {
+      window.location.replace(`/login?next=${encodeURIComponent("/ai-mates")}`);
+      return;
+    }
+    currentUser = userData.user;
+    setStatus("", "success");
+    sendButton.disabled = false;
+  };
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!supabase || !currentUser || !form.reportValidity()) return;
+
+    const content = input.value.trim();
+    if (!content) {
+      setStatus("Write a message before sending.");
+      return;
+    }
+
+    sendButton.disabled = true;
+    clearButton.disabled = true;
+    setStatus("AI Mate is thinking…", "info");
+    try {
+      const nextMessages = [...messages, { role: "user" as const, content }].slice(-12);
+      const { data, error } = await supabase.functions.invoke("ai-mates-chat", {
+        body: {
+          messages: nextMessages.map(({ role, content: messageContent }) => ({ role, content: messageContent })),
+          privacyNoticeAccepted: consent.checked,
+        },
+      });
+      if (error) throw new Error(`Could not connect to AI Mates: ${error.message}`);
+      if (!isAIReply(data)) throw new Error("AI Mates returned an unexpected response. Please try again.");
+
+      messages.splice(0, messages.length, ...nextMessages, {
+        role: "assistant",
+        content: data.reply,
+        provider: data.provider,
+      });
+      appendMessage({ role: "user", content });
+      appendMessage({ role: "assistant", content: data.reply, provider: data.provider });
+      input.value = "";
+      setStatus("", "success");
+    } catch (error) {
+      console.error("AI Mates request failed:", error);
+      setStatus(
+        rateLimitMessage(error, "AI Mates messages")
+          ?? await edgeFunctionMessage(error)
+          ?? (error instanceof Error ? error.message : "Could not send your message. Please try again."),
+      );
+    } finally {
+      sendButton.disabled = false;
+      clearButton.disabled = false;
+      input.focus();
+    }
+  });
+
+  clearButton.addEventListener("click", () => {
+    messages.length = 0;
+    input.value = "";
+    log.replaceChildren();
+    const greeting = document.createElement("article");
+    greeting.className = "chat-message";
+    const body = document.createElement("p");
+    body.textContent = "Hi, I’m an AI Mate. I’m here to listen and help you reflect. What’s on your mind?";
+    const label = document.createElement("span");
+    label.className = "ai-mate-message-label";
+    label.textContent = "AI Mate · AI-generated";
+    greeting.append(body, label);
+    log.append(greeting);
+    setStatus("This chat was cleared from this page.", "success");
+    input.focus();
+  });
+
+  logoutButton.addEventListener("click", async () => {
+    if (!supabase) return;
+    logoutButton.disabled = true;
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      window.location.assign("/login");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Could not log out. Please try again.");
+      logoutButton.disabled = false;
+    }
+  });
+
+  void initialize().catch((error: unknown) => {
+    console.error("Could not initialize AI Mates:", error);
+    setStatus(error instanceof Error ? error.message : "Could not load AI Mates.");
+  });
+</script>

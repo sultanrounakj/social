@@ -1,0 +1,252 @@
+---
+import SocialLayout from "../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Reels"
+  description="Watch short videos from people you can see on iConi."
+  activePage="reels"
+>
+  <main class="reels-main">
+    <p id="reels-status" class="reels-status" role="status" aria-live="polite">Loading Reels…</p>
+    <section id="reels-list" class="reels-list" aria-label="Recent video posts"></section>
+  </main>
+</SocialLayout>
+
+<script>
+  import { supabase } from "../lib/supabase";
+  import {
+    isPostVideoMedia,
+    signPostVideoMediaBatch,
+    type SignedPostVideoMedia,
+  } from "../lib/post-videos";
+
+  interface ReelRow {
+    post_id: string;
+    author_id: string;
+    author_name: string;
+    author_avatar_url: string | null;
+    title: string;
+    excerpt: string;
+    video_url: string;
+    thumbnail_url: string;
+    duration_seconds: number;
+    width: number;
+    height: number;
+    created_at: string;
+  }
+
+  interface Reel extends ReelRow {
+    video_src: string;
+    thumbnail_src: string;
+  }
+
+  const status = document.querySelector<HTMLParagraphElement>("#reels-status");
+  const reelsList = document.querySelector<HTMLElement>("#reels-list");
+  if (!status || !reelsList) throw new Error("The Reels page could not be initialized.");
+
+  const setStatus = (message: string, isError = false) => {
+    status.textContent = message;
+    status.dataset.kind = isError ? "error" : "info";
+    status.hidden = !message;
+  };
+
+  const errorMessage = (error: unknown) =>
+    typeof error === "object"
+    && error !== null
+    && "message" in error
+    && typeof error.message === "string"
+      ? error.message
+      : "Something went wrong. Please try again.";
+
+  const isReelRow = (value: unknown): value is ReelRow => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    const media = {
+      post_id: row.post_id,
+      url: row.video_url,
+      thumbnail_url: row.thumbnail_url,
+      duration_seconds: row.duration_seconds,
+      width: row.width,
+      height: row.height,
+    };
+    return isPostVideoMedia(media)
+      && typeof row.author_id === "string"
+      && typeof row.author_name === "string"
+      && (typeof row.author_avatar_url === "string" || row.author_avatar_url === null)
+      && typeof row.title === "string"
+      && typeof row.excerpt === "string"
+      && typeof row.video_url === "string"
+      && typeof row.thumbnail_url === "string"
+      && typeof row.created_at === "string";
+  };
+
+  const formatDate = (value: string) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? "Recently"
+      : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(date);
+  };
+
+  const observers = new Set<IntersectionObserver>();
+  const renderReel = (reel: Reel) => {
+    const item = document.createElement("article");
+    item.className = "reel-item";
+    item.dataset.postId = reel.post_id;
+
+    const video = document.createElement("video");
+    video.className = "reel-video";
+    video.playsInline = true;
+    video.muted = true;
+    video.loop = true;
+    video.preload = "none";
+    video.poster = reel.thumbnail_src;
+    video.setAttribute("aria-label", `Video by ${reel.author_name}: ${reel.title}`);
+
+    const thumbnail = document.createElement("img");
+    thumbnail.className = "reel-thumbnail";
+    thumbnail.src = reel.thumbnail_src;
+    thumbnail.alt = `Video thumbnail for ${reel.title}`;
+    thumbnail.loading = "lazy";
+
+    const playButton = document.createElement("button");
+    playButton.className = "reel-sound-button";
+    playButton.type = "button";
+    playButton.textContent = "Tap for sound";
+    playButton.setAttribute("aria-label", "Unmute video and show player controls");
+    const playbackStatus = document.createElement("span");
+    playbackStatus.className = "reel-playback-status";
+    playbackStatus.hidden = true;
+    playbackStatus.setAttribute("role", "status");
+
+    const overlay = document.createElement("div");
+    overlay.className = "reel-overlay";
+    const author = document.createElement("strong");
+    author.className = "reel-author";
+    author.textContent = reel.author_name;
+    const date = document.createElement("time");
+    date.dateTime = reel.created_at;
+    date.textContent = formatDate(reel.created_at);
+    const title = document.createElement("h2");
+    title.textContent = reel.title;
+    const excerpt = document.createElement("p");
+    excerpt.textContent = reel.excerpt;
+    excerpt.hidden = !reel.excerpt;
+    const duration = document.createElement("span");
+    duration.className = "reel-duration";
+    duration.textContent = `${Math.ceil(reel.duration_seconds)} sec`;
+    overlay.append(author, date, title, excerpt, duration);
+
+    let sourceLoaded = false;
+    const play = async (withSound: boolean) => {
+      if (!sourceLoaded) {
+        video.src = reel.video_src;
+        sourceLoaded = true;
+      }
+      video.muted = !withSound;
+      if (withSound) video.controls = true;
+      try {
+        await video.play();
+        playbackStatus.hidden = true;
+        if (withSound) playButton.hidden = true;
+      } catch (error) {
+        console.info("Reel autoplay was blocked by the browser:", error);
+        playbackStatus.textContent = "Tap to play this video.";
+        playbackStatus.hidden = false;
+      }
+    };
+
+    video.addEventListener("playing", () => {
+      thumbnail.hidden = true;
+      playbackStatus.hidden = true;
+    });
+    video.addEventListener("error", () => {
+      playbackStatus.textContent = "This video could not be played.";
+      playbackStatus.hidden = false;
+    });
+    video.addEventListener("click", () => {
+      if (video.muted) void play(true);
+    });
+    playButton.addEventListener("click", () => void play(true));
+
+    item.append(video, thumbnail, overlay, playButton, playbackStatus);
+    if (typeof IntersectionObserver === "undefined") {
+      void play(false);
+    } else {
+      const observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (entry.target !== item) continue;
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.6) void play(false);
+          else video.pause();
+        }
+      }, { threshold: [0, 0.6] });
+      observer.observe(item);
+      observers.add(observer);
+    }
+    return item;
+  };
+
+  const loadReels = async () => {
+    if (!supabase) {
+      setStatus("Supabase is not configured for this build.", true);
+      return;
+    }
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      window.location.replace("/login?next=%2Freels");
+      return;
+    }
+
+    const { data, error } = await supabase.rpc("get_social_reels", { p_limit: 40 });
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isReelRow)) {
+      throw new Error("Reels returned data in an unexpected format.");
+    }
+
+    const media = data.map((row) => ({
+        post_id: row.post_id,
+        url: row.video_url,
+        thumbnail_url: row.thumbnail_url,
+        duration_seconds: row.duration_seconds,
+        width: row.width,
+        height: row.height,
+    }));
+    const signedMedia = await signPostVideoMediaBatch(supabase, media);
+    const signedReels = data.flatMap((row, index) => {
+      const signed = signedMedia[index];
+      return signed
+        ? [{ ...row, video_src: signed.video_src, thumbnail_src: signed.thumbnail_src }]
+        : [];
+    });
+
+    reelsList.replaceChildren();
+    if (!signedReels.length) {
+      const couldNotSignVideos = data.length > 0;
+      setStatus(
+        couldNotSignVideos ? "Video playback links could not be loaded." : "No videos are available in your feed yet.",
+        couldNotSignVideos,
+      );
+      const empty = document.createElement("p");
+      empty.className = "reels-empty";
+      empty.textContent = couldNotSignVideos
+        ? "Please reload the page to try again."
+        : "When people you can see share videos, they’ll show up here.";
+      reelsList.append(empty);
+      return;
+    }
+    setStatus(signedReels.length === data.length ? "" : "Some videos could not be loaded.", signedReels.length !== data.length);
+    signedReels.forEach((reel) => reelsList.append(renderReel(reel)));
+  };
+
+  void loadReels().catch((error: unknown) => {
+    console.error("Could not load Reels:", error);
+    setStatus(`Could not load Reels: ${errorMessage(error)}`, true);
+  });
+
+  window.addEventListener("pagehide", () => {
+    for (const observer of observers) observer.disconnect();
+    observers.clear();
+    reelsList.querySelectorAll("video").forEach((video) => video.pause());
+  }, { once: true });
+</script>

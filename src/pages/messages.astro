@@ -1,0 +1,582 @@
+---
+import SocialLayout from "../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Messages"
+  description="Private conversations with your accepted iConi connections."
+  activePage="messages"
+>
+  <main class="social-main">
+    <section class="social-intro" aria-labelledby="messages-heading">
+      <p class="social-kicker">Your iConi space</p>
+      <h1 id="messages-heading">Messages.</h1>
+      <p>Private conversations with people you’re connected to.</p>
+    </section>
+
+    <p id="messages-status" class="feed-status" role="status" aria-live="polite">Checking your sign-in…</p>
+    <p id="messages-live-status" class="live-update-note" role="status" aria-live="polite"></p>
+    <section class="messages-panel feed-card" aria-label="Direct messages">
+      <aside class="conversation-sidebar" aria-label="Conversations">
+        <div class="conversation-sidebar-heading">
+          <div class="conversation-tabs" role="tablist" aria-label="Message categories">
+            <button type="button" role="tab" aria-selected="true" data-conversation-category="inbox">Inbox</button>
+            <button type="button" role="tab" aria-selected="false" data-conversation-category="requests">Requests</button>
+          </div>
+          <span id="conversation-count" class="profile-count">0</span>
+        </div>
+        <div id="conversation-list" class="conversation-list">
+          <p class="people-empty">Loading conversations…</p>
+        </div>
+      </aside>
+
+      <section id="chat-panel" class="chat-panel" aria-label="Conversation" hidden>
+        <header class="chat-heading">
+          <div class="chat-person">
+            <span id="chat-avatar" class="person-avatar" aria-hidden="true">i</span>
+            <div class="person-copy">
+              <strong id="chat-name">Community member</strong>
+              <span id="chat-handle" class="person-handle"></span>
+            </div>
+          </div>
+          <a id="chat-profile-link" class="secondary-button" href="/profile">View profile</a>
+        </header>
+        <div id="message-list" class="message-list" role="log" aria-live="polite" aria-relevant="additions text">
+          <p class="people-empty">Loading messages…</p>
+        </div>
+        <p id="deleted-account-note" class="people-empty" hidden>This account has been deleted. You can no longer send messages.</p>
+        <form id="message-form" class="message-form">
+          <label class="visually-hidden" for="message-body">Write a message</label>
+          <textarea id="message-body" name="body" maxlength="2000" rows="2" placeholder="Write a message…" required></textarea>
+          <div class="message-form-footer">
+            <span class="form-help">Messages are private to the two people in this conversation.</span>
+            <button id="send-message" class="primary-button" type="submit">Send</button>
+          </div>
+        </form>
+      </section>
+      <div id="chat-empty" class="chat-empty">
+        <span class="chat-empty-icon" aria-hidden="true">✦</span>
+        <strong>Select a conversation</strong>
+        <span>Start a message from an accepted connection’s profile.</span>
+        <a class="secondary-button" href="/profile">Find connections</a>
+      </div>
+    </section>
+  </main>
+</SocialLayout>
+
+<script>
+  import type { User } from "@supabase/supabase-js";
+  import { supabase } from "../lib/supabase";
+  import {
+    edgeFunctionMessage,
+    edgeFunctionResponse,
+    rateLimitMessage,
+  } from "../lib/edge-function";
+
+  interface Conversation {
+    conversation_id: string;
+    other_user_id: string | null;
+    display_name: string;
+    handle: string | null;
+    last_message: string | null;
+    last_message_at: string;
+    unread_count: number;
+    is_request?: boolean;
+  }
+
+  interface DirectMessage {
+    id: string;
+    conversation_id: string;
+    sender_id: string;
+    body: string;
+    created_at: string;
+    read_at: string | null;
+    moderator_removed?: boolean;
+  }
+
+  const status = document.querySelector<HTMLParagraphElement>("#messages-status");
+  const liveStatus = document.querySelector<HTMLParagraphElement>("#messages-live-status");
+  const conversationList = document.querySelector<HTMLDivElement>("#conversation-list");
+  const conversationCount = document.querySelector<HTMLSpanElement>("#conversation-count");
+  const conversationTabs = Array.from(document.querySelectorAll<HTMLButtonElement>(".conversation-tabs [data-conversation-category]"));
+  const chatPanel = document.querySelector<HTMLElement>("#chat-panel");
+  const chatEmpty = document.querySelector<HTMLDivElement>("#chat-empty");
+  const chatAvatar = document.querySelector<HTMLSpanElement>("#chat-avatar");
+  const chatName = document.querySelector<HTMLElement>("#chat-name");
+  const chatHandle = document.querySelector<HTMLSpanElement>("#chat-handle");
+  const chatProfileLink = document.querySelector<HTMLAnchorElement>("#chat-profile-link");
+  const messageList = document.querySelector<HTMLDivElement>("#message-list");
+  const messageForm = document.querySelector<HTMLFormElement>("#message-form");
+  const deletedAccountNote = document.querySelector<HTMLParagraphElement>("#deleted-account-note");
+  const messageBody = document.querySelector<HTMLTextAreaElement>("#message-body");
+  const sendButton = document.querySelector<HTMLButtonElement>("#send-message");
+  const logoutButton = document.querySelector<HTMLButtonElement>("#social-logout");
+
+  if (
+    !status || !liveStatus || !conversationList || !conversationCount || !chatPanel || !chatEmpty ||
+    !chatAvatar || !chatName || !chatHandle || !chatProfileLink || !messageList || !messageForm || !deletedAccountNote ||
+    !messageBody || !sendButton || !logoutButton
+  ) {
+    throw new Error("The messages page could not be initialized.");
+  }
+
+  let currentUser: User | null = null;
+  let conversations: Conversation[] = [];
+  let activeConversationId: string | null = null;
+  let activeConversationCategory: "inbox" | "requests" = "inbox";
+  let realtimeRefreshTimer: number | undefined;
+  let messageLoadSequence = 0;
+  let realtimeChannel: ReturnType<NonNullable<typeof supabase>["channel"]> | null = null;
+
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const setStatus = (element: HTMLElement, text: string, kind: "error" | "success" | "info" = "error") => {
+    element.textContent = text;
+    element.dataset.kind = kind;
+    element.hidden = !text;
+  };
+
+  const isConversation = (value: unknown): value is Conversation => {
+    if (typeof value !== "object" || value === null) return false;
+    const conversation = value as Record<string, unknown>;
+    return typeof conversation.conversation_id === "string"
+      && (typeof conversation.other_user_id === "string" || conversation.other_user_id === null)
+      && typeof conversation.display_name === "string"
+      && (typeof conversation.handle === "string" || conversation.handle === null)
+      && (typeof conversation.last_message === "string" || conversation.last_message === null)
+      && typeof conversation.last_message_at === "string"
+      && typeof conversation.unread_count === "number"
+      && (typeof conversation.is_request === "boolean" || conversation.is_request === undefined);
+  };
+
+  const isDirectMessage = (value: unknown): value is DirectMessage => {
+    if (typeof value !== "object" || value === null) return false;
+    const message = value as Record<string, unknown>;
+    return typeof message.id === "string"
+      && typeof message.conversation_id === "string"
+      && typeof message.sender_id === "string"
+      && typeof message.body === "string"
+      && typeof message.created_at === "string"
+      && (typeof message.read_at === "string" || message.read_at === null)
+      && (typeof message.moderator_removed === "boolean" || message.moderator_removed === undefined);
+  };
+
+  const formatTime = (value: string) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? "Recently"
+      : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(date);
+  };
+
+  const reportDirectMessage = async (
+    messageId: string,
+    reason: string,
+    details: string,
+    submitButton: HTMLButtonElement,
+    menu: HTMLDetailsElement,
+  ) => {
+    if (!supabase) return;
+    submitButton.disabled = true;
+    try {
+      const { error } = await supabase.functions.invoke("social-write", {
+        body: {
+          action: "report_message",
+          payload: { message_id: messageId, reason, details: details.trim() },
+        },
+      });
+      if (error) {
+        if (edgeFunctionResponse(error)?.status === 409) {
+          setStatus(status, "You have already reported this message.", "success");
+          menu.open = false;
+          return;
+        }
+        throw error;
+      }
+      setStatus(status, "Thanks. Your message report was sent to the moderators.", "success");
+      menu.open = false;
+    } catch (error) {
+      const backendMessage = await edgeFunctionMessage(error);
+      setStatus(
+        status,
+        rateLimitMessage(error, "reports")
+          ?? backendMessage
+          ?? (error instanceof Error ? error.message : "Could not report this message."),
+      );
+    } finally {
+      submitButton.disabled = false;
+    }
+  };
+
+  const renderConversations = () => {
+    conversationList.replaceChildren();
+    const visibleConversations = conversations.filter((conversation) =>
+      activeConversationCategory === "requests" ? conversation.is_request : !conversation.is_request);
+    conversationCount.textContent = String(visibleConversations.length);
+    if (!visibleConversations.length) {
+      const empty = document.createElement("p");
+      empty.className = "people-empty";
+      empty.textContent = activeConversationCategory === "requests"
+        ? "No restricted message requests."
+        : "No inbox conversations. Message an accepted connection to start one.";
+      conversationList.append(empty);
+      return;
+    }
+
+    for (const conversation of visibleConversations) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "conversation-item";
+      button.dataset.active = String(conversation.conversation_id === activeConversationId);
+      button.setAttribute("aria-current", conversation.conversation_id === activeConversationId ? "true" : "false");
+
+      const avatar = document.createElement("span");
+      avatar.className = "person-avatar";
+      avatar.setAttribute("aria-hidden", "true");
+      avatar.textContent = conversation.display_name.trim().charAt(0).toUpperCase() || "i";
+
+      const copy = document.createElement("span");
+      copy.className = "conversation-copy";
+      const name = document.createElement("strong");
+      name.textContent = conversation.display_name;
+      const preview = document.createElement("span");
+      preview.textContent = conversation.last_message || "No messages yet";
+      const date = document.createElement("time");
+      date.dateTime = conversation.last_message_at;
+      date.textContent = formatTime(conversation.last_message_at);
+      copy.append(name, preview, date);
+      button.append(avatar, copy);
+
+      if (conversation.unread_count > 0) {
+        const unread = document.createElement("span");
+        unread.className = "conversation-unread";
+        unread.textContent = conversation.unread_count > 9 ? "9+" : String(conversation.unread_count);
+        unread.setAttribute("aria-label", `${conversation.unread_count} unread messages`);
+        button.append(unread);
+      }
+
+      button.addEventListener("click", () => {
+        void selectConversation(conversation.conversation_id).catch((error: unknown) => {
+          setStatus(status, error instanceof Error ? error.message : "Could not open this conversation.");
+        });
+      });
+      conversationList.append(button);
+    }
+  };
+
+  const loadConversations = async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase.rpc("list_direct_conversations");
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isConversation)) {
+      throw new Error("Conversations returned data in an unexpected format.");
+    }
+    conversations = data.map((conversation) => ({
+      ...conversation,
+      is_request: conversation.is_request === true,
+    }));
+    renderConversations();
+
+    const activeConversation = conversations.find((conversation) =>
+      conversation.conversation_id === activeConversationId);
+    if (activeConversation && activeConversation.other_user_id === null) {
+      chatName.textContent = activeConversation.display_name;
+      chatHandle.textContent = "This account is no longer available";
+      chatProfileLink.hidden = true;
+      messageForm.hidden = true;
+      deletedAccountNote.hidden = false;
+    }
+
+    if (activeConversationId && !conversations.some((conversation) => conversation.conversation_id === activeConversationId)) {
+      activeConversationId = null;
+      chatPanel.hidden = true;
+      chatEmpty.hidden = false;
+      window.history.replaceState({}, "", "/messages");
+    }
+  };
+
+  const renderMessages = (messages: DirectMessage[]) => {
+    messageList.replaceChildren();
+    if (!messages.length) {
+      const empty = document.createElement("p");
+      empty.className = "message-empty";
+      empty.textContent = "Say hello and start the conversation.";
+      messageList.append(empty);
+      return;
+    }
+
+    for (const message of messages) {
+      const article = document.createElement("article");
+      article.className = "chat-message";
+      article.dataset.own = String(message.sender_id === currentUser?.id);
+      const body = document.createElement("p");
+      body.textContent = message.moderator_removed ? "[Message removed by moderator]" : message.body;
+      const timestamp = document.createElement("time");
+      timestamp.dateTime = message.created_at;
+      timestamp.textContent = formatTime(message.created_at);
+      article.append(body, timestamp);
+      if (message.sender_id !== currentUser?.id && !message.moderator_removed) {
+        const menu = document.createElement("details");
+        menu.className = "dm-report-menu";
+        const summary = document.createElement("summary");
+        summary.textContent = "•••";
+        summary.setAttribute("aria-label", "Report message");
+        const panel = document.createElement("div");
+        panel.className = "dm-report-panel";
+        const reason = document.createElement("select");
+        reason.required = true;
+        [
+          ["spam", "Spam"],
+          ["harassment", "Harassment"],
+          ["inappropriate", "Inappropriate"],
+          ["false_information", "False information"],
+          ["other", "Other"],
+        ].forEach(([value, label]) => {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = label;
+          reason.append(option);
+        });
+        const details = document.createElement("textarea");
+        details.maxLength = 400;
+        details.placeholder = "Additional details (optional)";
+        const submit = document.createElement("button");
+        submit.type = "button";
+        submit.className = "primary-button";
+        submit.textContent = "Report message";
+        panel.append(reason, details, submit);
+        menu.append(summary, panel);
+        submit.addEventListener("click", () => {
+          void reportDirectMessage(message.id, reason.value, details.value, submit, menu);
+        });
+        article.append(menu);
+      }
+      messageList.append(article);
+    }
+  };
+
+  const loadMessages = async () => {
+    const conversationId = activeConversationId;
+    if (!supabase || !conversationId) return;
+    const requestSequence = ++messageLoadSequence;
+    const initialResult = await supabase
+      .from("direct_messages")
+      .select("id, conversation_id, sender_id, body, created_at, read_at, moderator_removed")
+      .eq("conversation_id", conversationId)
+      .order("created_at", { ascending: false })
+      .limit(100);
+    let data = initialResult.data;
+    let error = initialResult.error;
+    if (error?.code === "42703") {
+      const legacyResult = await supabase
+        .from("direct_messages")
+        .select("id, conversation_id, sender_id, body, created_at, read_at")
+        .eq("conversation_id", conversationId)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      error = legacyResult.error;
+      data = legacyResult.data?.map((message) => ({ ...message, moderator_removed: false })) ?? null;
+    }
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isDirectMessage)) {
+      throw new Error("Messages returned data in an unexpected format.");
+    }
+    if (requestSequence !== messageLoadSequence || activeConversationId !== conversationId) return;
+    renderMessages(data.reverse());
+    messageList.scrollTop = messageList.scrollHeight;
+  };
+
+  const markConversationRead = async (conversationId: string) => {
+    if (!supabase) return;
+    const { error } = await supabase.rpc("mark_direct_conversation_read", {
+      target_conversation_id: conversationId,
+    });
+    if (error) throw error;
+  };
+
+  const selectConversation = async (conversationId: string) => {
+    const conversation = conversations.find((item) => item.conversation_id === conversationId);
+    if (!conversation) throw new Error("This conversation is not available.");
+
+    activeConversationId = conversationId;
+    chatPanel.hidden = false;
+    chatEmpty.hidden = true;
+    chatAvatar.textContent = conversation.display_name.trim().charAt(0).toUpperCase() || "i";
+    chatName.textContent = conversation.display_name;
+    chatHandle.textContent = conversation.handle
+      ? `@${conversation.handle}`
+      : conversation.other_user_id ? "iConi member" : "This account is no longer available";
+    chatProfileLink.hidden = conversation.other_user_id === null;
+    if (conversation.other_user_id) {
+      chatProfileLink.href = `/member?user=${encodeURIComponent(conversation.other_user_id)}`;
+    }
+    messageForm.hidden = conversation.other_user_id === null;
+    deletedAccountNote.hidden = conversation.other_user_id !== null;
+    window.history.replaceState({}, "", `/messages?conversation=${encodeURIComponent(conversationId)}`);
+    renderConversations();
+    await loadMessages();
+    await markConversationRead(conversationId);
+    await loadConversations();
+  };
+
+  const refreshAfterRealtime = () => {
+    window.clearTimeout(realtimeRefreshTimer);
+    realtimeRefreshTimer = window.setTimeout(() => {
+      void (async () => {
+        await loadConversations();
+        const conversationId = activeConversationId;
+        if (conversationId) {
+          await loadMessages();
+          if (activeConversationId !== conversationId) return;
+          await markConversationRead(conversationId);
+          await loadConversations();
+        }
+      })().catch((error: unknown) => {
+        console.error("Could not refresh direct messages:", error);
+        setStatus(status, error instanceof Error ? error.message : "Could not refresh messages.");
+      });
+    }, 180);
+  };
+
+  for (const tab of conversationTabs) {
+    tab.addEventListener("click", () => {
+      activeConversationCategory = tab.dataset.conversationCategory === "requests" ? "requests" : "inbox";
+      for (const item of conversationTabs) {
+        item.setAttribute("aria-selected", String(item === tab));
+      }
+      activeConversationId = null;
+      chatPanel.hidden = true;
+      chatEmpty.hidden = false;
+      renderConversations();
+    });
+  }
+
+  const subscribeToMessages = (userId: string) => {
+    if (!supabase) return;
+    realtimeChannel = supabase
+      .channel(`direct-messages:${userId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "direct_messages" },
+        () => {
+          refreshAfterRealtime();
+        },
+      )
+      .subscribe((subscriptionStatus, error) => {
+        if (subscriptionStatus === "SUBSCRIBED") {
+          setStatus(liveStatus, "Messages update live.", "success");
+        } else if (subscriptionStatus === "CHANNEL_ERROR" || subscriptionStatus === "TIMED_OUT") {
+          console.error("Direct message Realtime subscription failed:", error);
+          setStatus(liveStatus, "Live messages are unavailable. Reload to check again.");
+        }
+      });
+  };
+
+  messageForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!supabase || !currentUser || !activeConversationId) return;
+    const conversationId = activeConversationId;
+    const body = messageBody.value.trim();
+    if (!body) {
+      setStatus(status, "Write a message before sending.");
+      return;
+    }
+    sendButton.disabled = true;
+    setStatus(status, "", "success");
+    try {
+      const { error } = await supabase.functions.invoke("social-write", {
+        body: { action: "send_message", payload: { conversation_id: conversationId, body } },
+      });
+      if (error) throw error;
+      if (activeConversationId === conversationId) {
+        messageBody.value = "";
+        await loadMessages();
+      }
+      await loadConversations();
+    } catch (error) {
+      const backendMessage = await edgeFunctionMessage(error);
+      setStatus(
+        status,
+        rateLimitMessage(error, "messages")
+          ?? backendMessage
+          ?? (error instanceof Error ? error.message : "Could not send this message."),
+      );
+    } finally {
+      sendButton.disabled = false;
+      messageBody.focus();
+    }
+  });
+
+  logoutButton.addEventListener("click", async () => {
+    if (!supabase) return;
+    logoutButton.disabled = true;
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      window.location.assign("/login");
+    } catch (error) {
+      setStatus(status, error instanceof Error ? error.message : "Could not log out. Please try again.");
+      logoutButton.disabled = false;
+    }
+  });
+
+  const initialize = async () => {
+    if (!supabase) throw new Error("Supabase is not configured for this build.");
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+      return;
+    }
+
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user) {
+      window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+      return;
+    }
+    currentUser = userData.user;
+
+    const params = new URLSearchParams(window.location.search);
+    const targetUserId = params.get("user");
+    const requestedConversationId = params.get("conversation");
+    if (targetUserId && !uuidPattern.test(targetUserId)) {
+      throw new Error("A valid community member was not selected.");
+    }
+    if (requestedConversationId && !uuidPattern.test(requestedConversationId)) {
+      throw new Error("A valid conversation was not selected.");
+    }
+
+    if (targetUserId) {
+      const { data: conversationId, error } = await supabase.rpc("create_direct_conversation", {
+        target_user_id: targetUserId,
+      });
+      if (error) throw error;
+      if (typeof conversationId !== "string" || !uuidPattern.test(conversationId)) {
+        throw new Error("The conversation could not be opened.");
+      }
+      await loadConversations();
+      await selectConversation(conversationId);
+    } else {
+      await loadConversations();
+      const selectedConversation = requestedConversationId
+        ? conversations.find((conversation) => conversation.conversation_id === requestedConversationId)
+        : conversations[0];
+      if (requestedConversationId && !selectedConversation) {
+        throw new Error("This conversation is not available.");
+      }
+      if (selectedConversation) await selectConversation(selectedConversation.conversation_id);
+    }
+
+    setStatus(status, "", "success");
+    subscribeToMessages(currentUser.id);
+  };
+
+  window.addEventListener("pagehide", () => {
+    window.clearTimeout(realtimeRefreshTimer);
+    if (realtimeChannel && supabase) void supabase.removeChannel(realtimeChannel);
+  }, { once: true });
+
+  void initialize().catch((error: unknown) => {
+    console.error("Could not initialize direct messages:", error);
+    setStatus(status, error instanceof Error ? error.message : "Could not load messages.");
+  });
+</script>

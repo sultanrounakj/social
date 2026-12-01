@@ -1,0 +1,329 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+
+export function getStaticPaths() {
+  return [{ params: { slug: "_dynamic" } }];
+}
+
+const { slug } = Astro.params;
+if (!slug) throw new Error("An article URL is required.");
+---
+
+<SocialLayout
+  title="Article"
+  description="Read a long-form article from the iConi community."
+  activePage="articles"
+>
+  <main class="social-main article-page" data-article-slug={slug}>
+    <a class="job-back-link" href="/social">← Back to feed</a>
+    <p id="article-status" class="feed-status" role="status" aria-live="polite">Loading article…</p>
+    <article id="article-content" class="article-reading-card" hidden>
+      <img id="article-cover" class="article-reading-cover" alt="" hidden />
+      <header class="article-reading-header">
+        <p class="social-kicker">iConi Articles</p>
+        <h1 id="article-title"></h1>
+        <p id="article-byline" class="article-byline"></p>
+        <a id="article-edit-link" class="secondary-button article-edit-link" href="/write" hidden>Edit article</a>
+      </header>
+      <div id="article-body" class="article-markdown"></div>
+      <section class="article-interactions" aria-label="Article reactions and discussion">
+        <div class="article-interaction-toolbar">
+          <button id="article-like" class="secondary-button article-like-button" type="button" disabled>
+            <span aria-hidden="true">♡</span> <span id="article-like-label">Like</span>
+          </button>
+          <span id="article-like-count" class="article-count"></span>
+        </div>
+        <p id="article-action-status" class="form-message" role="status" aria-live="polite" hidden></p>
+        <section class="article-comments" aria-labelledby="article-comments-heading">
+          <h2 id="article-comments-heading">Comments</h2>
+          <form id="article-comment-form" class="article-comment-form" hidden>
+            <label class="visually-hidden" for="article-comment-input">Write a comment</label>
+            <textarea id="article-comment-input" maxlength="3000" rows="3" placeholder="Share a thoughtful response…" required></textarea>
+            <button id="article-comment-submit" class="primary-button" type="submit">Comment</button>
+          </form>
+          <p id="article-comment-signin" class="form-help" hidden></p>
+          <div id="article-comments-list" class="article-comments-list"></div>
+        </section>
+      </section>
+    </article>
+  </main>
+</SocialLayout>
+
+<script>
+  import DOMPurify from "dompurify";
+  import { marked } from "marked";
+  import { edgeFunctionMessage, rateLimitMessage } from "../../lib/edge-function";
+  import { supabase } from "../../lib/supabase";
+
+  interface Article {
+    id: string;
+    author_id: string;
+    title: string;
+    slug: string;
+    cover_url: string | null;
+    body_md: string;
+    status: "draft" | "published";
+    published_at: string | null;
+    created_at: string;
+  }
+
+  interface ArticleComment {
+    id: string;
+    author_id: string;
+    body: string;
+    created_at: string;
+  }
+
+  const page = document.querySelector<HTMLElement>(".article-page");
+  const status = document.querySelector<HTMLParagraphElement>("#article-status");
+  const content = document.querySelector<HTMLElement>("#article-content");
+  const coverImage = document.querySelector<HTMLImageElement>("#article-cover");
+  const title = document.querySelector<HTMLHeadingElement>("#article-title");
+  const byline = document.querySelector<HTMLParagraphElement>("#article-byline");
+  const editLink = document.querySelector<HTMLAnchorElement>("#article-edit-link");
+  const body = document.querySelector<HTMLDivElement>("#article-body");
+  const likeButton = document.querySelector<HTMLButtonElement>("#article-like");
+  const likeLabel = document.querySelector<HTMLSpanElement>("#article-like-label");
+  const likeCount = document.querySelector<HTMLSpanElement>("#article-like-count");
+  const actionStatus = document.querySelector<HTMLParagraphElement>("#article-action-status");
+  const commentForm = document.querySelector<HTMLFormElement>("#article-comment-form");
+  const commentInput = document.querySelector<HTMLTextAreaElement>("#article-comment-input");
+  const commentSubmit = document.querySelector<HTMLButtonElement>("#article-comment-submit");
+  const commentSignin = document.querySelector<HTMLParagraphElement>("#article-comment-signin");
+  const commentsList = document.querySelector<HTMLDivElement>("#article-comments-list");
+
+  if (
+    !page || !status || !content || !coverImage || !title || !byline || !editLink || !body ||
+    !likeButton || !likeLabel || !likeCount || !actionStatus || !commentForm || !commentInput ||
+    !commentSubmit || !commentSignin || !commentsList
+  ) {
+    throw new Error("The article page could not be initialized.");
+  }
+
+  const setStatus = (element: HTMLElement, message: string, isError = false) => {
+    element.textContent = message;
+    element.dataset.kind = isError ? "error" : "info";
+    element.hidden = !message;
+  };
+
+  const isArticle = (value: unknown): value is Article => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && typeof row.author_id === "string"
+      && typeof row.title === "string"
+      && typeof row.slug === "string"
+      && (typeof row.cover_url === "string" || row.cover_url === null)
+      && typeof row.body_md === "string"
+      && (row.status === "draft" || row.status === "published")
+      && (typeof row.published_at === "string" || row.published_at === null)
+      && typeof row.created_at === "string";
+  };
+
+  const isArticleComment = (value: unknown): value is ArticleComment => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && typeof row.author_id === "string"
+      && typeof row.body === "string"
+      && typeof row.created_at === "string";
+  };
+
+  const formatDate = (value: string) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? "Date unavailable"
+      : new Intl.DateTimeFormat("en-IN", { dateStyle: "long" }).format(date);
+  };
+
+  const invokeArticleAction = async (action: string, payload: Record<string, unknown>) => {
+    if (!supabase) throw new Error("Article actions are unavailable until Supabase is configured.");
+    const { data, error } = await supabase.functions.invoke("social-write", { body: { action, payload } });
+    if (error) {
+      const label = action === "like_article" ? "article likes" : "article comments";
+      const message = rateLimitMessage(error, label) ?? await edgeFunctionMessage(error);
+      throw new Error(message ?? "That article action could not be completed.");
+    }
+    return data as unknown;
+  };
+
+  let article: Article | null = null;
+  let viewerId: string | null = null;
+  let liked = false;
+  let likeTotal = 0;
+
+  const refreshLikes = async () => {
+    if (!supabase || !article) return;
+    const { count, error: countError } = await supabase.from("article_likes")
+      .select("user_id", { count: "exact", head: true })
+      .eq("article_id", article.id);
+    if (countError) throw countError;
+    likeTotal = count ?? 0;
+    if (viewerId) {
+      const { data, error } = await supabase.from("article_likes")
+        .select("user_id")
+        .eq("article_id", article.id)
+        .eq("user_id", viewerId)
+        .maybeSingle();
+      if (error) throw error;
+      liked = Boolean(data);
+    }
+    likeButton.disabled = !viewerId || article.status !== "published";
+    likeLabel.textContent = liked ? "Liked" : "Like";
+    likeButton.setAttribute("aria-pressed", String(liked));
+    likeCount.textContent = `${likeTotal} ${likeTotal === 1 ? "like" : "likes"}`;
+  };
+
+  const loadComments = async () => {
+    if (!supabase || !article) return;
+    const { data, error } = await supabase.from("article_comments")
+      .select("id,author_id,body,created_at")
+      .eq("article_id", article.id)
+      .order("created_at", { ascending: true })
+      .limit(100);
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isArticleComment)) {
+      throw new Error("Comments returned data in an unexpected format.");
+    }
+    const profiles = data.length
+      ? await supabase.from("profiles").select("id,display_name").in("id", [...new Set(data.map((comment) => comment.author_id))])
+      : { data: [], error: null };
+    if (profiles.error) throw profiles.error;
+    const names = new Map(
+      (profiles.data ?? []).flatMap((profile) =>
+        typeof profile.id === "string" && typeof profile.display_name === "string"
+          ? [[profile.id, profile.display_name] as const]
+          : [],
+      ),
+    );
+    commentsList.replaceChildren();
+    if (!data.length) {
+      const empty = document.createElement("p");
+      empty.className = "form-help";
+      empty.textContent = "No comments yet.";
+      commentsList.append(empty);
+      return;
+    }
+    for (const comment of data) {
+      const item = document.createElement("article");
+      item.className = "article-comment";
+      const header = document.createElement("div");
+      header.className = "article-comment-header";
+      const author = document.createElement("strong");
+      author.textContent = names.get(comment.author_id) ?? "iConi member";
+      const date = document.createElement("time");
+      date.dateTime = comment.created_at;
+      date.textContent = formatDate(comment.created_at);
+      header.append(author, date);
+      const text = document.createElement("p");
+      text.textContent = comment.body;
+      item.append(header, text);
+      commentsList.append(item);
+    }
+  };
+
+  const loadArticle = async () => {
+    if (!supabase) {
+      setStatus(status, "Articles are unavailable until Supabase is configured.", true);
+      return;
+    }
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    viewerId = sessionData.session?.user.id ?? null;
+    const pathSlug = window.location.pathname.split("/").filter(Boolean).at(-1);
+    const slug = pathSlug && pathSlug !== "_dynamic" ? decodeURIComponent(pathSlug) : page.dataset.articleSlug;
+    if (!slug) throw new Error("The article URL is missing its slug.");
+
+    const { data, error } = await supabase.from("articles")
+      .select("id,author_id,title,slug,cover_url,body_md,status,published_at,created_at")
+      .eq("slug", slug)
+      .maybeSingle();
+    if (error) throw error;
+    if (!isArticle(data)) {
+      setStatus(status, "This article could not be found or is not available to you.", true);
+      return;
+    }
+    article = data;
+    title.textContent = article.title;
+    byline.textContent = `${article.status === "published" && article.published_at
+      ? `Published ${formatDate(article.published_at)}`
+      : `Draft · updated ${formatDate(article.created_at)}`}`;
+    if (viewerId === article.author_id) {
+      editLink.href = `/write?id=${encodeURIComponent(article.id)}`;
+      editLink.hidden = false;
+    }
+    if (article.cover_url) {
+      const { data: cover, error: coverError } = await supabase.storage
+        .from("article-covers")
+        .createSignedUrl(article.cover_url, 600);
+      if (coverError) throw coverError;
+      coverImage.src = cover.signedUrl;
+      coverImage.hidden = false;
+    }
+    const html = await marked.parse(article.body_md);
+    body.innerHTML = DOMPurify.sanitize(html);
+    content.hidden = false;
+    setStatus(status, "");
+    commentForm.hidden = !viewerId || article.status !== "published";
+    commentSignin.hidden = Boolean(viewerId) || article.status !== "published";
+    commentSignin.textContent = article.status === "published" && !viewerId
+      ? "Sign in to like and comment on this article."
+      : "";
+    if (article.status === "published") {
+      await Promise.all([refreshLikes(), loadComments()]);
+    } else {
+      likeButton.hidden = true;
+      setStatus(actionStatus, "This draft is only visible to its author.");
+    }
+  };
+
+  likeButton.addEventListener("click", () => {
+    if (!article || !viewerId || article.status !== "published") return;
+    likeButton.disabled = true;
+    void invokeArticleAction("like_article", { article_id: article.id })
+      .then(async (result) => {
+        if (
+          typeof result !== "object"
+          || result === null
+          || !("liked" in result)
+          || typeof result.liked !== "boolean"
+        ) {
+          throw new Error("The article like response was incomplete.");
+        }
+        liked = result.liked;
+        await refreshLikes();
+        setStatus(actionStatus, "");
+      })
+      .catch((error: unknown) => {
+        console.error("Could not update the article like:", error);
+        setStatus(actionStatus, error instanceof Error ? error.message : "The article like could not be updated.", true);
+      })
+      .finally(() => {
+        likeButton.disabled = false;
+      });
+  });
+
+  commentForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!article || !commentInput.value.trim() || !commentForm.reportValidity()) return;
+    commentSubmit.disabled = true;
+    void invokeArticleAction("comment_article", {
+      article_id: article.id,
+      body: commentInput.value.trim(),
+    }).then(async () => {
+      commentInput.value = "";
+      await loadComments();
+      setStatus(actionStatus, "Comment added.");
+    }).catch((error: unknown) => {
+      console.error("Could not add the article comment:", error);
+      setStatus(actionStatus, error instanceof Error ? error.message : "The comment could not be added.", true);
+    }).finally(() => {
+      commentSubmit.disabled = false;
+    });
+  });
+
+  void loadArticle().catch((error: unknown) => {
+    console.error("Could not load the article:", error);
+    setStatus(status, error instanceof Error ? error.message : "The article could not be loaded.", true);
+  });
+</script>

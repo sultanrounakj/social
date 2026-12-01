@@ -1,0 +1,5 @@
+RewriteEngine On
+RewriteRule ^groups/[A-Za-z0-9][A-Za-z0-9-]*/?$ groups/_dynamic/ [END]
+RewriteRule ^pages/[A-Za-z0-9][A-Za-z0-9-]*/?$ pages/_dynamic/ [END]
+RewriteRule ^events/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}/?$ events/_dynamic/ [END]
+RewriteRule ^hashtag/[A-Za-z0-9_]+/?$ hashtag/_dynamic/ [END]

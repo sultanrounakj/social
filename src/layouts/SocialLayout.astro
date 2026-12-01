@@ -1,0 +1,289 @@
+---
+import PwaHead from "../components/PwaHead.astro";
+import PwaControls from "../components/PwaControls.astro";
+
+interface Props {
+  title: string;
+  description: string;
+  showFeedToggle?: boolean;
+  activePage?: "feed" | "explore" | "reels" | "profile" | "professional-profile" | "resume-settings" | "saved" | "drafts" | "groups" | "pages" | "events" | "jobs" | "articles" | "notifications" | "messages" | "ai-mates" | "privacy" | "privacy-settings" | "security" | "account" | "notification-settings" | "admin" | "search" | "none";
+}
+
+const { title, description, showFeedToggle = false, activePage = "feed" } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <PwaHead />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/social.css" />
+    <title>{title} | iConi</title>
+  </head>
+  <body>
+    <header class="social-header">
+      <a class="social-brand" href="/" aria-label="iConi home">
+        <img src="/icon.svg" width="36" height="36" alt="" />
+        <span>iConi</span>
+      </a>
+      <form
+        id="global-search-form"
+        class="social-nav-search"
+        action="/search"
+        role="search"
+        data-active={activePage === "search" ? "true" : undefined}
+      >
+        <label class="visually-hidden" for="global-search-input">Search people, posts, and hashtags</label>
+        <input
+          id="global-search-input"
+          name="q"
+          type="search"
+          maxlength="100"
+          placeholder="Search people, posts, hashtags"
+          autocomplete="off"
+          value={Astro.url.pathname === "/search" ? Astro.url.searchParams.get("q") ?? "" : ""}
+        />
+        <button type="submit" aria-label="Search">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="m13 13 4 4"></path></svg>
+        </button>
+      </form>
+      <nav class="social-nav" aria-label="iConi">
+        <a href="/social" aria-current={activePage === "feed" ? "page" : undefined}>Feed</a>
+        <a href="/explore" aria-current={activePage === "explore" ? "page" : undefined}>Explore</a>
+        <a href="/reels" aria-current={activePage === "reels" ? "page" : undefined}>Reels</a>
+        <a id="profile-nav-link" href="/profile" aria-current={activePage === "profile" ? "page" : undefined}>
+          Profile <span id="profile-request-badge" class="nav-badge" aria-label="Pending follow requests" hidden>0</span>
+        </a>
+        <a href="/settings/profile" aria-current={activePage === "professional-profile" ? "page" : undefined}>Professional profile</a>
+        <a href="/settings/resume" aria-current={activePage === "resume-settings" ? "page" : undefined}>Resumes</a>
+        <a href="/saved" aria-current={activePage === "saved" ? "page" : undefined}>Saved</a>
+        <a href="/drafts" aria-current={activePage === "drafts" ? "page" : undefined}>Drafts</a>
+        <a href="/groups" aria-current={activePage === "groups" ? "page" : undefined}>Groups</a>
+        <a href="/pages" aria-current={activePage === "pages" ? "page" : undefined}>Pages</a>
+        <a href="/events" aria-current={activePage === "events" ? "page" : undefined}>Events</a>
+        <a href="/jobs" aria-current={activePage === "jobs" ? "page" : undefined}>Jobs</a>
+        <a href="/write" aria-current={activePage === "articles" ? "page" : undefined}>Write</a>
+        <a id="notification-nav-link" href="/notifications" aria-current={activePage === "notifications" ? "page" : undefined}>
+          <span class="nav-full">Notifications</span><span class="nav-short">Alerts</span>
+          <span id="notification-count-badge" class="nav-badge" aria-label="Unread notifications" hidden>0</span>
+        </a>
+        <a id="messages-nav-link" href="/messages" aria-current={activePage === "messages" ? "page" : undefined}>
+          <span class="nav-full">Messages</span><span class="nav-short">Chat</span>
+          <span id="message-count-badge" class="nav-badge" aria-label="Unread messages" hidden>0</span>
+        </a>
+        <a href="/ai-mates" aria-current={activePage === "ai-mates" ? "page" : undefined}>
+          <span class="nav-full">AI Mates</span><span class="nav-short">AI</span>
+        </a>
+        <a href="/privacy" aria-current={activePage === "privacy" ? "page" : undefined}>Privacy</a>
+        <a href="/settings/privacy" aria-current={activePage === "privacy-settings" ? "page" : undefined}>Close Friends</a>
+        <a href="/settings/security" aria-current={activePage === "security" ? "page" : undefined}>Security</a>
+        <a href="/settings/account" aria-current={activePage === "account" ? "page" : undefined}>Account</a>
+        <a href="/settings/notifications" aria-current={activePage === "notification-settings" ? "page" : undefined}>Alert settings</a>
+        <a id="admin-reports-link" href="/admin/reports" aria-current={activePage === "admin" ? "page" : undefined} hidden>Admin</a>
+        <a id="admin-audit-link" href="/admin/audit" hidden>Audit</a>
+        <a id="admin-verify-link" href="/admin/verify" aria-current={Astro.url.pathname === "/admin/verify" ? "page" : undefined} hidden>Verification</a>
+        <a href="/">About iConi</a>
+      </nav>
+      {showFeedToggle && (
+        <nav id="feed-type-toggle" class="feed-type-toggle" aria-label="Choose feed type">
+          <button type="button" data-feed-type="all" aria-pressed="true">All</button>
+          <button type="button" data-feed-type="professional" aria-pressed="false">Professional</button>
+          <button type="button" data-feed-type="social" aria-pressed="false">Social</button>
+        </nav>
+      )}
+      <span id="social-live-status" class="social-live-status" role="status" aria-live="polite" hidden></span>
+      <button id="social-logout" class="logout-button" type="button">Log out</button>
+    </header>
+    <slot />
+    <footer class="social-footer">
+      <span>iConi Social · A community in the making</span>
+      <a href="/">Back to iConi</a>
+    </footer>
+    <PwaControls />
+  </body>
+</html>
+
+<script>
+  import { supabase } from "../lib/supabase";
+
+  const badge = document.querySelector<HTMLSpanElement>("#profile-request-badge");
+  const notificationBadge = document.querySelector<HTMLSpanElement>("#notification-count-badge");
+  const messageBadge = document.querySelector<HTMLSpanElement>("#message-count-badge");
+  const liveStatus = document.querySelector<HTMLSpanElement>("#social-live-status");
+  const adminReportsLink = document.querySelector<HTMLAnchorElement>("#admin-reports-link");
+  const adminAuditLink = document.querySelector<HTMLAnchorElement>("#admin-audit-link");
+  const adminVerifyLink = document.querySelector<HTMLAnchorElement>("#admin-verify-link");
+  let messageFeaturesAvailable = false;
+
+  if (
+    !badge || !notificationBadge || !messageBadge || !liveStatus ||
+    !adminReportsLink || !adminAuditLink || !adminVerifyLink
+  ) {
+    throw new Error("The iConi live-update controls could not be initialized.");
+  }
+
+  const setLiveStatus = (text: string) => {
+    liveStatus.textContent = text;
+    liveStatus.hidden = !text;
+  };
+
+  const client = supabase;
+  if (client) {
+    const initializeRequestBadge = async () => {
+      const { data: sessionData, error: sessionError } = await client.auth.getSession();
+      if (sessionError) throw sessionError;
+      const user = sessionData.session?.user;
+      if (!user) return;
+
+      const refreshBadge = async () => {
+        const { count, error } = await client
+          .from("social_connections")
+          .select("id", { count: "exact", head: true })
+          .eq("followee_id", user.id)
+          .eq("status", "pending");
+        if (error) throw error;
+
+        const pendingCount = count ?? 0;
+        badge.textContent = pendingCount > 9 ? "9+" : String(pendingCount);
+        badge.hidden = pendingCount === 0;
+        badge.setAttribute(
+          "aria-label",
+          `${pendingCount} pending follow ${pendingCount === 1 ? "request" : "requests"}`,
+        );
+      };
+
+      const refreshNotificationBadge = async () => {
+        const { count, error } = await client
+          .from("notifications")
+          .select("id", { count: "exact", head: true })
+          .eq("recipient_id", user.id)
+          .is("read_at", null);
+        if (error) throw error;
+
+        const unreadCount = count ?? 0;
+        notificationBadge.textContent = unreadCount > 9 ? "9+" : String(unreadCount);
+        notificationBadge.hidden = unreadCount === 0;
+        notificationBadge.setAttribute(
+          "aria-label",
+          `${unreadCount} unread ${unreadCount === 1 ? "notification" : "notifications"}`,
+        );
+      };
+
+      const refreshMessageBadge = async () => {
+        const { data: unreadCount, error } = await client.rpc("unread_direct_message_count");
+        if (error) {
+          if (error.code === "PGRST202") {
+            messageBadge.hidden = true;
+            messageBadge.title = "Apply the direct-messaging migration in Supabase to enable messages.";
+            setLiveStatus("Apply the direct-messaging SQL migration in Supabase to enable messages.");
+            console.error("Direct messaging is unavailable until its Supabase migration is applied:", error);
+            return;
+          }
+          throw error;
+        }
+        if (typeof unreadCount !== "number") {
+          throw new Error("Unread message count returned an unexpected value.");
+        }
+
+        messageFeaturesAvailable = true;
+        messageBadge.textContent = unreadCount > 9 ? "9+" : String(unreadCount);
+        messageBadge.hidden = unreadCount === 0;
+        messageBadge.removeAttribute("title");
+        messageBadge.setAttribute(
+          "aria-label",
+          `${unreadCount} unread ${unreadCount === 1 ? "message" : "messages"}`,
+        );
+      };
+
+      const refreshAdminLink = async () => {
+        const { data: isAdmin, error } = await client.rpc("is_admin");
+        if (error) {
+          console.error("Could not check administrator access:", error);
+          return;
+        }
+        adminReportsLink.hidden = isAdmin !== true;
+        adminAuditLink.hidden = isAdmin !== true;
+        adminVerifyLink.hidden = isAdmin !== true;
+      };
+
+      await Promise.all([refreshBadge(), refreshNotificationBadge(), refreshAdminLink()]);
+      await refreshMessageBadge().catch((error: unknown) => {
+        console.error("Could not refresh the unread-message badge:", error);
+        setLiveStatus("Live message updates are unavailable. Refresh to check again.");
+      });
+      const channel = client
+        .channel(`profile-request-badge:${user.id}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "social_connections",
+            filter: `followee_id=eq.${user.id}`,
+          },
+          () => {
+            void refreshBadge().catch((error: unknown) => {
+              console.error("Could not refresh the follow-request badge:", error);
+              setLiveStatus("Live request updates are unavailable. Refresh to check again.");
+            });
+          },
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "notifications",
+            filter: `recipient_id=eq.${user.id}`,
+          },
+          () => {
+            void refreshNotificationBadge().catch((error: unknown) => {
+              console.error("Could not refresh the notification badge:", error);
+              setLiveStatus("Live notification updates are unavailable. Refresh to check again.");
+            });
+          },
+        );
+
+      if (messageFeaturesAvailable) {
+        channel.on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "direct_messages" },
+          () => {
+            void refreshMessageBadge().catch((error: unknown) => {
+              console.error("Could not refresh the unread-message badge:", error);
+              setLiveStatus("Live message updates are unavailable. Refresh to check again.");
+            });
+          },
+        );
+      }
+
+      channel.subscribe((status, error) => {
+          if (status === "SUBSCRIBED") {
+            if (messageFeaturesAvailable) setLiveStatus("");
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            console.error("Follow-request Realtime subscription failed:", error);
+            setLiveStatus("Live request updates are unavailable. Refresh to check again.");
+          }
+        });
+
+      window.addEventListener("pagehide", () => {
+        void client.removeChannel(channel);
+      }, { once: true });
+    };
+
+    void initializeRequestBadge().catch((error: unknown) => {
+      console.error("Could not initialize live follow-request updates:", error);
+      setLiveStatus("Live request updates are unavailable. Refresh to check again.");
+    });
+  }
+</script>

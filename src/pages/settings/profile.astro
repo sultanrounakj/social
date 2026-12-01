@@ -1,0 +1,641 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Professional profile"
+  description="Manage your iConi work experience, education, and skills."
+  activePage="professional-profile"
+>
+  <main class="social-main professional-profile-settings">
+    <section class="social-intro" aria-labelledby="professional-profile-heading">
+      <p class="social-kicker">Profile settings</p>
+      <h1 id="professional-profile-heading">Professional profile.</h1>
+      <p>Add experience, education, and skills to help your community learn about your work.</p>
+      <a class="secondary-button" href="/settings/resume">Manage saved resumes</a>
+      <a class="secondary-button" href="/profile">Back to profile settings</a>
+    </section>
+    <p id="professional-profile-status" class="feed-status" role="status" aria-live="polite">
+      Loading your professional profile…
+    </p>
+
+    <section class="professional-editor-grid" aria-label="Professional profile sections">
+      <section class="feed-card professional-editor-card" aria-labelledby="experience-editor-heading">
+        <h2 id="experience-editor-heading" class="feed-card-heading">Experience</h2>
+        <form id="experience-add-form" class="professional-entry-form professional-add-form">
+          <label><span>Title</span><input name="title" type="text" maxlength="120" required /></label>
+          <label><span>Company</span><input name="company" type="text" maxlength="120" required /></label>
+          <label><span>Location</span><input name="location" type="text" maxlength="120" /></label>
+          <div class="professional-date-fields">
+            <label><span>Start date</span><input name="start_date" type="date" required /></label>
+            <label><span>End date</span><input name="end_date" type="date" /></label>
+          </div>
+          <label><span>Description</span><textarea name="description" maxlength="2000" rows="3"></textarea></label>
+          <button class="primary-button" type="submit">Add experience</button>
+        </form>
+        <div id="experience-editor-list" class="professional-editor-list"></div>
+      </section>
+
+      <section class="feed-card professional-editor-card" aria-labelledby="education-editor-heading">
+        <h2 id="education-editor-heading" class="feed-card-heading">Education</h2>
+        <form id="education-add-form" class="professional-entry-form professional-add-form">
+          <label><span>School</span><input name="school" type="text" maxlength="120" required /></label>
+          <label><span>Degree</span><input name="degree" type="text" maxlength="120" /></label>
+          <label><span>Field of study</span><input name="field" type="text" maxlength="120" /></label>
+          <div class="professional-date-fields">
+            <label><span>Start year</span><input name="start_year" type="number" min="1900" max="2200" required /></label>
+            <label><span>End year</span><input name="end_year" type="number" min="1900" max="2200" /></label>
+          </div>
+          <label><span>Description</span><textarea name="description" maxlength="2000" rows="3"></textarea></label>
+          <button class="primary-button" type="submit">Add education</button>
+        </form>
+        <div id="education-editor-list" class="professional-editor-list"></div>
+      </section>
+
+      <section class="feed-card professional-editor-card" aria-labelledby="skills-editor-heading">
+        <h2 id="skills-editor-heading" class="feed-card-heading">Skills</h2>
+        <form id="skill-add-form" class="professional-entry-form professional-add-form">
+          <label><span>Skill</span><input name="name" type="text" maxlength="60" required /></label>
+          <button class="primary-button" type="submit">Add skill</button>
+        </form>
+        <div id="skills-editor-list" class="professional-editor-list"></div>
+      </section>
+    </section>
+
+    <section class="feed-card pending-recommendations-card" aria-labelledby="pending-recommendations-heading">
+      <h2 id="pending-recommendations-heading" class="feed-card-heading">Pending recommendations</h2>
+      <p id="pending-recommendations-status" class="feed-status" role="status" aria-live="polite">
+        Loading recommendation requests…
+      </p>
+      <div id="pending-recommendations-list" class="pending-recommendations-list"></div>
+    </section>
+  </main>
+</SocialLayout>
+
+<script>
+  import type { User } from "@supabase/supabase-js";
+  import { edgeFunctionMessage, rateLimitMessage } from "../../lib/edge-function";
+  import { supabase } from "../../lib/supabase";
+
+  interface Experience {
+    id: string;
+    title: string;
+    company: string;
+    location: string;
+    start_date: string;
+    end_date: string | null;
+    description: string;
+    order_index: number;
+    created_at: string;
+  }
+
+  interface Education {
+    id: string;
+    school: string;
+    degree: string;
+    field: string;
+    start_year: number;
+    end_year: number | null;
+    description: string;
+    created_at: string;
+  }
+
+  interface Skill {
+    id: string;
+    name: string;
+    endorsement_count: number;
+    created_at: string;
+  }
+
+  interface PendingRecommendation {
+    id: string;
+    from_user_id: string;
+    text: string;
+    relationship: string;
+    created_at: string;
+  }
+
+  const status = document.querySelector<HTMLParagraphElement>("#professional-profile-status");
+  const experienceAddForm = document.querySelector<HTMLFormElement>("#experience-add-form");
+  const educationAddForm = document.querySelector<HTMLFormElement>("#education-add-form");
+  const skillAddForm = document.querySelector<HTMLFormElement>("#skill-add-form");
+  const experienceList = document.querySelector<HTMLDivElement>("#experience-editor-list");
+  const educationList = document.querySelector<HTMLDivElement>("#education-editor-list");
+  const skillsList = document.querySelector<HTMLDivElement>("#skills-editor-list");
+  const pendingRecommendationsStatus = document.querySelector<HTMLParagraphElement>("#pending-recommendations-status");
+  const pendingRecommendationsList = document.querySelector<HTMLDivElement>("#pending-recommendations-list");
+
+  if (
+    !status || !experienceAddForm || !educationAddForm || !skillAddForm ||
+    !experienceList || !educationList || !skillsList ||
+    !pendingRecommendationsStatus || !pendingRecommendationsList
+  ) {
+    throw new Error("Professional profile settings could not be initialized.");
+  }
+
+  let currentUser: User | null = null;
+  let mutationInFlight = false;
+
+  const setStatus = (message: string, isError = false) => {
+    status.textContent = message;
+    status.dataset.kind = isError ? "error" : "success";
+    status.hidden = !message;
+  };
+  const setPendingStatus = (message: string, isError = false) => {
+    pendingRecommendationsStatus.textContent = message;
+    pendingRecommendationsStatus.dataset.kind = isError ? "error" : "success";
+    pendingRecommendationsStatus.hidden = !message;
+  };
+
+  const isExperience = (value: unknown): value is Experience => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && typeof row.title === "string"
+      && typeof row.company === "string"
+      && typeof row.location === "string"
+      && typeof row.start_date === "string"
+      && (typeof row.end_date === "string" || row.end_date === null)
+      && typeof row.description === "string"
+      && typeof row.order_index === "number"
+      && typeof row.created_at === "string";
+  };
+
+  const isEducation = (value: unknown): value is Education => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && typeof row.school === "string"
+      && typeof row.degree === "string"
+      && typeof row.field === "string"
+      && typeof row.start_year === "number"
+      && (typeof row.end_year === "number" || row.end_year === null)
+      && typeof row.description === "string"
+      && typeof row.created_at === "string";
+  };
+
+  const isSkill = (value: unknown): value is Skill => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && typeof row.name === "string"
+      && typeof row.endorsement_count === "number"
+      && typeof row.created_at === "string";
+  };
+
+  const isPendingRecommendation = (value: unknown): value is PendingRecommendation => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && typeof row.from_user_id === "string"
+      && typeof row.text === "string"
+      && typeof row.relationship === "string"
+      && typeof row.created_at === "string";
+  };
+
+  const fieldLabel = <T extends HTMLInputElement | HTMLTextAreaElement>(
+    labelText: string,
+    name: string,
+    value: string,
+    control: T,
+    maxLength?: number,
+  ) => {
+    const label = document.createElement("label");
+    label.className = "professional-field";
+    const caption = document.createElement("span");
+    caption.textContent = labelText;
+    control.name = name;
+    control.value = value;
+    if (maxLength !== undefined) control.maxLength = maxLength;
+    label.append(caption, control);
+    return label;
+  };
+
+  const inputField = (
+    label: string,
+    name: string,
+    value: string,
+    type: string,
+    maxLength?: number,
+    required = false,
+  ) => {
+    const input = document.createElement("input");
+    input.type = type;
+    input.required = required;
+    if (type === "number") {
+      input.min = "1900";
+      input.max = "2200";
+    }
+    return fieldLabel(label, name, value, input, maxLength);
+  };
+
+  const textareaField = (label: string, name: string, value: string) => {
+    const textarea = document.createElement("textarea");
+    textarea.rows = 3;
+    return fieldLabel(label, name, value, textarea, 2000);
+  };
+
+  const actionButton = (
+    text: string,
+    className: string,
+    submit = false,
+  ) => {
+    const button = document.createElement("button");
+    button.className = className;
+    button.type = submit ? "submit" : "button";
+    button.textContent = text;
+    return button;
+  };
+
+  const formText = (form: HTMLFormElement, name: string) => {
+    const value = new FormData(form).get(name);
+    if (typeof value !== "string") throw new Error(`The ${name.replaceAll("_", " ")} field is missing.`);
+    return value.trim();
+  };
+
+  const formYear = (form: HTMLFormElement, name: string) => {
+    const value = formText(form, name);
+    return value ? Number(value) : null;
+  };
+
+  const invokeMutation = async (
+    action: string,
+    payload: Record<string, unknown>,
+    button: HTMLButtonElement,
+    successText: string,
+  ): Promise<boolean> => {
+    if (!supabase || !currentUser || mutationInFlight) return false;
+    mutationInFlight = true;
+    button.disabled = true;
+    setStatus("Saving professional profile…");
+    try {
+      const { error } = await supabase.functions.invoke("social-write", {
+        body: { action, payload },
+      });
+      if (error) {
+        const message = rateLimitMessage(error, "professional profile updates")
+          ?? await edgeFunctionMessage(error);
+        throw new Error(message ?? "That professional profile update could not be saved.");
+      }
+      await loadSections();
+      setStatus(successText);
+      return true;
+    } catch (error) {
+      console.error(`Could not complete ${action}:`, error);
+      setStatus(error instanceof Error ? error.message : "The professional profile update failed.", true);
+      return false;
+    } finally {
+      button.disabled = false;
+      mutationInFlight = false;
+    }
+  };
+
+  const createExperienceEditor = (experience: Experience) => {
+    const form = document.createElement("form");
+    form.className = "professional-entry-form professional-existing-form";
+    form.append(
+      inputField("Title", "title", experience.title, "text", 120, true),
+      inputField("Company", "company", experience.company, "text", 120, true),
+      inputField("Location", "location", experience.location, "text", 120),
+    );
+    const dates = document.createElement("div");
+    dates.className = "professional-date-fields";
+    dates.append(
+      inputField("Start date", "start_date", experience.start_date, "date", undefined, true),
+      inputField("End date", "end_date", experience.end_date ?? "", "date"),
+    );
+    form.append(dates, textareaField("Description", "description", experience.description));
+    const actions = document.createElement("div");
+    actions.className = "professional-entry-actions";
+    const save = actionButton("Save changes", "secondary-button", true);
+    const remove = actionButton("Delete", "professional-delete-button");
+    actions.append(save, remove);
+    form.append(actions);
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      void invokeMutation("update_experience", {
+        experience_id: experience.id,
+        title: formText(form, "title"),
+        company: formText(form, "company"),
+        location: formText(form, "location"),
+        start_date: formText(form, "start_date"),
+        end_date: formText(form, "end_date") || null,
+        description: formText(form, "description"),
+      }, save, "Experience updated.");
+    });
+    remove.addEventListener("click", () => {
+      if (window.confirm(`Delete your experience at ${experience.company}?`)) {
+        void invokeMutation(
+          "delete_experience",
+          { experience_id: experience.id },
+          remove,
+          "Experience deleted.",
+        );
+      }
+    });
+    return form;
+  };
+
+  const createEducationEditor = (education: Education) => {
+    const form = document.createElement("form");
+    form.className = "professional-entry-form professional-existing-form";
+    form.append(
+      inputField("School", "school", education.school, "text", 120, true),
+      inputField("Degree", "degree", education.degree, "text", 120),
+      inputField("Field of study", "field", education.field, "text", 120),
+    );
+    const years = document.createElement("div");
+    years.className = "professional-date-fields";
+    years.append(
+      inputField("Start year", "start_year", String(education.start_year), "number", undefined, true),
+      inputField("End year", "end_year", education.end_year === null ? "" : String(education.end_year), "number"),
+    );
+    form.append(years, textareaField("Description", "description", education.description));
+    const actions = document.createElement("div");
+    actions.className = "professional-entry-actions";
+    const save = actionButton("Save changes", "secondary-button", true);
+    const remove = actionButton("Delete", "professional-delete-button");
+    actions.append(save, remove);
+    form.append(actions);
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const startYear = formYear(form, "start_year");
+      const endYear = formYear(form, "end_year");
+      void invokeMutation("update_education", {
+        education_id: education.id,
+        school: formText(form, "school"),
+        degree: formText(form, "degree"),
+        field: formText(form, "field"),
+        start_year: startYear,
+        end_year: endYear,
+        description: formText(form, "description"),
+      }, save, "Education updated.");
+    });
+    remove.addEventListener("click", () => {
+      if (window.confirm(`Delete your education at ${education.school}?`)) {
+        void invokeMutation(
+          "delete_education",
+          { education_id: education.id },
+          remove,
+          "Education deleted.",
+        );
+      }
+    });
+    return form;
+  };
+
+  const createSkillEditor = (skill: Skill) => {
+    const form = document.createElement("form");
+    form.className = "professional-skill-editor";
+    form.append(inputField("Skill", "name", skill.name, "text", 60, true));
+    const save = actionButton("Save", "secondary-button", true);
+    const remove = actionButton("Delete", "professional-delete-button");
+    form.append(save, remove);
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      void invokeMutation("update_skill", {
+        skill_id: skill.id,
+        name: formText(form, "name"),
+      }, save, "Skill updated.");
+    });
+    remove.addEventListener("click", () => {
+      if (window.confirm(`Remove ${skill.name} from your skills?`)) {
+        void invokeMutation("delete_skill", { skill_id: skill.id }, remove, "Skill removed.");
+      }
+    });
+    return form;
+  };
+
+  const renderSections = (experiences: Experience[], educations: Education[], skills: Skill[]) => {
+    experienceList.replaceChildren();
+    educationList.replaceChildren();
+    skillsList.replaceChildren();
+    if (!experiences.length) {
+      const empty = document.createElement("p");
+      empty.className = "professional-editor-empty";
+      empty.textContent = "No experience added yet.";
+      experienceList.append(empty);
+    }
+    if (!educations.length) {
+      const empty = document.createElement("p");
+      empty.className = "professional-editor-empty";
+      empty.textContent = "No education added yet.";
+      educationList.append(empty);
+    }
+    if (!skills.length) {
+      const empty = document.createElement("p");
+      empty.className = "professional-editor-empty";
+      empty.textContent = "No skills added yet.";
+      skillsList.append(empty);
+    }
+    experiences.forEach((experience) => experienceList.append(createExperienceEditor(experience)));
+    educations.forEach((education) => educationList.append(createEducationEditor(education)));
+    skills.forEach((skill) => skillsList.append(createSkillEditor(skill)));
+  };
+
+  const loadSections = async () => {
+    if (!supabase || !currentUser) return;
+    setStatus("Loading your professional profile…");
+    const [
+      { data: experiences, error: experienceError },
+      { data: educations, error: educationError },
+      { data: skills, error: skillsError },
+    ] = await Promise.all([
+      supabase.from("experiences")
+        .select("id,title,company,location,start_date,end_date,description,order_index,created_at")
+        .eq("profile_id", currentUser.id)
+        .order("start_date", { ascending: false })
+        .order("order_index", { ascending: true }),
+      supabase.from("educations")
+        .select("id,school,degree,field,start_year,end_year,description,created_at")
+        .eq("profile_id", currentUser.id)
+        .order("start_year", { ascending: false })
+        .order("created_at", { ascending: false }),
+      supabase.from("skills")
+        .select("id,name,endorsement_count,created_at")
+        .eq("profile_id", currentUser.id)
+        .order("endorsement_count", { ascending: false })
+        .order("name", { ascending: true }),
+    ]);
+    if (experienceError) throw experienceError;
+    if (educationError) throw educationError;
+    if (skillsError) throw skillsError;
+    if (
+      !Array.isArray(experiences) || !experiences.every(isExperience)
+      || !Array.isArray(educations) || !educations.every(isEducation)
+      || !Array.isArray(skills) || !skills.every(isSkill)
+    ) {
+      throw new Error("Professional profile data returned an unexpected format.");
+    }
+    renderSections(experiences, educations, skills);
+    setStatus("");
+  };
+
+  const loadPendingRecommendations = async () => {
+    if (!supabase || !currentUser) return;
+    const client = supabase;
+    setPendingStatus("Loading recommendation requests…");
+    const { data, error } = await client.from("recommendations")
+      .select("id,from_user_id,text,relationship,created_at")
+      .eq("to_user_id", currentUser.id)
+      .eq("status", "pending")
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isPendingRecommendation)) {
+      throw new Error("Recommendation requests returned an unexpected format.");
+    }
+    pendingRecommendationsList.replaceChildren();
+    if (!data.length) {
+      setPendingStatus("No pending recommendation requests.");
+      return;
+    }
+
+    const senderNames = await Promise.all(data.map(async (recommendation) => {
+      const { data: profiles, error: profileError } = await client.rpc(
+        "get_social_profile",
+        { target_user_id: recommendation.from_user_id },
+      );
+      if (profileError) throw profileError;
+      const sender = Array.isArray(profiles) ? profiles[0] : null;
+      return typeof sender?.display_name === "string" && sender.display_name.trim()
+        ? sender.display_name
+        : "iConi member";
+    }));
+
+    data.forEach((recommendation, index) => {
+      const card = document.createElement("article");
+      card.className = "pending-recommendation-item";
+      const heading = document.createElement("div");
+      heading.className = "pending-recommendation-heading";
+      const sender = document.createElement("strong");
+      sender.textContent = senderNames[index] ?? "iConi member";
+      const relationship = document.createElement("span");
+      relationship.textContent = recommendation.relationship;
+      heading.append(sender, relationship);
+      const text = document.createElement("p");
+      text.textContent = recommendation.text;
+      const actions = document.createElement("div");
+      actions.className = "pending-recommendation-actions";
+      const approve = document.createElement("button");
+      approve.type = "button";
+      approve.className = "primary-button";
+      approve.textContent = "Approve";
+      const reject = document.createElement("button");
+      reject.type = "button";
+      reject.className = "secondary-button";
+      reject.textContent = "Reject";
+      const setRecommendationStatus = async (nextStatus: "approved" | "rejected", button: HTMLButtonElement) => {
+        if (!supabase) return;
+        approve.disabled = true;
+        reject.disabled = true;
+        setPendingStatus(nextStatus === "approved" ? "Approving recommendation…" : "Rejecting recommendation…");
+        try {
+          const { error: updateError } = await supabase.functions.invoke("social-write", {
+            body: {
+              action: "update_recommendation_status",
+              payload: { recommendation_id: recommendation.id, status: nextStatus },
+            },
+          });
+          if (updateError) {
+            const message = await edgeFunctionMessage(updateError);
+            throw new Error(message ?? "The recommendation could not be updated.");
+          }
+          await loadPendingRecommendations();
+          setPendingStatus(nextStatus === "approved" ? "Recommendation approved." : "Recommendation rejected.");
+        } catch (updateFailure) {
+          console.error("Could not update recommendation status:", updateFailure);
+          setPendingStatus(
+            updateFailure instanceof Error ? updateFailure.message : "The recommendation could not be updated.",
+            true,
+          );
+        } finally {
+          button.disabled = false;
+          approve.disabled = false;
+          reject.disabled = false;
+        }
+      };
+      approve.addEventListener("click", () => void setRecommendationStatus("approved", approve));
+      reject.addEventListener("click", () => void setRecommendationStatus("rejected", reject));
+      actions.append(approve, reject);
+      card.append(heading, text, actions);
+      pendingRecommendationsList.append(card);
+    });
+    setPendingStatus(`${data.length} pending ${data.length === 1 ? "recommendation" : "recommendations"}.`);
+  };
+
+  const initialize = async () => {
+    if (!supabase) throw new Error("Supabase is not configured.");
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      window.location.replace("/login?next=%2Fsettings%2Fprofile");
+      return;
+    }
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user) {
+      window.location.replace("/login?next=%2Fsettings%2Fprofile");
+      return;
+    }
+    currentUser = userData.user;
+    await loadSections();
+    await loadPendingRecommendations().catch((error: unknown) => {
+      console.error("Could not load recommendation requests:", error);
+      setPendingStatus(error instanceof Error ? error.message : "Recommendation requests could not be loaded.", true);
+    });
+  };
+
+  experienceAddForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!experienceAddForm.reportValidity()) return;
+    const button = experienceAddForm.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (!button) throw new Error("The Add experience button is missing.");
+    void invokeMutation("add_experience", {
+      title: formText(experienceAddForm, "title"),
+      company: formText(experienceAddForm, "company"),
+      location: formText(experienceAddForm, "location"),
+      start_date: formText(experienceAddForm, "start_date"),
+      end_date: formText(experienceAddForm, "end_date") || null,
+      description: formText(experienceAddForm, "description"),
+    }, button, "Experience added.").then((saved) => {
+      if (saved) experienceAddForm.reset();
+    });
+  });
+
+  educationAddForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!educationAddForm.reportValidity()) return;
+    const button = educationAddForm.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (!button) throw new Error("The Add education button is missing.");
+    void invokeMutation("add_education", {
+      school: formText(educationAddForm, "school"),
+      degree: formText(educationAddForm, "degree"),
+      field: formText(educationAddForm, "field"),
+      start_year: formYear(educationAddForm, "start_year"),
+      end_year: formYear(educationAddForm, "end_year"),
+      description: formText(educationAddForm, "description"),
+    }, button, "Education added.").then((saved) => {
+      if (saved) educationAddForm.reset();
+    });
+  });
+
+  skillAddForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!skillAddForm.reportValidity()) return;
+    const button = skillAddForm.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (!button) throw new Error("The Add skill button is missing.");
+    void invokeMutation("add_skill", {
+      name: formText(skillAddForm, "name"),
+    }, button, "Skill added.").then((saved) => {
+      if (saved) skillAddForm.reset();
+    });
+  });
+
+  void initialize().catch((error: unknown) => {
+    console.error("Could not load professional profile settings:", error);
+    setStatus(error instanceof Error ? error.message : "Professional profile settings could not be loaded.", true);
+  });
+</script>

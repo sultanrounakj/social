@@ -1,0 +1,242 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Verification management"
+  description="Manage verification badges for iConi profiles and Pages."
+  activePage="admin"
+>
+  <main class="social-main">
+    <section class="social-intro" aria-labelledby="verification-heading">
+      <p class="social-kicker">iConi administration</p>
+      <h1 id="verification-heading">Verification.</h1>
+      <p>Grant or revoke public verification badges for community profiles and Pages.</p>
+    </section>
+    <p id="verification-status" class="feed-status" role="status" aria-live="polite">
+      Checking administrator access…
+    </p>
+    <section id="verification-panel" class="feed-card admin-verification-panel" aria-label="Verification management" hidden>
+      <form id="verification-search" class="admin-verification-search">
+        <label for="verification-query">Search by username, profile name, Page slug, or Page name</label>
+        <div>
+          <input id="verification-query" type="search" maxlength="100" autocomplete="off" />
+          <button class="primary-button" type="submit">Search</button>
+        </div>
+      </form>
+      <h2 id="verification-results-heading" class="feed-card-heading">Currently verified profiles and Pages</h2>
+      <div id="verification-results" class="admin-verification-results"></div>
+    </section>
+  </main>
+</SocialLayout>
+
+<script>
+  import { supabase } from "../../lib/supabase";
+
+  interface VerificationTarget {
+    target_type: "profile" | "page";
+    target_id: string;
+    display_name: string;
+    username: string | null;
+    verified_at: string | null;
+    verification_reason: string | null;
+  }
+
+  const status = document.querySelector<HTMLParagraphElement>("#verification-status");
+  const panel = document.querySelector<HTMLElement>("#verification-panel");
+  const searchForm = document.querySelector<HTMLFormElement>("#verification-search");
+  const queryInput = document.querySelector<HTMLInputElement>("#verification-query");
+  const resultsHeading = document.querySelector<HTMLHeadingElement>("#verification-results-heading");
+  const results = document.querySelector<HTMLDivElement>("#verification-results");
+
+  if (!status || !panel || !searchForm || !queryInput || !resultsHeading || !results) {
+    throw new Error("The verification management page could not be initialized.");
+  }
+
+  let isAdmin = false;
+  let isLoading = false;
+
+  const setStatus = (message: string, isError = false) => {
+    status.textContent = message;
+    status.dataset.kind = isError ? "error" : "success";
+    status.hidden = !message;
+  };
+
+  const isVerificationTarget = (value: unknown): value is VerificationTarget => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return (row.target_type === "profile" || row.target_type === "page")
+      && typeof row.target_id === "string"
+      && typeof row.display_name === "string"
+      && (typeof row.username === "string" || row.username === null)
+      && (typeof row.verified_at === "string" || row.verified_at === null)
+      && (typeof row.verification_reason === "string" || row.verification_reason === null);
+  };
+
+  const renderTargets = (targets: VerificationTarget[]) => {
+    results.replaceChildren();
+    if (!targets.length) {
+      const empty = document.createElement("div");
+      empty.className = "feed-empty";
+      const message = document.createElement("span");
+      message.textContent = queryInput.value.trim()
+        ? "No profiles or Pages matched this search."
+        : "There are no verified profiles or Pages yet.";
+      empty.append(message);
+      results.append(empty);
+      return;
+    }
+
+    const table = document.createElement("table");
+    table.className = "admin-verification-table";
+    const head = document.createElement("thead");
+    const headingRow = document.createElement("tr");
+    for (const label of ["Target", "Verification controls"]) {
+      const cell = document.createElement("th");
+      cell.scope = "col";
+      cell.textContent = label;
+      headingRow.append(cell);
+    }
+    head.append(headingRow);
+    const body = document.createElement("tbody");
+
+    for (const target of targets) {
+      const row = document.createElement("tr");
+      const identity = document.createElement("div");
+      identity.className = "admin-verification-identity";
+      const name = document.createElement("strong");
+      name.textContent = target.display_name;
+      const details = document.createElement("span");
+      details.textContent = `${target.target_type === "profile" ? "Profile" : "Page"}${target.username ? ` · ${target.target_type === "profile" ? "@" : "/"}${target.username}` : ""}`;
+      identity.append(name, details);
+
+      const identityCell = document.createElement("td");
+      identityCell.append(identity);
+      const form = document.createElement("form");
+      form.className = "admin-verification-action";
+      const reasonLabel = document.createElement("label");
+      const reasonId = `verification-reason-${target.target_type}-${target.target_id}`;
+      reasonLabel.htmlFor = reasonId;
+      reasonLabel.textContent = "Internal reason (required to grant)";
+      const reason = document.createElement("input");
+      reason.id = reasonId;
+      reason.type = "text";
+      reason.maxLength = 500;
+      reason.autocomplete = "off";
+      reason.value = target.verification_reason ?? "";
+      reason.required = target.verified_at === null;
+      const action = document.createElement("button");
+      action.className = target.verified_at === null ? "primary-button" : "secondary-button";
+      action.type = "submit";
+      action.textContent = target.verified_at === null ? "Grant verification" : "Revoke verification";
+      form.append(reasonLabel, reason, action);
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        void updateTarget(target, reason, action);
+      });
+      const controlsCell = document.createElement("td");
+      controlsCell.append(form);
+      row.append(identityCell, controlsCell);
+      body.append(row);
+    }
+    table.append(head, body);
+    results.append(table);
+  };
+
+  const loadTargets = async () => {
+    if (!supabase || !isAdmin || isLoading) return;
+    isLoading = true;
+    setStatus("Loading verification targets…");
+    try {
+      const query = queryInput.value.trim();
+      const { data, error } = await supabase.rpc("admin_search_verification_targets", {
+        p_query: query || null,
+      });
+      if (error) throw error;
+      if (!Array.isArray(data) || !data.every(isVerificationTarget)) {
+        throw new Error("Verification targets returned unexpected data.");
+      }
+      resultsHeading.textContent = query
+        ? "Matching profiles and Pages"
+        : "Currently verified profiles and Pages";
+      renderTargets(data);
+      setStatus(`${data.length} ${data.length === 1 ? "target" : "targets"} found.`);
+    } finally {
+      isLoading = false;
+    }
+  };
+
+  const updateTarget = async (
+    target: VerificationTarget,
+    reason: HTMLInputElement,
+    action: HTMLButtonElement,
+  ) => {
+    if (!supabase || !isAdmin || action.disabled) return;
+    const granting = target.verified_at === null;
+    if (granting && !reason.value.trim()) {
+      reason.focus();
+      setStatus("Enter an internal reason before granting verification.", true);
+      return;
+    }
+
+    action.disabled = true;
+    setStatus(granting ? "Granting verification…" : "Revoking verification…");
+    try {
+      const { data, error } = await supabase.rpc("admin_set_social_verification", {
+        p_target_type: target.target_type,
+        p_target_id: target.target_id,
+        p_is_verified: granting,
+        p_reason: granting ? reason.value.trim() : null,
+      });
+      if (error) throw error;
+      if (typeof data !== "boolean") {
+        throw new Error("The verification update returned an unexpected result.");
+      }
+      setStatus(data
+        ? `Verification ${granting ? "granted" : "revoked"} for ${target.display_name}.`
+        : `No verification changes were needed for ${target.display_name}.`);
+      await loadTargets();
+    } catch (error) {
+      console.error("Could not update social verification:", error);
+      setStatus(
+        error instanceof Error ? error.message : "The verification update could not be completed.",
+        true,
+      );
+    } finally {
+      action.disabled = false;
+    }
+  };
+
+  const initialize = async () => {
+    if (!supabase) throw new Error("Supabase is not configured.");
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      window.location.replace("/login?next=%2Fadmin%2Fverify");
+      return;
+    }
+    const { data, error } = await supabase.rpc("is_admin");
+    if (error) throw error;
+    if (data !== true) {
+      setStatus("Administrator access is required to manage verification.", true);
+      return;
+    }
+
+    isAdmin = true;
+    panel.hidden = false;
+    await loadTargets();
+  };
+
+  searchForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void loadTargets().catch((error: unknown) => {
+      console.error("Could not search verification targets:", error);
+      setStatus(error instanceof Error ? error.message : "Could not search verification targets.", true);
+    });
+  });
+
+  void initialize().catch((error: unknown) => {
+    console.error("Could not initialize verification management:", error);
+    setStatus(error instanceof Error ? error.message : "Could not load verification management.", true);
+  });
+</script>

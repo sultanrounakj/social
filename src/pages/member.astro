@@ -1,0 +1,2362 @@
+---
+import SocialLayout from "../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Community profile"
+  description="View an iConi community member and their published posts."
+  activePage="none"
+>
+  <main class="social-main">
+    <div id="member-status" class="feed-status" role="status" aria-live="polite">Loading profile…</div>
+
+    <section id="member-profile" class="feed-card member-profile-card" hidden>
+      <div class="member-profile-heading">
+        <span id="member-avatar" class="member-avatar" aria-hidden="true">i</span>
+        <div class="member-identity">
+          <p class="social-kicker">iConi community member</p>
+          <h1 id="member-name">Community member</h1>
+          <p id="member-handle" class="member-handle"></p>
+          <span id="member-connection-degree" class="member-connection-degree" hidden></span>
+          <span id="member-recommendation-badge" class="member-recommendation-badge" hidden></span>
+        </div>
+        <span id="member-private-label" class="private-label" hidden>Private profile</span>
+      </div>
+      <p id="member-bio" class="member-bio"></p>
+      <div id="member-stats" class="member-profile-stats" aria-label="Profile statistics">
+        <span><strong id="member-post-count">0</strong><small>Posts</small></span>
+        <span id="member-followers-stat" hidden><strong id="member-follower-count">0</strong><small>Followers</small></span>
+        <span id="member-following-stat" hidden><strong id="member-following-count">0</strong><small>Following</small></span>
+      </div>
+      <section id="member-highlights-section" class="member-highlights-section" aria-labelledby="member-highlights-heading" hidden>
+        <div class="member-highlights-heading">
+          <div>
+            <p class="social-kicker">Saved stories</p>
+            <h2 id="member-highlights-heading">Highlights</h2>
+          </div>
+          <button id="member-highlight-create" class="secondary-button" type="button" hidden>Create Highlight</button>
+        </div>
+        <div id="member-highlights" class="member-highlights"></div>
+        <p id="member-highlights-status" class="feed-status" role="status" aria-live="polite"></p>
+      </section>
+      <section id="member-professional-sections" class="member-professional-sections" aria-label="Professional profile" hidden>
+        <p id="member-professional-status" class="feed-status" role="status" aria-live="polite" hidden></p>
+        <section id="member-experience-section" class="feed-card member-professional-card" aria-labelledby="member-experience-heading" hidden>
+          <h2 id="member-experience-heading" class="feed-card-heading">Experience</h2>
+          <div id="member-experiences" class="member-experience-list"></div>
+        </section>
+        <section id="member-education-section" class="feed-card member-professional-card" aria-labelledby="member-education-heading" hidden>
+          <h2 id="member-education-heading" class="feed-card-heading">Education</h2>
+          <div id="member-educations" class="member-education-list"></div>
+        </section>
+        <section id="member-skills-section" class="feed-card member-professional-card" aria-labelledby="member-skills-heading" hidden>
+          <h2 id="member-skills-heading" class="feed-card-heading">Skills</h2>
+          <div id="member-skills" class="member-skill-list"></div>
+        </section>
+      </section>
+      <div class="member-actions">
+        <a id="member-message" class="secondary-button" href="/messages" hidden>Message</a>
+        <button id="member-follow" class="primary-button" type="button" hidden>Follow</button>
+        <a id="member-edit" class="secondary-button" href="/profile" hidden>Edit your profile</a>
+        <a id="member-professional-edit" class="secondary-button" href="/settings/profile" hidden>Edit professional profile</a>
+        <button id="member-recommend" class="secondary-button" type="button" hidden>Recommend</button>
+        <a id="member-requests-link" class="secondary-button" href="/profile" hidden>Review follow request</a>
+        <a class="primary-button" href="/ai-mates">Talk with AI Mates · AI companion</a>
+        <details id="member-privacy-menu" class="member-privacy-menu">
+          <summary aria-label="Privacy actions">•••</summary>
+          <div class="member-privacy-options">
+            <button id="member-block" type="button">Block</button>
+            <button id="member-mute" type="button">Mute</button>
+            <button id="member-restrict" type="button">Restrict</button>
+          </div>
+        </details>
+      </div>
+      <section id="member-recommendations-section" class="member-recommendations-section" aria-labelledby="member-recommendations-heading" hidden>
+        <h2 id="member-recommendations-heading" class="feed-card-heading">Recommendations</h2>
+        <div id="member-recommendations-list" class="member-recommendations-list"></div>
+      </section>
+    </section>
+
+    <dialog id="highlight-editor-dialog" class="story-create-dialog highlight-editor-dialog">
+      <form id="highlight-editor-form" class="story-create-form">
+        <h2 id="highlight-editor-heading">Create Highlight</h2>
+        <label class="highlight-field">
+          Title
+          <input id="highlight-title" type="text" maxlength="50" required>
+        </label>
+        <label class="highlight-field">
+          Cover
+          <select id="highlight-cover">
+            <option value="">No cover</option>
+          </select>
+        </label>
+        <fieldset class="highlight-story-fieldset">
+          <legend>Stories</legend>
+          <div id="highlight-story-options" class="highlight-story-options"></div>
+        </fieldset>
+        <p id="highlight-editor-status" class="feed-status" role="status" aria-live="polite"></p>
+        <div class="post-edit-actions">
+          <button id="highlight-editor-cancel" class="secondary-button" type="button">Cancel</button>
+          <button id="highlight-editor-save" class="primary-button" type="submit">Save Highlight</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="highlight-viewer-dialog" class="story-viewer-dialog highlight-viewer-dialog">
+      <div class="story-viewer-frame">
+        <div id="highlight-progress-bars" class="story-progress-bars" aria-hidden="true"></div>
+        <header class="story-viewer-header">
+          <strong id="highlight-viewer-title" class="story-viewer-author"></strong>
+          <time id="highlight-viewer-time" class="story-viewer-time"></time>
+          <button id="highlight-viewer-close" class="story-viewer-close" type="button" aria-label="Close Highlight">×</button>
+        </header>
+        <img id="highlight-viewer-image" class="story-viewer-media" alt="" hidden>
+        <video id="highlight-viewer-video" class="story-viewer-media" playsinline muted hidden></video>
+        <p id="highlight-viewer-caption" class="story-viewer-caption"></p>
+        <button id="highlight-viewer-previous" class="story-navigation story-navigation-prev" type="button" aria-label="Previous story"></button>
+        <button id="highlight-viewer-next" class="story-navigation story-navigation-next" type="button" aria-label="Next story"></button>
+      </div>
+    </dialog>
+
+    <dialog id="recommendation-dialog" class="recommendation-dialog" aria-labelledby="recommendation-dialog-heading">
+      <form id="recommendation-form" class="recommendation-form">
+        <h2 id="recommendation-dialog-heading">Recommend <span id="recommendation-recipient-name"></span></h2>
+        <p>Share what it was like to work with this member.</p>
+        <label for="recommendation-relationship">Your relationship</label>
+        <input id="recommendation-relationship" name="relationship" type="text" maxlength="120" placeholder="e.g. Teammate, manager, mentor" required />
+        <label for="recommendation-text">Recommendation</label>
+        <textarea id="recommendation-text" name="text" maxlength="2000" rows="6" required></textarea>
+        <p id="recommendation-form-status" class="form-message" role="status" aria-live="polite" hidden></p>
+        <div class="recommendation-form-actions">
+          <button id="recommendation-cancel" class="secondary-button" type="button">Cancel</button>
+          <button id="recommendation-submit" class="primary-button" type="submit">Send recommendation</button>
+        </div>
+      </form>
+    </dialog>
+
+    <section class="member-posts-section" aria-label="Profile posts">
+      <nav id="member-profile-tabs" class="profile-post-tabs" role="tablist" aria-label="Profile content">
+        <button id="member-tab-posts" class="profile-post-tab" type="button" role="tab" aria-selected="true" aria-controls="member-posts" data-tab="posts">Posts</button>
+        <button id="member-tab-reels" class="profile-post-tab" type="button" role="tab" aria-selected="false" aria-controls="member-posts" data-tab="reels" tabindex="-1">Reels</button>
+        <button id="member-tab-tagged" class="profile-post-tab" type="button" role="tab" aria-selected="false" aria-controls="member-posts" data-tab="tagged" tabindex="-1">Tagged</button>
+        <button id="member-tab-saved" class="profile-post-tab" type="button" role="tab" aria-selected="false" aria-controls="member-posts" data-tab="saved" tabindex="-1" hidden>Saved</button>
+      </nav>
+      <p id="member-posts-status" class="feed-status" role="status" aria-live="polite"></p>
+      <div id="member-posts" class="profile-post-grid" role="tabpanel" aria-labelledby="member-tab-posts"></div>
+      <button id="member-posts-more" class="secondary-button profile-posts-more" type="button" hidden>Load more</button>
+    </section>
+
+    <section id="member-articles-section" class="member-articles-section" aria-labelledby="member-articles-heading" hidden>
+      <div class="member-posts-heading">
+        <div>
+          <p class="social-kicker">Long-form writing</p>
+          <h2 id="member-articles-heading">Articles</h2>
+        </div>
+        <a id="member-article-write" class="secondary-button" href="/write" hidden>Write an article</a>
+      </div>
+      <p id="member-articles-status" class="feed-status" role="status" aria-live="polite"></p>
+      <div id="member-articles-list" class="member-articles-list"></div>
+    </section>
+
+    <dialog id="member-post-dialog" class="explore-post-dialog" aria-labelledby="member-post-dialog-title">
+      <article class="explore-post-details">
+        <button id="member-post-dialog-close" class="explore-post-close" type="button" aria-label="Close post details">×</button>
+        <div id="member-post-dialog-media" class="explore-post-media"></div>
+        <div class="explore-post-copy">
+          <p id="member-post-dialog-meta" class="social-kicker"></p>
+          <h2 id="member-post-dialog-title"></h2>
+          <p id="member-post-dialog-excerpt"></p>
+          <p id="member-post-dialog-counts" class="explore-post-counts"></p>
+          <a id="member-post-dialog-link" class="secondary-button" href="/social">Open in feed</a>
+        </div>
+      </article>
+    </dialog>
+  </main>
+</SocialLayout>
+
+<script>
+  import type { User } from "@supabase/supabase-js";
+  import { downloadPostImage } from "../lib/post-images";
+  import { createPostCarousel, type PostCarouselSlide } from "../lib/post-carousel";
+  import { edgeFunctionMessage, rateLimitMessage } from "../lib/edge-function";
+  import {
+    isPostVideoMedia,
+    signPostVideoMediaBatch,
+    type PostVideoMedia,
+    type SignedPostVideoMedia,
+  } from "../lib/post-videos";
+  import {
+    createConnectionDegreeBadge,
+    isConnectionDegree,
+  } from "../lib/connection-degrees";
+  import { supabase } from "../lib/supabase";
+  import { createVerifiedBadge, loadVerifiedProfileIds } from "../lib/verified-badges";
+
+  interface MemberProfile {
+    user_id: string;
+    display_name: string;
+    handle: string | null;
+    bio: string;
+    avatar_url: string | null;
+    is_private: boolean;
+    can_view_posts: boolean;
+    request_status: "pending" | "accepted" | null;
+    direction: "incoming" | "outgoing" | null;
+  }
+
+  interface MemberPost {
+    id: string;
+    author_id: string;
+    author_name: string;
+    category: string;
+    title: string;
+    excerpt: string;
+    audience: "public" | "followers" | "close_friends" | "private";
+    image_path: string | null;
+    image_moderation_status: "ok" | "flagged" | "hidden";
+    created_at: string;
+  }
+
+  interface MemberPostImage {
+    post_id: string;
+    image_path: string;
+    order_index: number;
+    moderation_status: "ok" | "flagged" | "hidden";
+  }
+
+  interface MemberPostInteraction {
+    post_id: string;
+    reaction_counts: Record<string, number>;
+    comment_count: number;
+  }
+
+  type ProfileTab = "posts" | "reels" | "tagged" | "saved";
+
+  interface MemberHighlight {
+    id: string;
+    user_id: string;
+    title: string;
+    cover_url: string | null;
+    created_at: string;
+    item_count: number;
+  }
+
+  interface ProfessionalExperience {
+    id: string;
+    profile_id: string;
+    title: string;
+    company: string;
+    location: string;
+    start_date: string;
+    end_date: string | null;
+    description: string;
+    order_index: number;
+    created_at: string;
+  }
+
+  interface ProfessionalEducation {
+    id: string;
+    profile_id: string;
+    school: string;
+    degree: string;
+    field: string;
+    start_year: number;
+    end_year: number | null;
+    description: string;
+    created_at: string;
+  }
+
+  interface ProfessionalSkill {
+    id: string;
+    profile_id: string;
+    name: string;
+    endorsement_count: number;
+    created_at: string;
+  }
+
+  interface MemberRecommendation {
+    id: string;
+    from_user_id: string;
+    text: string;
+    relationship: string;
+    created_at: string;
+  }
+
+  interface HighlightStory {
+    story_id: string;
+    media_url: string;
+    media_type: "image" | "video";
+    caption: string;
+    created_at: string;
+    expires_at: string;
+  }
+
+  const memberStatus = document.querySelector<HTMLDivElement>("#member-status");
+  const memberCard = document.querySelector<HTMLElement>("#member-profile");
+  const memberAvatar = document.querySelector<HTMLSpanElement>("#member-avatar");
+  const memberName = document.querySelector<HTMLHeadingElement>("#member-name");
+  const memberHandle = document.querySelector<HTMLParagraphElement>("#member-handle");
+  const memberConnectionDegree = document.querySelector<HTMLSpanElement>("#member-connection-degree");
+  const memberBio = document.querySelector<HTMLParagraphElement>("#member-bio");
+  const memberPostCount = document.querySelector<HTMLElement>("#member-post-count");
+  const memberFollowersStat = document.querySelector<HTMLSpanElement>("#member-followers-stat");
+  const memberFollowingStat = document.querySelector<HTMLSpanElement>("#member-following-stat");
+  const memberFollowerCount = document.querySelector<HTMLElement>("#member-follower-count");
+  const memberFollowingCount = document.querySelector<HTMLElement>("#member-following-count");
+  const privateLabel = document.querySelector<HTMLSpanElement>("#member-private-label");
+  const messageLink = document.querySelector<HTMLAnchorElement>("#member-message");
+  const followButton = document.querySelector<HTMLButtonElement>("#member-follow");
+  const editLink = document.querySelector<HTMLAnchorElement>("#member-edit");
+  const requestsLink = document.querySelector<HTMLAnchorElement>("#member-requests-link");
+  const privacyMenu = document.querySelector<HTMLDetailsElement>("#member-privacy-menu");
+  const blockButton = document.querySelector<HTMLButtonElement>("#member-block");
+  const muteButton = document.querySelector<HTMLButtonElement>("#member-mute");
+  const restrictButton = document.querySelector<HTMLButtonElement>("#member-restrict");
+  const postsStatus = document.querySelector<HTMLParagraphElement>("#member-posts-status");
+  const postsList = document.querySelector<HTMLDivElement>("#member-posts");
+  const postsMoreButton = document.querySelector<HTMLButtonElement>("#member-posts-more");
+  const articlesSection = document.querySelector<HTMLElement>("#member-articles-section");
+  const articlesStatus = document.querySelector<HTMLParagraphElement>("#member-articles-status");
+  const articlesList = document.querySelector<HTMLDivElement>("#member-articles-list");
+  const articleWriteLink = document.querySelector<HTMLAnchorElement>("#member-article-write");
+  const profileTabButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("#member-profile-tabs [data-tab]"));
+  const savedTabButton = document.querySelector<HTMLButtonElement>("#member-tab-saved");
+  const postDialog = document.querySelector<HTMLDialogElement>("#member-post-dialog");
+  const postDialogClose = document.querySelector<HTMLButtonElement>("#member-post-dialog-close");
+  const postDialogMedia = document.querySelector<HTMLDivElement>("#member-post-dialog-media");
+  const postDialogMeta = document.querySelector<HTMLParagraphElement>("#member-post-dialog-meta");
+  const postDialogTitle = document.querySelector<HTMLHeadingElement>("#member-post-dialog-title");
+  const postDialogExcerpt = document.querySelector<HTMLParagraphElement>("#member-post-dialog-excerpt");
+  const postDialogCounts = document.querySelector<HTMLParagraphElement>("#member-post-dialog-counts");
+  const postDialogLink = document.querySelector<HTMLAnchorElement>("#member-post-dialog-link");
+  const highlightsSection = document.querySelector<HTMLElement>("#member-highlights-section");
+  const highlightsList = document.querySelector<HTMLDivElement>("#member-highlights");
+  const highlightsStatus = document.querySelector<HTMLParagraphElement>("#member-highlights-status");
+  const createHighlightButton = document.querySelector<HTMLButtonElement>("#member-highlight-create");
+  const professionalSections = document.querySelector<HTMLElement>("#member-professional-sections");
+  const professionalStatus = document.querySelector<HTMLParagraphElement>("#member-professional-status");
+  const experienceSection = document.querySelector<HTMLElement>("#member-experience-section");
+  const experienceList = document.querySelector<HTMLDivElement>("#member-experiences");
+  const educationSection = document.querySelector<HTMLElement>("#member-education-section");
+  const educationList = document.querySelector<HTMLDivElement>("#member-educations");
+  const skillsSection = document.querySelector<HTMLElement>("#member-skills-section");
+  const skillsList = document.querySelector<HTMLDivElement>("#member-skills");
+  const professionalEditLink = document.querySelector<HTMLAnchorElement>("#member-professional-edit");
+  const recommendButton = document.querySelector<HTMLButtonElement>("#member-recommend");
+  const recommendationBadge = document.querySelector<HTMLSpanElement>("#member-recommendation-badge");
+  const recommendationsSection = document.querySelector<HTMLElement>("#member-recommendations-section");
+  const recommendationsList = document.querySelector<HTMLDivElement>("#member-recommendations-list");
+  const recommendationDialog = document.querySelector<HTMLDialogElement>("#recommendation-dialog");
+  const recommendationForm = document.querySelector<HTMLFormElement>("#recommendation-form");
+  const recommendationRecipientName = document.querySelector<HTMLSpanElement>("#recommendation-recipient-name");
+  const recommendationRelationship = document.querySelector<HTMLInputElement>("#recommendation-relationship");
+  const recommendationText = document.querySelector<HTMLTextAreaElement>("#recommendation-text");
+  const recommendationFormStatus = document.querySelector<HTMLParagraphElement>("#recommendation-form-status");
+  const recommendationCancel = document.querySelector<HTMLButtonElement>("#recommendation-cancel");
+  const recommendationSubmit = document.querySelector<HTMLButtonElement>("#recommendation-submit");
+  const highlightEditorDialog = document.querySelector<HTMLDialogElement>("#highlight-editor-dialog");
+  const highlightEditorForm = document.querySelector<HTMLFormElement>("#highlight-editor-form");
+  const highlightEditorHeading = document.querySelector<HTMLHeadingElement>("#highlight-editor-heading");
+  const highlightTitleInput = document.querySelector<HTMLInputElement>("#highlight-title");
+  const highlightCoverSelect = document.querySelector<HTMLSelectElement>("#highlight-cover");
+  const highlightStoryOptions = document.querySelector<HTMLDivElement>("#highlight-story-options");
+  const highlightEditorStatus = document.querySelector<HTMLParagraphElement>("#highlight-editor-status");
+  const highlightEditorCancel = document.querySelector<HTMLButtonElement>("#highlight-editor-cancel");
+  const highlightEditorSave = document.querySelector<HTMLButtonElement>("#highlight-editor-save");
+  const highlightViewerDialog = document.querySelector<HTMLDialogElement>("#highlight-viewer-dialog");
+  const highlightProgressBars = document.querySelector<HTMLDivElement>("#highlight-progress-bars");
+  const highlightViewerTitle = document.querySelector<HTMLElement>("#highlight-viewer-title");
+  const highlightViewerTime = document.querySelector<HTMLTimeElement>("#highlight-viewer-time");
+  const highlightViewerImage = document.querySelector<HTMLImageElement>("#highlight-viewer-image");
+  const highlightViewerVideo = document.querySelector<HTMLVideoElement>("#highlight-viewer-video");
+  const highlightViewerCaption = document.querySelector<HTMLParagraphElement>("#highlight-viewer-caption");
+  const highlightViewerClose = document.querySelector<HTMLButtonElement>("#highlight-viewer-close");
+  const highlightViewerPrevious = document.querySelector<HTMLButtonElement>("#highlight-viewer-previous");
+  const highlightViewerNext = document.querySelector<HTMLButtonElement>("#highlight-viewer-next");
+  const logoutButton = document.querySelector<HTMLButtonElement>("#social-logout");
+  let targetUserId = new URLSearchParams(window.location.search).get("user");
+  const targetUsername = new URLSearchParams(window.location.search).get("u")?.trim().toLowerCase() ?? null;
+
+  if (
+    !memberStatus || !memberCard || !memberAvatar || !memberName || !memberHandle ||
+    !memberConnectionDegree || !memberBio ||
+    !memberPostCount || !memberFollowersStat || !memberFollowingStat ||
+    !memberFollowerCount || !memberFollowingCount ||
+    !privateLabel || !messageLink || !followButton || !editLink || !requestsLink ||
+    !privacyMenu || !blockButton || !muteButton || !restrictButton || !postsStatus || !postsList ||
+    !postsMoreButton || !articlesSection || !articlesStatus || !articlesList || !articleWriteLink ||
+    !savedTabButton || !postDialog || !postDialogClose || !postDialogMedia ||
+    !postDialogMeta || !postDialogTitle || !postDialogExcerpt || !postDialogCounts || !postDialogLink ||
+    profileTabButtons.length !== 4 ||
+    !highlightsSection || !highlightsList || !highlightsStatus || !createHighlightButton ||
+    !professionalSections || !professionalStatus || !experienceSection || !experienceList ||
+    !educationSection || !educationList || !skillsSection || !skillsList || !professionalEditLink ||
+    !recommendButton || !recommendationBadge || !recommendationsSection || !recommendationsList ||
+    !recommendationDialog || !recommendationForm || !recommendationRecipientName ||
+    !recommendationRelationship || !recommendationText || !recommendationFormStatus ||
+    !recommendationCancel || !recommendationSubmit ||
+    !highlightEditorDialog || !highlightEditorForm || !highlightEditorHeading || !highlightTitleInput ||
+    !highlightCoverSelect || !highlightStoryOptions || !highlightEditorStatus || !highlightEditorCancel ||
+    !highlightEditorSave || !highlightViewerDialog || !highlightProgressBars || !highlightViewerTitle ||
+    !highlightViewerTime || !highlightViewerImage || !highlightViewerVideo || !highlightViewerCaption ||
+    !highlightViewerClose || !highlightViewerPrevious || !highlightViewerNext || !logoutButton
+  ) {
+    throw new Error("The member profile page could not be initialized.");
+  }
+
+  let currentUser: User | null = null;
+  let loadedProfile: MemberProfile | null = null;
+  let connectionRefreshTimer: number | undefined;
+  let postRefreshTimer: number | undefined;
+  let postRenderSequence = 0;
+  let profilePostsRequestId = 0;
+  let postOffset = 0;
+  let hasMorePosts = false;
+  let loadingProfilePosts = false;
+  let activeProfileTab: ProfileTab = "posts";
+  let profilePostDialogSequence = 0;
+  const memberImageObjectUrls = new Set<string>();
+  const memberPostImages = new Map<string, MemberPostImage[]>();
+  const memberPostVideos = new Map<string, SignedPostVideoMedia>();
+  const memberPostInteractions = new Map<string, MemberPostInteraction>();
+  const memberDialogImageUrls = new Map<string, string>();
+  const mutedUserIds = new Set<string>();
+  let editingHighlightId: string | null = null;
+  let editingHighlightItems: HighlightStory[] = [];
+  let editingAvailableStories: HighlightStory[] = [];
+  let highlightViewerItems: HighlightStory[] = [];
+  let highlightViewerIndex = -1;
+  let highlightViewerSequence = 0;
+  let highlightViewerTimer: number | undefined;
+
+  const setStatus = (element: HTMLElement, text: string, kind: "error" | "success" | "info" = "error") => {
+    element.textContent = text;
+    element.dataset.kind = kind;
+    element.hidden = !text;
+  };
+
+  const isMemberHighlight = (value: unknown): value is MemberHighlight => {
+    if (typeof value !== "object" || value === null) return false;
+    const highlight = value as Record<string, unknown>;
+    return typeof highlight.id === "string"
+      && typeof highlight.user_id === "string"
+      && typeof highlight.title === "string"
+      && (typeof highlight.cover_url === "string" || highlight.cover_url === null)
+      && typeof highlight.created_at === "string"
+      && typeof highlight.item_count === "number";
+  };
+
+  const isProfessionalExperience = (value: unknown): value is ProfessionalExperience => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && typeof row.profile_id === "string"
+      && typeof row.title === "string"
+      && typeof row.company === "string"
+      && typeof row.location === "string"
+      && typeof row.start_date === "string"
+      && (typeof row.end_date === "string" || row.end_date === null)
+      && typeof row.description === "string"
+      && typeof row.order_index === "number"
+      && typeof row.created_at === "string";
+  };
+
+  const isProfessionalEducation = (value: unknown): value is ProfessionalEducation => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && typeof row.profile_id === "string"
+      && typeof row.school === "string"
+      && typeof row.degree === "string"
+      && typeof row.field === "string"
+      && typeof row.start_year === "number"
+      && (typeof row.end_year === "number" || row.end_year === null)
+      && typeof row.description === "string"
+      && typeof row.created_at === "string";
+  };
+
+  const isProfessionalSkill = (value: unknown): value is ProfessionalSkill => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && typeof row.profile_id === "string"
+      && typeof row.name === "string"
+      && typeof row.endorsement_count === "number"
+      && typeof row.created_at === "string";
+  };
+
+  const isMemberRecommendation = (value: unknown): value is MemberRecommendation => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && typeof row.from_user_id === "string"
+      && typeof row.text === "string"
+      && typeof row.relationship === "string"
+      && typeof row.created_at === "string";
+  };
+
+  const isHighlightStory = (value: unknown): value is HighlightStory => {
+    if (typeof value !== "object" || value === null) return false;
+    const story = value as Record<string, unknown>;
+    return typeof story.story_id === "string"
+      && typeof story.media_url === "string"
+      && (story.media_type === "image" || story.media_type === "video")
+      && typeof story.caption === "string"
+      && typeof story.created_at === "string"
+      && typeof story.expires_at === "string";
+  };
+
+  const highlightDateLabel = (value: string) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? "Story"
+      : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(date);
+  };
+
+  const invokeHighlightAction = async (action: string, payload: Record<string, unknown>) => {
+    if (!supabase) throw new Error("Supabase is not configured for this build.");
+    const { error } = await supabase.functions.invoke("social-write", {
+      body: { action, payload },
+    });
+    if (error) {
+      const message = rateLimitMessage(error, "Story Highlights") ?? await edgeFunctionMessage(error);
+      throw new Error(message ?? "That Story Highlight action could not be completed.");
+    }
+  };
+
+  const loadActiveHighlightStories = async (): Promise<HighlightStory[]> => {
+    if (!supabase || !currentUser) return [];
+    const { data, error } = await supabase.rpc("get_social_stories");
+    if (error) throw error;
+    if (!Array.isArray(data)) throw new Error("Active stories returned data in an unexpected format.");
+    const ownStories: HighlightStory[] = [];
+    for (const entry of data) {
+      if (
+        typeof entry !== "object"
+        || entry === null
+        || !("user_id" in entry)
+        || entry.user_id !== currentUser.id
+        || !("story_id" in entry)
+        || typeof entry.story_id !== "string"
+        || !("media_url" in entry)
+        || typeof entry.media_url !== "string"
+        || !("media_type" in entry)
+        || (entry.media_type !== "image" && entry.media_type !== "video")
+        || !("caption" in entry)
+        || typeof entry.caption !== "string"
+        || !("created_at" in entry)
+        || typeof entry.created_at !== "string"
+        || !("expires_at" in entry)
+        || typeof entry.expires_at !== "string"
+      ) {
+        throw new Error("Active stories returned data in an unexpected format.");
+      }
+      ownStories.push({
+        story_id: entry.story_id,
+        media_url: entry.media_url,
+        media_type: entry.media_type,
+        caption: entry.caption,
+        created_at: entry.created_at,
+        expires_at: entry.expires_at,
+      });
+    }
+    return ownStories;
+  };
+
+  const renderHighlightCover = async (
+    coverUrl: string | null,
+    image: HTMLImageElement,
+    fallback: HTMLElement,
+  ) => {
+    if (!coverUrl || !supabase) {
+      fallback.hidden = false;
+      return;
+    }
+    try {
+      const { data, error } = await supabase.storage.from("stories").createSignedUrl(coverUrl, 60);
+      if (error) throw error;
+      if (!data?.signedUrl) throw new Error("A secure Highlight cover link was not returned.");
+      if (!image.isConnected) return;
+      image.src = data.signedUrl;
+      image.hidden = false;
+      fallback.hidden = true;
+    } catch (error) {
+      console.error("Could not load a Story Highlight cover:", error);
+      if (image.isConnected) fallback.hidden = false;
+    }
+  };
+
+  const loadMemberHighlights = async () => {
+    if (!supabase || !loadedProfile || !currentUser || !targetUserId) return;
+    const isOwnProfile = loadedProfile.user_id === currentUser.id;
+    highlightsSection.hidden = !isOwnProfile && !loadedProfile.can_view_posts;
+    if (highlightsSection.hidden) return;
+    createHighlightButton.hidden = !isOwnProfile;
+    highlightsList.replaceChildren();
+    setStatus(highlightsStatus, "");
+
+    const { data, error } = await supabase.rpc("get_social_highlights", { target_user_id: targetUserId });
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isMemberHighlight)) {
+      throw new Error("Story Highlights returned data in an unexpected format.");
+    }
+    if (!data.length) {
+      const empty = document.createElement("p");
+      empty.className = "stories-empty";
+      empty.textContent = isOwnProfile
+        ? "Your saved stories will appear here."
+        : "No Highlights yet.";
+      highlightsList.append(empty);
+      return;
+    }
+
+    for (const highlight of data) {
+      const card = document.createElement("article");
+      card.className = "member-highlight-card";
+      const openButton = document.createElement("button");
+      openButton.className = "member-highlight-open";
+      openButton.type = "button";
+      openButton.setAttribute("aria-label", `Play ${highlight.title}`);
+      const cover = document.createElement("span");
+      cover.className = "member-highlight-cover";
+      const coverImage = document.createElement("img");
+      coverImage.alt = "";
+      coverImage.loading = "lazy";
+      coverImage.hidden = true;
+      const coverFallback = document.createElement("span");
+      coverFallback.className = "member-highlight-cover-fallback";
+      coverFallback.textContent = "✦";
+      coverFallback.hidden = true;
+      cover.append(coverImage, coverFallback);
+      const title = document.createElement("strong");
+      title.className = "member-highlight-title";
+      title.textContent = highlight.title;
+      const count = document.createElement("span");
+      count.className = "member-highlight-count";
+      count.textContent = `${highlight.item_count} ${highlight.item_count === 1 ? "story" : "stories"}`;
+      openButton.append(cover, title, count);
+      openButton.addEventListener("click", () => void openHighlightViewer(highlight));
+      card.append(openButton);
+      void renderHighlightCover(highlight.cover_url, coverImage, coverFallback);
+
+      if (isOwnProfile) {
+        const actions = document.createElement("div");
+        actions.className = "member-highlight-actions";
+        const editButton = document.createElement("button");
+        editButton.className = "secondary-button";
+        editButton.type = "button";
+        editButton.textContent = "Edit";
+        editButton.addEventListener("click", () => void openHighlightEditor(highlight));
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "secondary-button";
+        deleteButton.type = "button";
+        deleteButton.textContent = "Delete";
+        deleteButton.addEventListener("click", () => {
+          if (window.confirm(`Delete “${highlight.title}”? The saved stories will remain in your archive until they expire.`)) {
+            void (async () => {
+              deleteButton.disabled = true;
+              try {
+                await invokeHighlightAction("delete_highlight", { highlight_id: highlight.id });
+                await loadMemberHighlights();
+                setStatus(highlightsStatus, "Highlight deleted.", "success");
+              } catch (error) {
+                console.error("Could not delete a Story Highlight:", error);
+                setStatus(
+                  highlightsStatus,
+                  error instanceof Error ? error.message : "The Story Highlight could not be deleted.",
+                );
+              } finally {
+                deleteButton.disabled = false;
+              }
+            })();
+          }
+        });
+        actions.append(editButton, deleteButton);
+        card.append(actions);
+      }
+      highlightsList.append(card);
+    }
+  };
+
+  const professionalDateLabel = (value: string) => {
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return Number.isNaN(date.getTime())
+      ? "Date unavailable"
+      : new Intl.DateTimeFormat("en-IN", { month: "short", year: "numeric", timeZone: "UTC" }).format(date);
+  };
+
+  const makeProfessionalEmpty = (message: string) => {
+    const empty = document.createElement("p");
+    empty.className = "professional-empty";
+    empty.textContent = message;
+    return empty;
+  };
+
+  const loadMemberProfessionalSections = async () => {
+    experienceSection.hidden = true;
+    educationSection.hidden = true;
+    skillsSection.hidden = true;
+    experienceList.replaceChildren();
+    educationList.replaceChildren();
+    skillsList.replaceChildren();
+    setStatus(professionalStatus, "");
+
+    if (!supabase || !loadedProfile || !targetUserId || !loadedProfile.can_view_posts) {
+      professionalSections.hidden = true;
+      professionalEditLink.hidden = true;
+      return;
+    }
+
+    const isOwnProfile = loadedProfile.user_id === currentUser?.id;
+    professionalEditLink.hidden = !isOwnProfile;
+    professionalSections.hidden = !isOwnProfile;
+
+    const [
+      { data: experiences, error: experienceError },
+      { data: educations, error: educationError },
+      { data: skills, error: skillsError },
+    ] = await Promise.all([
+      supabase.from("experiences")
+        .select("id,profile_id,title,company,location,start_date,end_date,description,order_index,created_at")
+        .eq("profile_id", targetUserId)
+        .order("start_date", { ascending: false })
+        .order("order_index", { ascending: true }),
+      supabase.from("educations")
+        .select("id,profile_id,school,degree,field,start_year,end_year,description,created_at")
+        .eq("profile_id", targetUserId)
+        .order("start_year", { ascending: false })
+        .order("created_at", { ascending: false }),
+      supabase.from("skills")
+        .select("id,profile_id,name,endorsement_count,created_at")
+        .eq("profile_id", targetUserId)
+        .order("endorsement_count", { ascending: false })
+        .order("name", { ascending: true }),
+    ]);
+    if (experienceError) throw experienceError;
+    if (educationError) throw educationError;
+    if (skillsError) throw skillsError;
+    if (
+      !Array.isArray(experiences) || !experiences.every(isProfessionalExperience)
+      || !Array.isArray(educations) || !educations.every(isProfessionalEducation)
+      || !Array.isArray(skills) || !skills.every(isProfessionalSkill)
+    ) {
+      throw new Error("Professional profile sections returned data in an unexpected format.");
+    }
+
+    const endorsedSkillIds = new Set<string>();
+    if (!isOwnProfile && currentUser && skills.length) {
+      const { data: endorsements, error: endorsementsError } = await supabase.from("skill_endorsements")
+        .select("skill_id")
+        .eq("endorser_id", currentUser.id)
+        .in("skill_id", skills.map((skill) => skill.id));
+      if (endorsementsError) throw endorsementsError;
+      if (
+        !Array.isArray(endorsements)
+        || !endorsements.every((endorsement) =>
+          typeof endorsement === "object"
+          && endorsement !== null
+          && "skill_id" in endorsement
+          && typeof endorsement.skill_id === "string",
+        )
+      ) {
+        throw new Error("Skill endorsements returned data in an unexpected format.");
+      }
+      endorsements.forEach((endorsement) => endorsedSkillIds.add(endorsement.skill_id));
+    }
+
+    const hasSections = experiences.length + educations.length + skills.length > 0;
+    professionalSections.hidden = !isOwnProfile && !hasSections;
+    if (professionalSections.hidden) return;
+
+    experienceSection.hidden = !isOwnProfile && experiences.length === 0;
+    if (experiences.length) {
+      for (const experience of experiences) {
+        const item = document.createElement("article");
+        item.className = "member-experience-item";
+        const title = document.createElement("h3");
+        title.textContent = experience.title;
+        const company = document.createElement("p");
+        company.className = "member-professional-subtitle";
+        company.textContent = experience.location
+          ? `${experience.company} · ${experience.location}`
+          : experience.company;
+        const dates = document.createElement("p");
+        dates.className = "member-professional-dates";
+        dates.textContent = `${professionalDateLabel(experience.start_date)} – ${experience.end_date ? professionalDateLabel(experience.end_date) : "Present"}`;
+        item.append(title, company, dates);
+        if (experience.description) {
+          const description = document.createElement("p");
+          description.className = "member-professional-description";
+          description.textContent = experience.description;
+          item.append(description);
+        }
+        experienceList.append(item);
+      }
+    } else {
+      experienceList.append(makeProfessionalEmpty("Add your first role from Professional profile settings."));
+    }
+
+    educationSection.hidden = !isOwnProfile && educations.length === 0;
+    if (educations.length) {
+      for (const education of educations) {
+        const item = document.createElement("article");
+        item.className = "member-education-item";
+        const school = document.createElement("h3");
+        school.textContent = education.school;
+        const degreeLabel = document.createElement("p");
+        degreeLabel.className = "member-professional-subtitle";
+        degreeLabel.textContent = [education.degree, education.field].filter(Boolean).join(" · ");
+        const years = document.createElement("p");
+        years.className = "member-professional-dates";
+        years.textContent = `${education.start_year} – ${education.end_year ?? "Present"}`;
+        item.append(school, degreeLabel, years);
+        if (education.description) {
+          const description = document.createElement("p");
+          description.className = "member-professional-description";
+          description.textContent = education.description;
+          item.append(description);
+        }
+        educationList.append(item);
+      }
+    } else {
+      educationList.append(makeProfessionalEmpty("Add your education from Professional profile settings."));
+    }
+
+    skillsSection.hidden = !isOwnProfile && skills.length === 0;
+    if (skills.length) {
+      for (const skill of skills) {
+        const chip = document.createElement("div");
+        chip.className = "member-skill-chip";
+        const name = document.createElement("span");
+        name.className = "member-skill-name";
+        name.textContent = skill.name;
+        const count = document.createElement("span");
+        count.className = "member-skill-endorsement-count";
+        count.textContent = String(skill.endorsement_count);
+        chip.append(name, count);
+        if (!isOwnProfile && currentUser) {
+          const button = document.createElement("button");
+          button.className = "member-skill-endorse";
+          button.type = "button";
+          let endorsed = endorsedSkillIds.has(skill.id);
+          button.textContent = endorsed ? "Endorsed" : "Endorse";
+          button.setAttribute("aria-pressed", String(endorsed));
+          button.setAttribute("aria-label", `${endorsed ? "Remove endorsement for" : "Endorse"} ${skill.name}`);
+          button.addEventListener("click", () => {
+            if (!supabase || button.disabled) return;
+            const previousEndorsed = endorsed;
+            const previousCount = Number(count.textContent);
+            endorsed = !endorsed;
+            count.textContent = String(Math.max(0, previousCount + (endorsed ? 1 : -1)));
+            button.textContent = endorsed ? "Endorsed" : "Endorse";
+            button.setAttribute("aria-pressed", String(endorsed));
+            button.setAttribute("aria-label", `${endorsed ? "Remove endorsement for" : "Endorse"} ${skill.name}`);
+            button.disabled = true;
+            void supabase.functions.invoke("social-write", {
+              body: { action: "endorse_skill", payload: { skill_id: skill.id } },
+            }).then(async ({ data, error }) => {
+              if (error) {
+                const message = rateLimitMessage(error, "skill endorsements")
+                  ?? await edgeFunctionMessage(error);
+                throw new Error(message ?? "This skill could not be endorsed.");
+              }
+              if (
+                typeof data !== "object"
+                || data === null
+                || typeof data.endorsed !== "boolean"
+                || typeof data.endorsement_count !== "number"
+              ) {
+                throw new Error("The skill endorsement response was incomplete.");
+              }
+              endorsed = data.endorsed;
+              count.textContent = String(data.endorsement_count);
+              button.textContent = endorsed ? "Endorsed" : "Endorse";
+              button.setAttribute("aria-pressed", String(endorsed));
+              button.setAttribute("aria-label", `${endorsed ? "Remove endorsement for" : "Endorse"} ${skill.name}`);
+              setStatus(professionalStatus, "");
+            }).catch((error: unknown) => {
+              console.error("Could not update skill endorsement:", error);
+              endorsed = previousEndorsed;
+              count.textContent = String(previousCount);
+              button.textContent = endorsed ? "Endorsed" : "Endorse";
+              button.setAttribute("aria-pressed", String(endorsed));
+              button.setAttribute("aria-label", `${endorsed ? "Remove endorsement for" : "Endorse"} ${skill.name}`);
+              setStatus(
+                professionalStatus,
+                error instanceof Error ? error.message : "The skill endorsement could not be updated.",
+              );
+            }).finally(() => {
+              button.disabled = false;
+            });
+          });
+          chip.append(button);
+        }
+        skillsList.append(chip);
+      }
+    } else {
+      skillsList.append(makeProfessionalEmpty("Add your skills from Professional profile settings."));
+    }
+  };
+
+  const loadMemberRecommendations = async () => {
+    recommendationsSection.hidden = true;
+    recommendationsList.replaceChildren();
+    recommendationBadge.hidden = true;
+    const client = supabase;
+    if (!client || !loadedProfile || !targetUserId) return;
+    const { data, count: approvedCount, error } = await client.from("recommendations")
+      .select("id,from_user_id,text,relationship,created_at", { count: "exact" })
+      .eq("to_user_id", targetUserId)
+      .eq("status", "approved")
+      .order("created_at", { ascending: false })
+      .limit(30);
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isMemberRecommendation)) {
+      throw new Error("Recommendations returned data in an unexpected format.");
+    }
+    if (!data.length) return;
+
+    const recommendationCount = approvedCount ?? data.length;
+    recommendationBadge.textContent = `✦ ${recommendationCount} ${recommendationCount === 1 ? "recommendation" : "recommendations"}`;
+    recommendationBadge.hidden = false;
+    recommendationsSection.hidden = false;
+
+    const authorNames = await Promise.all(data.map(async (recommendation) => {
+      const { data: profileRows, error: profileError } = await client.rpc(
+        "get_social_profile",
+        { target_user_id: recommendation.from_user_id },
+      );
+      if (profileError) throw profileError;
+      const firstProfile = Array.isArray(profileRows) ? profileRows[0] : null;
+      return typeof firstProfile?.display_name === "string" && firstProfile.display_name.trim()
+        ? firstProfile.display_name
+        : "iConi member";
+    }));
+
+    data.forEach((recommendation, index) => {
+      const card = document.createElement("article");
+      card.className = "member-recommendation-card";
+      const header = document.createElement("div");
+      header.className = "member-recommendation-header";
+      const author = document.createElement("strong");
+      author.textContent = authorNames[index] ?? "iConi member";
+      const relationship = document.createElement("span");
+      relationship.textContent = recommendation.relationship;
+      header.append(author, relationship);
+      const text = document.createElement("p");
+      text.textContent = recommendation.text;
+      const date = document.createElement("time");
+      date.dateTime = recommendation.created_at;
+      const parsedDate = new Date(recommendation.created_at);
+      date.textContent = Number.isNaN(parsedDate.getTime())
+        ? "Approved recommendation"
+        : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(parsedDate);
+      card.append(header, text, date);
+      recommendationsList.append(card);
+    });
+  };
+
+  const renderHighlightStoryOptions = (selectedIds: Set<string>, preferredCover: string | null) => {
+    highlightStoryOptions.replaceChildren();
+    for (const story of editingAvailableStories) {
+      const label = document.createElement("label");
+      label.className = "highlight-story-option";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.value = story.story_id;
+      checkbox.checked = selectedIds.has(story.story_id);
+      const details = document.createElement("span");
+      details.textContent = `${highlightDateLabel(story.created_at)}${Date.parse(story.expires_at) <= Date.now() ? " · saved" : ""}`;
+      label.append(checkbox, details);
+      highlightStoryOptions.append(label);
+    }
+    if (!editingAvailableStories.length) {
+      const empty = document.createElement("p");
+      empty.className = "stories-empty";
+      empty.textContent = "No active stories are available to add.";
+      highlightStoryOptions.append(empty);
+    }
+
+    const refreshCoverOptions = (valueToKeep: string | null) => {
+      const selectedIdsNow = new Set(
+        [...highlightStoryOptions.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:checked')]
+          .map((checkbox) => checkbox.value),
+      );
+      const selectedStories = editingAvailableStories.filter((story) => selectedIdsNow.has(story.story_id));
+      highlightCoverSelect.replaceChildren();
+      const noCover = document.createElement("option");
+      noCover.value = "";
+      noCover.textContent = "No cover";
+      highlightCoverSelect.append(noCover);
+      for (const story of selectedStories) {
+        const option = document.createElement("option");
+        option.value = story.media_url;
+        option.textContent = highlightDateLabel(story.created_at);
+        highlightCoverSelect.append(option);
+      }
+      if (valueToKeep && selectedStories.some((story) => story.media_url === valueToKeep)) {
+        highlightCoverSelect.value = valueToKeep;
+      } else {
+        highlightCoverSelect.value = "";
+      }
+    };
+    refreshCoverOptions(preferredCover);
+    highlightStoryOptions.querySelectorAll<HTMLInputElement>('input[type="checkbox"]').forEach((checkbox) => {
+      checkbox.addEventListener("change", () => {
+        refreshCoverOptions(highlightCoverSelect.value || null);
+      });
+    });
+  };
+
+  const openHighlightEditor = async (highlight?: MemberHighlight) => {
+    if (!supabase || !currentUser || !loadedProfile || loadedProfile.user_id !== currentUser.id) return;
+    highlightEditorSave.disabled = true;
+    setStatus(highlightEditorStatus, "Loading your stories…", "info");
+    try {
+      const activeStories = await loadActiveHighlightStories();
+      editingHighlightItems = [];
+      if (highlight) {
+        const { data, error } = await supabase.rpc("get_social_highlight_stories", {
+          target_highlight_id: highlight.id,
+        });
+        if (error) throw error;
+        if (!Array.isArray(data) || !data.every(isHighlightStory)) {
+          throw new Error("Highlight stories returned data in an unexpected format.");
+        }
+        editingHighlightItems = data;
+      }
+      editingHighlightId = highlight?.id ?? null;
+      const allStories = new Map<string, HighlightStory>();
+      for (const story of editingHighlightItems) allStories.set(story.story_id, story);
+      for (const story of activeStories) allStories.set(story.story_id, story);
+      editingAvailableStories = [...allStories.values()]
+        .sort((left, right) => Date.parse(left.created_at) - Date.parse(right.created_at));
+      highlightEditorHeading.textContent = highlight ? "Edit Highlight" : "Create Highlight";
+      highlightEditorSave.textContent = highlight ? "Save Changes" : "Create Highlight";
+      highlightTitleInput.value = highlight?.title ?? "";
+      const selectedIds = new Set(editingHighlightItems.map((story) => story.story_id));
+      renderHighlightStoryOptions(selectedIds, highlight?.cover_url ?? null);
+      setStatus(
+        highlightEditorStatus,
+        editingAvailableStories.length ? "" : "Share a story before creating a Highlight.",
+        editingAvailableStories.length ? "info" : "info",
+      );
+      highlightEditorSave.disabled = editingAvailableStories.length === 0;
+      if (!highlightEditorDialog.open) highlightEditorDialog.showModal();
+      highlightTitleInput.focus();
+    } catch (error) {
+      console.error("Could not open the Story Highlight editor:", error);
+      setStatus(
+        highlightEditorStatus,
+        error instanceof Error ? error.message : "Your stories could not be loaded.",
+      );
+      highlightEditorSave.disabled = false;
+      if (!highlightEditorDialog.open) highlightEditorDialog.showModal();
+    }
+  };
+
+  const resetHighlightViewer = () => {
+    highlightViewerSequence += 1;
+    window.clearTimeout(highlightViewerTimer);
+    highlightViewerTimer = undefined;
+    highlightViewerVideo.pause();
+    highlightViewerVideo.onended = null;
+    highlightViewerVideo.removeAttribute("src");
+    highlightViewerVideo.load();
+    highlightViewerImage.removeAttribute("src");
+    highlightViewerImage.hidden = true;
+    highlightViewerVideo.hidden = true;
+    highlightViewerCaption.textContent = "";
+    highlightProgressBars.replaceChildren();
+    highlightViewerItems = [];
+    highlightViewerIndex = -1;
+  };
+
+  const closeHighlightViewer = () => {
+    if (highlightViewerDialog.open) {
+      highlightViewerDialog.close();
+    } else {
+      resetHighlightViewer();
+    }
+  };
+
+  const navigateHighlightStory = (direction: -1 | 1) => {
+    const nextIndex = highlightViewerIndex + direction;
+    if (nextIndex < 0 || nextIndex >= highlightViewerItems.length) {
+      closeHighlightViewer();
+      return;
+    }
+    highlightViewerIndex = nextIndex;
+    void showHighlightStory();
+  };
+
+  const showHighlightStory = async () => {
+    if (!supabase || !highlightViewerDialog.open || highlightViewerIndex < 0) return;
+    const story = highlightViewerItems[highlightViewerIndex];
+    if (!story) {
+      closeHighlightViewer();
+      return;
+    }
+    window.clearTimeout(highlightViewerTimer);
+    highlightViewerVideo.pause();
+    highlightViewerVideo.onended = null;
+    highlightViewerImage.hidden = true;
+    highlightViewerVideo.hidden = true;
+    const sequence = ++highlightViewerSequence;
+    highlightViewerTime.dateTime = story.created_at;
+    highlightViewerTime.textContent = highlightDateLabel(story.created_at);
+    highlightViewerCaption.textContent = story.caption;
+    highlightProgressBars.replaceChildren();
+    highlightViewerItems.forEach((_item, index) => {
+      const track = document.createElement("span");
+      track.className = "story-progress-track";
+      const fill = document.createElement("span");
+      fill.className = `story-progress-fill${index < highlightViewerIndex ? " story-progress-complete" : ""}`;
+      if (index === highlightViewerIndex) {
+        fill.classList.add("story-progress-active");
+        fill.style.animationDuration = "5000ms";
+      }
+      track.append(fill);
+      highlightProgressBars.append(track);
+    });
+
+    try {
+      const { data, error } = await supabase.storage.from("stories").createSignedUrl(story.media_url, 60);
+      if (error) throw error;
+      if (!data?.signedUrl) throw new Error("A secure Highlight story link was not returned.");
+      if (sequence !== highlightViewerSequence || !highlightViewerDialog.open) return;
+      if (story.media_type === "image") {
+        highlightViewerImage.src = data.signedUrl;
+        highlightViewerImage.alt = story.caption || "Saved story";
+        highlightViewerImage.hidden = false;
+      } else {
+        highlightViewerVideo.src = data.signedUrl;
+        highlightViewerVideo.hidden = false;
+        highlightViewerVideo.onended = () => {
+          if (sequence === highlightViewerSequence) navigateHighlightStory(1);
+        };
+        void highlightViewerVideo.play().catch((error: unknown) => {
+          console.info("Highlight video playback requires user interaction:", error);
+        });
+      }
+      const activeProgress = highlightProgressBars.querySelector<HTMLElement>(".story-progress-active");
+      highlightViewerTimer = window.setTimeout(() => navigateHighlightStory(1), 5000);
+      window.setTimeout(() => activeProgress?.classList.add("story-progress-running"), 0);
+    } catch (error) {
+      if (sequence !== highlightViewerSequence) return;
+      console.error("Could not open a saved story:", error);
+      setStatus(
+        highlightsStatus,
+        error instanceof Error ? error.message : "This Highlight story could not be opened.",
+      );
+      highlightViewerTimer = window.setTimeout(() => navigateHighlightStory(1), 5000);
+    }
+  };
+
+  const openHighlightViewer = async (highlight: MemberHighlight) => {
+    if (!supabase) return;
+    try {
+      const { data, error } = await supabase.rpc("get_social_highlight_stories", {
+        target_highlight_id: highlight.id,
+      });
+      if (error) throw error;
+      if (!Array.isArray(data) || !data.every(isHighlightStory)) {
+        throw new Error("Highlight stories returned data in an unexpected format.");
+      }
+      if (!data.length) {
+        setStatus(highlightsStatus, "This Highlight has no saved stories.", "info");
+        return;
+      }
+      highlightViewerItems = data;
+      highlightViewerIndex = 0;
+      highlightViewerTitle.textContent = highlight.title;
+      highlightViewerDialog.showModal();
+      void showHighlightStory();
+    } catch (error) {
+      console.error("Could not load the Story Highlight:", error);
+      setStatus(
+        highlightsStatus,
+        error instanceof Error ? error.message : "This Highlight could not be opened.",
+      );
+    }
+  };
+
+  const isMemberProfile = (value: unknown): value is MemberProfile => {
+    if (typeof value !== "object" || value === null) return false;
+    const profile = value as Record<string, unknown>;
+    return typeof profile.user_id === "string"
+      && typeof profile.display_name === "string"
+      && (typeof profile.handle === "string" || profile.handle === null)
+      && typeof profile.bio === "string"
+      && (typeof profile.avatar_url === "string" || profile.avatar_url === null)
+      && typeof profile.is_private === "boolean"
+      && typeof profile.can_view_posts === "boolean"
+      && (profile.request_status === null || profile.request_status === "pending" || profile.request_status === "accepted")
+      && (profile.direction === null || profile.direction === "incoming" || profile.direction === "outgoing");
+  };
+
+  const isMemberPost = (value: unknown): value is MemberPost => {
+    if (typeof value !== "object" || value === null) return false;
+    const post = value as Record<string, unknown>;
+    return typeof post.id === "string"
+      && typeof post.author_id === "string"
+      && typeof post.author_name === "string"
+      && typeof post.category === "string"
+      && typeof post.title === "string"
+      && typeof post.excerpt === "string"
+      && (post.audience === "public" || post.audience === "followers" || post.audience === "close_friends" || post.audience === "private")
+      && (typeof post.image_path === "string" || post.image_path === null)
+      && (post.image_moderation_status === "ok" || post.image_moderation_status === "flagged" || post.image_moderation_status === "hidden")
+      && typeof post.created_at === "string";
+  };
+
+  const isMemberPostImage = (value: unknown): value is MemberPostImage => {
+    if (typeof value !== "object" || value === null) return false;
+    const image = value as Record<string, unknown>;
+    return typeof image.post_id === "string"
+      && typeof image.image_path === "string"
+      && typeof image.order_index === "number"
+      && Number.isInteger(image.order_index)
+      && (image.moderation_status === "ok" || image.moderation_status === "flagged" || image.moderation_status === "hidden");
+  };
+
+  const isMemberPostInteraction = (value: unknown): value is MemberPostInteraction => {
+    if (typeof value !== "object" || value === null) return false;
+    const interaction = value as Record<string, unknown>;
+    if (
+      typeof interaction.reaction_counts !== "object"
+      || interaction.reaction_counts === null
+      || Array.isArray(interaction.reaction_counts)
+    ) return false;
+    const counts = interaction.reaction_counts as Record<string, unknown>;
+    return typeof interaction.post_id === "string"
+      && typeof counts.like === "number"
+      && Number.isFinite(counts.like)
+      && typeof interaction.comment_count === "number"
+      && Number.isFinite(interaction.comment_count);
+  };
+
+  const isSavedPostRow = (value: unknown): value is { post_id: string; saved_at: string } => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.post_id === "string" && typeof row.saved_at === "string";
+  };
+
+  const MEMBER_POST_PAGE_SIZE = 20;
+  const postSelectColumns = "id,author_id,author_name,category,title,excerpt,audience,image_path,image_moderation_status,created_at";
+
+  const getMemberPostImages = (post: MemberPost): MemberPostImage[] =>
+    memberPostImages.get(post.id)
+    ?? (post.image_path
+      ? [{
+          post_id: post.id,
+          image_path: post.image_path,
+          order_index: 0,
+          moderation_status: post.image_moderation_status,
+        }]
+      : []);
+
+  const makeMemberTextCard = (post: MemberPost) => {
+    const card = document.createElement("span");
+    card.className = "explore-grid-text-card";
+    const category = document.createElement("span");
+    category.className = "explore-grid-category";
+    category.textContent = post.category;
+    const title = document.createElement("strong");
+    title.className = "explore-grid-title";
+    title.textContent = post.title;
+    const author = document.createElement("span");
+    author.className = "explore-grid-author";
+    author.textContent = post.author_name;
+    card.append(category, title, author);
+    return card;
+  };
+
+  const loadMemberPostImage = async (
+    post: MemberPost,
+    postImage: MemberPostImage,
+    image: HTMLImageElement,
+    frame: HTMLElement,
+    renderSequence: number,
+  ) => {
+    if (!supabase) return;
+    try {
+      const objectUrl = await downloadPostImage(supabase, postImage.image_path);
+      if (renderSequence !== postRenderSequence || !image.isConnected) {
+        URL.revokeObjectURL(objectUrl);
+        return;
+      }
+      memberImageObjectUrls.add(objectUrl);
+      image.src = objectUrl;
+      image.hidden = false;
+    } catch (error) {
+      console.error(`Could not load profile post ${post.id}'s image:`, error);
+      if (renderSequence === postRenderSequence && frame.isConnected) {
+        frame.replaceChildren(makeMemberTextCard(post));
+      }
+    }
+  };
+
+  const makeMemberPostCard = (post: MemberPost) => {
+    const interaction = memberPostInteractions.get(post.id);
+    if (!interaction) throw new Error("A profile post is missing its interaction summary.");
+    const card = document.createElement("button");
+    card.className = "explore-grid-card profile-grid-card";
+    card.type = "button";
+    const images = getMemberPostImages(post);
+    const coverImage = images.find((image) => image.moderation_status !== "hidden");
+    const video = memberPostVideos.get(post.id);
+    card.setAttribute(
+      "aria-label",
+      `${post.author_name}: ${post.title}. ${interaction.reaction_counts.like} likes and ${interaction.comment_count} comments. Open post details.`,
+    );
+    const media = document.createElement("span");
+    media.className = "explore-grid-media";
+    if (coverImage) {
+      const image = document.createElement("img");
+      image.className = coverImage.moderation_status === "flagged"
+        ? "explore-grid-image explore-grid-image-blurred"
+        : "explore-grid-image";
+      image.alt = "";
+      image.loading = "lazy";
+      image.decoding = "async";
+      image.hidden = true;
+      const frame = document.createElement("span");
+      frame.className = "profile-grid-image-frame";
+      frame.append(image);
+      media.append(frame);
+      void loadMemberPostImage(post, coverImage, image, frame, postRenderSequence);
+    } else if (video) {
+      const image = document.createElement("img");
+      image.className = "explore-grid-image";
+      image.alt = "";
+      image.loading = "lazy";
+      image.decoding = "async";
+      image.src = video.thumbnail_src;
+      image.addEventListener("error", () => media.replaceChildren(makeMemberTextCard(post)), { once: true });
+      media.append(image);
+    } else {
+      media.append(makeMemberTextCard(post));
+    }
+    card.append(media);
+
+    if (images.length > 1) {
+      const imageCount = document.createElement("span");
+      imageCount.className = "explore-grid-image-count";
+      imageCount.textContent = `▧ ${images.length}`;
+      imageCount.setAttribute("aria-label", `${images.length} photos`);
+      card.append(imageCount);
+    }
+    if (
+      currentUser?.id === targetUserId
+      && (post.audience === "close_friends" || post.audience === "private")
+    ) {
+      const audienceIcon = document.createElement("span");
+      audienceIcon.className = "profile-grid-audience";
+      audienceIcon.textContent = post.audience === "private" ? "🔒" : "👥";
+      audienceIcon.setAttribute(
+        "aria-label",
+        post.audience === "private" ? "Private post" : "Close Friends post",
+      );
+      audienceIcon.title = audienceIcon.getAttribute("aria-label") ?? "";
+      card.append(audienceIcon);
+    }
+
+    const overlay = document.createElement("span");
+    overlay.className = "explore-grid-overlay";
+    overlay.setAttribute("aria-hidden", "true");
+    const likes = document.createElement("span");
+    likes.textContent = `❤️ ${interaction.reaction_counts.like}`;
+    const comments = document.createElement("span");
+    comments.textContent = `💬 ${interaction.comment_count}`;
+    overlay.append(likes, comments);
+    card.append(overlay);
+
+    let pressTimer: number | undefined;
+    let hideOverlayTimer: number | undefined;
+    let suppressNextClick = false;
+    card.addEventListener("pointerdown", (event) => {
+      if (event.pointerType !== "touch") return;
+      window.clearTimeout(pressTimer);
+      pressTimer = window.setTimeout(() => {
+        suppressNextClick = true;
+        card.classList.add("explore-grid-card-pressed");
+        hideOverlayTimer = window.setTimeout(() => {
+          card.classList.remove("explore-grid-card-pressed");
+          suppressNextClick = false;
+        }, 2500);
+      }, 450);
+    });
+    card.addEventListener("pointerup", () => window.clearTimeout(pressTimer));
+    card.addEventListener("pointercancel", () => {
+      window.clearTimeout(pressTimer);
+      window.clearTimeout(hideOverlayTimer);
+      card.classList.remove("explore-grid-card-pressed");
+      suppressNextClick = false;
+    });
+    card.addEventListener("click", () => {
+      if (suppressNextClick) {
+        suppressNextClick = false;
+        return;
+      }
+      openMemberPostDetails(post, interaction);
+    });
+    return card;
+  };
+
+  const renderPosts = (posts: MemberPost[], reset: boolean) => {
+    if (reset) {
+      postRenderSequence += 1;
+      for (const objectUrl of memberImageObjectUrls) URL.revokeObjectURL(objectUrl);
+      memberImageObjectUrls.clear();
+      postsList.replaceChildren();
+    }
+    if (!posts.length && reset && !hasMorePosts) {
+      const empty = document.createElement("div");
+      empty.className = "explore-empty profile-grid-empty";
+      empty.textContent = activeProfileTab === "tagged"
+        ? "No posts mention this member yet."
+        : activeProfileTab === "saved"
+          ? "No saved posts are available."
+          : activeProfileTab === "reels"
+            ? "No Reels to show yet."
+            : "No posts to show yet.";
+      postsList.append(empty);
+      return;
+    }
+    for (const post of posts) postsList.append(makeMemberPostCard(post));
+  };
+
+  const openMemberPostDetails = (post: MemberPost, interaction: MemberPostInteraction) => {
+    const sequence = ++profilePostDialogSequence;
+    const date = new Date(post.created_at);
+    const dateLabel = Number.isNaN(date.getTime())
+      ? "Recently"
+      : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(date);
+    postDialogMeta.textContent = `${post.author_name} · ${post.category} · ${dateLabel}`;
+    postDialogTitle.textContent = post.title;
+    postDialogExcerpt.textContent = post.excerpt;
+    postDialogExcerpt.hidden = !post.excerpt;
+    postDialogCounts.textContent = `❤️ ${interaction.reaction_counts.like} likes · 💬 ${interaction.comment_count} comments`;
+    postDialogLink.href = `/social#post-${encodeURIComponent(post.id)}`;
+    postDialogMedia.replaceChildren(makeMemberTextCard(post));
+    if (!postDialog.open) postDialog.showModal();
+
+    const images = getMemberPostImages(post);
+    if (images.length) {
+      const slides: PostCarouselSlide[] = images.map((postImage, index) => {
+        const frame = document.createElement("div");
+        frame.className = "post-image-frame";
+        if (postImage.moderation_status === "hidden") {
+          const hiddenMessage = document.createElement("span");
+          hiddenMessage.className = "post-image-hidden";
+          hiddenMessage.textContent = "Photo hidden pending review.";
+          frame.append(hiddenMessage);
+          return { element: frame };
+        }
+        const image = document.createElement("img");
+        image.className = postImage.moderation_status === "flagged"
+          ? "explore-post-detail-image explore-grid-image-blurred"
+          : "explore-post-detail-image";
+        image.alt = `Photo ${index + 1} of ${images.length} attached to ${post.title}`;
+        image.loading = "lazy";
+        image.decoding = "async";
+        image.hidden = true;
+        const message = document.createElement("span");
+        message.className = "post-image-status";
+        message.textContent = "Loading photo…";
+        frame.append(image, message);
+        return {
+          element: frame,
+          onShow: () => {
+            if (!supabase) return;
+            const cachedUrl = memberDialogImageUrls.get(postImage.image_path);
+            if (cachedUrl) {
+              image.src = cachedUrl;
+              message.hidden = true;
+              return;
+            }
+            void downloadPostImage(supabase, postImage.image_path)
+              .then((objectUrl) => {
+                if (sequence === profilePostDialogSequence && image.isConnected) {
+                  image.src = objectUrl;
+                  image.hidden = false;
+                  memberDialogImageUrls.set(postImage.image_path, objectUrl);
+                  message.hidden = true;
+                } else {
+                  URL.revokeObjectURL(objectUrl);
+                }
+              })
+              .catch((error: unknown) => {
+                console.error(`Could not load profile post ${post.id}'s image:`, error);
+                if (sequence === profilePostDialogSequence && image.isConnected) {
+                  message.textContent = "This photo could not be loaded.";
+                  message.dataset.kind = "error";
+                }
+              });
+          },
+        };
+      });
+      const carousel = createPostCarousel(slides, `Photos attached to ${post.title}`);
+      carousel.classList.add("explore-post-carousel");
+      if (sequence === profilePostDialogSequence) postDialogMedia.replaceChildren(carousel);
+    } else {
+      const video = memberPostVideos.get(post.id);
+      if (video) {
+        const player = document.createElement("video");
+        player.className = "explore-post-detail-video";
+        player.controls = true;
+        player.playsInline = true;
+        player.poster = video.thumbnail_src;
+        player.src = video.video_src;
+        if (sequence === profilePostDialogSequence) postDialogMedia.replaceChildren(player);
+      }
+    }
+  };
+
+  const loadProfilePostBatch = async (offset: number, tab: ProfileTab) => {
+    if (!supabase || !targetUserId || !currentUser) throw new Error("Profile posts are unavailable.");
+    if (tab === "saved") {
+      const { data: savedRows, error: savedError } = await supabase
+        .from("saved_posts")
+        .select("post_id,saved_at")
+        .eq("user_id", currentUser.id)
+        .order("saved_at", { ascending: false })
+        .range(offset, offset + MEMBER_POST_PAGE_SIZE - 1);
+      if (savedError) throw savedError;
+      if (!Array.isArray(savedRows) || !savedRows.every(isSavedPostRow)) {
+        throw new Error("Saved posts returned data in an unexpected format.");
+      }
+      if (!savedRows.length) return { posts: [] as MemberPost[], rawCount: 0 };
+
+      let savedQuery = supabase.from("posts").select(postSelectColumns)
+        .in("id", savedRows.map((row) => row.post_id))
+        .eq("status", "published");
+      if (mutedUserIds.size) {
+        savedQuery = savedQuery.not("author_id", "in", `(${[...mutedUserIds].join(",")})`);
+      }
+      const { data, error } = await savedQuery;
+      if (error) throw error;
+      if (!Array.isArray(data) || !data.every(isMemberPost)) {
+        throw new Error("Saved post details returned data in an unexpected format.");
+      }
+      const postById = new Map(data.map((post) => [post.id, post]));
+      return {
+        posts: savedRows.flatMap((row) => {
+          const post = postById.get(row.post_id);
+          return post ? [post] : [];
+        }),
+        rawCount: savedRows.length,
+      };
+    }
+
+    let query = supabase.from("posts").select(postSelectColumns)
+      .eq("status", "published")
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false });
+    if (tab === "tagged") {
+      const handle = loadedProfile?.handle;
+      if (!handle || !/^[a-z0-9_]{3,20}$/.test(handle)) {
+        return { posts: [] as MemberPost[], rawCount: 0 };
+      }
+      query = query.ilike("excerpt", `%@${handle}%`);
+    } else {
+      query = query.eq("author_id", targetUserId);
+    }
+    if (mutedUserIds.size) {
+      query = query.not("author_id", "in", `(${[...mutedUserIds].join(",")})`);
+    }
+    const { data, error } = await query.range(offset, offset + MEMBER_POST_PAGE_SIZE - 1);
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isMemberPost)) {
+      throw new Error("Profile posts returned data in an unexpected format.");
+    }
+    return { posts: data, rawCount: data.length };
+  };
+
+  const loadMemberPosts = async (reset = true) => {
+    if (!supabase || !loadedProfile || !currentUser || !targetUserId || (loadingProfilePosts && !reset)) return;
+    const requestId = ++profilePostsRequestId;
+    const requestTab = activeProfileTab;
+    if (reset) {
+      postOffset = 0;
+      hasMorePosts = false;
+      postRenderSequence += 1;
+      for (const objectUrl of memberImageObjectUrls) URL.revokeObjectURL(objectUrl);
+      memberImageObjectUrls.clear();
+      memberPostImages.clear();
+      memberPostVideos.clear();
+      memberPostInteractions.clear();
+      postsList.replaceChildren();
+      postsMoreButton.hidden = true;
+    }
+    if (!loadedProfile.can_view_posts) {
+      loadingProfilePosts = false;
+      postsMoreButton.disabled = false;
+      if (reset) {
+        postsList.replaceChildren();
+        postsMoreButton.hidden = true;
+      }
+      setStatus(postsStatus, "This profile is private. Follow them and wait for approval to view posts.", "info");
+      return;
+    }
+    if (mutedUserIds.has(targetUserId)) {
+      loadingProfilePosts = false;
+      postsMoreButton.disabled = false;
+      if (reset) {
+        postsList.replaceChildren();
+        postsMoreButton.hidden = true;
+      }
+      setStatus(postsStatus, "You muted this member. Their posts are hidden from you.", "info");
+      return;
+    }
+
+    loadingProfilePosts = true;
+    postsMoreButton.disabled = true;
+    if (reset) setStatus(postsStatus, "Loading profile posts…", "info");
+    try {
+      let cursor = postOffset;
+      let exhausted = false;
+      const matchingPosts: MemberPost[] = [];
+      const videoRowsById = new Map<string, PostVideoMedia>();
+
+      while (matchingPosts.length < MEMBER_POST_PAGE_SIZE && !exhausted) {
+        const batch = await loadProfilePostBatch(cursor, requestTab);
+        if (requestId !== profilePostsRequestId) return;
+        cursor += batch.rawCount;
+        if (batch.rawCount < MEMBER_POST_PAGE_SIZE) exhausted = true;
+        if (!batch.posts.length) continue;
+
+        const { data: videoData, error: videoError } = await supabase
+          .from("post_videos")
+          .select("post_id,url,thumbnail_url,duration_seconds,width,height")
+          .in("post_id", batch.posts.map((post) => post.id));
+        if (videoError) throw videoError;
+        if (requestId !== profilePostsRequestId) return;
+        if (!Array.isArray(videoData) || !videoData.every(isPostVideoMedia)) {
+          throw new Error("Profile video media returned data in an unexpected format.");
+        }
+        const batchVideos = new Set(videoData.map((video) => video.post_id));
+        videoData.forEach((video) => videoRowsById.set(video.post_id, video));
+
+        const handle = loadedProfile.handle;
+        const mentionRegex = handle && /^[a-z0-9_]{3,20}$/.test(handle)
+          ? new RegExp(`(^|[^A-Za-z0-9_])@${handle}(?![A-Za-z0-9_])`, "i")
+          : null;
+        const filtered = batch.posts.filter((post) => {
+          if (requestTab === "posts" && batchVideos.has(post.id)) return false;
+          if (requestTab === "reels" && !batchVideos.has(post.id)) return false;
+          if (requestTab === "tagged" && (!mentionRegex || !mentionRegex.test(post.excerpt))) return false;
+          return true;
+        });
+        matchingPosts.push(...filtered.slice(0, MEMBER_POST_PAGE_SIZE - matchingPosts.length));
+      }
+
+      const nextVideos = new Map<string, SignedPostVideoMedia>();
+      const nextInteractions = new Map<string, MemberPostInteraction>();
+      const visiblePosts = matchingPosts;
+      if (visiblePosts.length) {
+        const postIds = visiblePosts.map((post) => post.id);
+        const videoRows = postIds.flatMap((id) => {
+          const video = videoRowsById.get(id);
+          return video ? [video] : [];
+        });
+        const signedVideos = await signPostVideoMediaBatch(supabase, videoRows);
+        if (requestId !== profilePostsRequestId) return;
+        for (const video of signedVideos) {
+          if (!video) throw new Error("A secure profile video link could not be created.");
+          nextVideos.set(video.post_id, video);
+        }
+
+        const [{ data: imageData, error: imageError }, { data: interactionData, error: interactionError }] =
+          await Promise.all([
+            supabase.from("post_images")
+              .select("post_id,image_path,order_index,moderation_status")
+              .in("post_id", postIds)
+              .order("order_index", { ascending: true }),
+            supabase.rpc("get_social_post_interactions", { p_post_ids: postIds }),
+          ]);
+        if (imageError) throw imageError;
+        if (interactionError) throw interactionError;
+        if (requestId !== profilePostsRequestId) return;
+        if (!Array.isArray(imageData) || !imageData.every(isMemberPostImage)) {
+          throw new Error("Profile image metadata returned data in an unexpected format.");
+        }
+        if (!Array.isArray(interactionData) || !interactionData.every(isMemberPostInteraction)) {
+          throw new Error("Profile post interactions returned data in an unexpected format.");
+        }
+        interactionData.forEach((interaction) => nextInteractions.set(interaction.post_id, interaction));
+
+        const interactionFilteredPosts = visiblePosts.filter((post) => nextInteractions.has(post.id));
+        const nextImages = new Map<string, MemberPostImage[]>();
+        imageData.forEach((image) => {
+          const images = nextImages.get(image.post_id) ?? [];
+          images.push(image);
+          nextImages.set(image.post_id, images);
+        });
+        if (reset) memberPostImages.clear();
+        nextImages.forEach((images, id) => memberPostImages.set(id, images));
+        if (reset) memberPostVideos.clear();
+        nextVideos.forEach((video, id) => memberPostVideos.set(id, video));
+        if (reset) memberPostInteractions.clear();
+        nextInteractions.forEach((interaction, id) => memberPostInteractions.set(id, interaction));
+        postOffset = cursor;
+        hasMorePosts = !exhausted;
+        renderPosts(interactionFilteredPosts, reset);
+      } else {
+        postOffset = cursor;
+        hasMorePosts = !exhausted;
+        renderPosts([], reset);
+      }
+
+      postsMoreButton.hidden = !hasMorePosts;
+      postsMoreButton.disabled = false;
+      const shownCount = postsList.querySelectorAll(".profile-grid-card").length;
+      if (hasMorePosts && !shownCount) {
+        setStatus(postsStatus, `No matching ${requestTab} posts in this batch. Load more to continue.`, "info");
+      } else if (!hasMorePosts) {
+        setStatus(postsStatus, shownCount ? `${shownCount} ${requestTab} posts shown.` : "", "success");
+      } else {
+        setStatus(postsStatus, `${shownCount} ${requestTab} posts shown.`, "success");
+      }
+    } catch (error) {
+      if (requestId !== profilePostsRequestId) return;
+      console.error("Could not load profile posts:", error);
+      setStatus(postsStatus, error instanceof Error ? error.message : "Could not load profile posts.", "error");
+      postsMoreButton.hidden = false;
+    } finally {
+      if (requestId === profilePostsRequestId) {
+        loadingProfilePosts = false;
+        postsMoreButton.disabled = false;
+      }
+    }
+  };
+
+  const loadMemberArticles = async () => {
+    if (!supabase || !loadedProfile || !targetUserId) return;
+    articleWriteLink.hidden = loadedProfile.user_id !== currentUser?.id;
+    const { data, error } = await supabase.from("articles")
+      .select("id,title,slug,body_md,published_at,created_at")
+      .eq("author_id", targetUserId)
+      .eq("status", "published")
+      .order("published_at", { ascending: false })
+      .limit(12);
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every((row) =>
+      typeof row === "object"
+      && row !== null
+      && "id" in row && typeof row.id === "string"
+      && "title" in row && typeof row.title === "string"
+      && "slug" in row && typeof row.slug === "string"
+      && "body_md" in row && typeof row.body_md === "string"
+      && "published_at" in row && (typeof row.published_at === "string" || row.published_at === null)
+      && "created_at" in row && typeof row.created_at === "string",
+    )) {
+      throw new Error("Profile articles returned data in an unexpected format.");
+    }
+    articlesSection.hidden = data.length === 0 && loadedProfile.user_id !== currentUser?.id;
+    articlesList.replaceChildren();
+    if (!data.length) {
+      setStatus(articlesStatus, loadedProfile.user_id === currentUser?.id ? "Your published articles will appear here." : "");
+      return;
+    }
+    setStatus(articlesStatus, `${data.length} ${data.length === 1 ? "article" : "articles"}.`);
+    for (const article of data) {
+      const card = document.createElement("article");
+      card.className = "member-article-card";
+      const heading = document.createElement("h3");
+      const link = document.createElement("a");
+      link.href = `/articles/${encodeURIComponent(article.slug)}`;
+      link.textContent = article.title;
+      heading.append(link);
+      const date = document.createElement("time");
+      const publishedAt = article.published_at ?? article.created_at;
+      date.dateTime = publishedAt;
+      const parsedDate = new Date(publishedAt);
+      date.textContent = Number.isNaN(parsedDate.getTime())
+        ? "Published article"
+        : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(parsedDate);
+      const excerpt = document.createElement("p");
+      excerpt.textContent = article.body_md
+        .replace(/```[\s\S]*?```/g, " ")
+        .replace(/`([^`]+)`/g, "$1")
+        .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+        .replace(/[#>*_~|-]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 220);
+      card.append(heading, date, excerpt);
+      articlesList.append(card);
+    }
+  };
+
+  const renderFollowAction = (profile: MemberProfile) => {
+    const isOwnProfile = profile.user_id === currentUser?.id;
+    editLink.hidden = !isOwnProfile;
+    privacyMenu.hidden = isOwnProfile;
+    messageLink.hidden = isOwnProfile || profile.request_status !== "accepted";
+    messageLink.href = `/messages?user=${encodeURIComponent(profile.user_id)}`;
+    requestsLink.hidden = profile.request_status !== "pending" || profile.direction !== "incoming";
+    followButton.hidden = isOwnProfile || requestsLink.hidden === false;
+    if (followButton.hidden) return;
+
+    if (profile.request_status === "pending" && profile.direction === "outgoing") {
+      followButton.textContent = "Cancel request";
+      followButton.dataset.action = "cancel";
+    } else if (profile.request_status === "accepted" && profile.direction === "outgoing") {
+      followButton.textContent = "Following · Unfollow";
+      followButton.dataset.action = "cancel";
+    } else if (profile.request_status === "accepted" && profile.direction === "incoming") {
+      followButton.textContent = "Follow back";
+      followButton.dataset.action = "follow";
+    } else {
+      followButton.textContent = profile.is_private ? "Request to follow" : "Follow";
+      followButton.dataset.action = "follow";
+    }
+  };
+
+  const privacyAction = async (
+    action: "block" | "mute" | "restrict",
+  ) => {
+    if (!supabase || !loadedProfile) return;
+    const button = action === "block"
+      ? blockButton
+      : action === "mute"
+        ? muteButton
+        : restrictButton;
+    button.disabled = true;
+    setStatus(memberStatus, "");
+    try {
+      const functionName = `${action}_social_user`;
+      const { error } = await supabase.rpc(functionName, { target_user_id: loadedProfile.user_id });
+      if (error) throw error;
+      privacyMenu.open = false;
+      if (action === "block") {
+        setStatus(memberStatus, "You blocked this member. Their profile and content are now unavailable.", "success");
+        window.setTimeout(() => {
+          window.location.assign("/profile");
+        }, 700);
+        return;
+      }
+      setStatus(
+        memberStatus,
+        action === "mute"
+          ? "You muted this member. Their posts are hidden from your feed."
+          : "You restricted this member. Their comments will require approval and their DMs will appear as requests.",
+        "success",
+      );
+      if (action === "mute") {
+        mutedUserIds.add(loadedProfile.user_id);
+        if (postDialog.open) postDialog.close();
+        await loadMemberPosts();
+      }
+    } catch (error) {
+      setStatus(memberStatus, error instanceof Error ? error.message : "Could not update this privacy setting.");
+    } finally {
+      button.disabled = false;
+    }
+  };
+
+  blockButton.addEventListener("click", () => {
+    if (!loadedProfile) return;
+    if (window.confirm(`Block ${loadedProfile.display_name}? Existing follows will be removed.`)) {
+      void privacyAction("block");
+    }
+  });
+  muteButton.addEventListener("click", () => {
+    void privacyAction("mute");
+  });
+  restrictButton.addEventListener("click", () => {
+    void privacyAction("restrict");
+  });
+
+  const loadMemberStats = async () => {
+    if (!supabase || !loadedProfile || !currentUser || !targetUserId) return;
+    if (!loadedProfile.can_view_posts) {
+      memberPostCount.textContent = "0";
+      memberFollowersStat.hidden = true;
+      memberFollowingStat.hidden = true;
+      return;
+    }
+
+    const { count, error } = await supabase
+      .from("posts")
+      .select("id", { count: "exact", head: true })
+      .eq("author_id", targetUserId)
+      .eq("status", "published");
+    if (error) throw error;
+    memberPostCount.textContent = String(count ?? 0);
+
+    const isOwnProfile = loadedProfile.user_id === currentUser.id;
+    memberFollowersStat.hidden = !isOwnProfile;
+    memberFollowingStat.hidden = !isOwnProfile;
+    if (!isOwnProfile) return;
+
+    const { data: connections, error: connectionsError } = await supabase.rpc("list_social_connections");
+    if (connectionsError) throw connectionsError;
+    if (
+      !Array.isArray(connections)
+      || !connections.every((connection) =>
+        typeof connection === "object"
+        && connection !== null
+        && "direction" in connection
+        && (connection.direction === "incoming" || connection.direction === "outgoing")
+        && "status" in connection
+        && (connection.status === "accepted" || connection.status === "pending"),
+      )
+    ) {
+      throw new Error("Profile connection counts returned data in an unexpected format.");
+    }
+    memberFollowerCount.textContent = String(
+      connections.filter((connection) => connection.direction === "incoming" && connection.status === "accepted").length,
+    );
+    memberFollowingCount.textContent = String(
+      connections.filter((connection) => connection.direction === "outgoing" && connection.status === "accepted").length,
+    );
+  };
+
+  const loadMemberProfile = async () => {
+    if (!supabase || !targetUserId) return;
+    const { data, error } = await supabase.rpc("get_social_profile", { target_user_id: targetUserId });
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isMemberProfile) || !data[0]) {
+      throw new Error("This community profile is unavailable.");
+    }
+
+    loadedProfile = data[0];
+    const verifiedProfileIds = await loadVerifiedProfileIds(supabase, [loadedProfile.user_id]);
+    memberCard.hidden = false;
+    memberStatus.hidden = true;
+    memberAvatar.textContent = loadedProfile.display_name.trim().charAt(0).toUpperCase() || "i";
+    memberName.replaceChildren(document.createTextNode(loadedProfile.display_name));
+    if (verifiedProfileIds.has(loadedProfile.user_id)) memberName.append(createVerifiedBadge());
+    memberHandle.textContent = loadedProfile.handle ? `@${loadedProfile.handle}` : "iConi member";
+    memberConnectionDegree.replaceChildren();
+    memberConnectionDegree.hidden = true;
+    memberBio.textContent = loadedProfile.bio;
+    memberBio.hidden = !loadedProfile.bio;
+    privateLabel.hidden = !loadedProfile.is_private;
+    const isOwnProfile = loadedProfile.user_id === currentUser?.id;
+    if (!isOwnProfile && currentUser) {
+      try {
+        const { data: degree, error: degreeError } = await supabase.rpc("get_connection_degree", {
+          viewer_id: currentUser.id,
+          target_id: loadedProfile.user_id,
+        });
+        if (degreeError) throw degreeError;
+        if (degree !== null && !isConnectionDegree(degree)) {
+          throw new Error("Connection degree returned data in an unexpected format.");
+        }
+        if (degree !== null) {
+          memberConnectionDegree.append(createConnectionDegreeBadge(degree));
+          memberConnectionDegree.hidden = false;
+        }
+      } catch (error) {
+        console.error("Could not load connection degree:", error);
+        memberConnectionDegree.textContent = "Connection info unavailable";
+        memberConnectionDegree.dataset.kind = "error";
+        memberConnectionDegree.hidden = false;
+      }
+    }
+    savedTabButton.hidden = !isOwnProfile;
+    if (!isOwnProfile && activeProfileTab === "saved") activeProfileTab = "posts";
+    recommendButton.hidden = isOwnProfile || !currentUser || !loadedProfile.can_view_posts;
+    recommendationRecipientName.textContent = loadedProfile.display_name;
+    profileTabButtons.forEach((button) => {
+      const selected = button.dataset.tab === activeProfileTab;
+      button.setAttribute("aria-selected", String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    });
+    postsList.setAttribute("aria-labelledby", `member-tab-${activeProfileTab}`);
+    renderFollowAction(loadedProfile);
+    try {
+      await loadMemberStats();
+    } catch (error) {
+      console.error("Could not load profile statistics:", error);
+      setStatus(memberStatus, error instanceof Error ? error.message : "Profile statistics could not be loaded.");
+    }
+    try {
+      await loadMemberHighlights();
+    } catch (error) {
+      console.error("Could not load Story Highlights:", error);
+      setStatus(
+        highlightsStatus,
+        error instanceof Error ? error.message : "Story Highlights could not be loaded.",
+      );
+    }
+    try {
+      await loadMemberProfessionalSections();
+    } catch (error) {
+      console.error("Could not load professional profile sections:", error);
+      setStatus(
+        professionalStatus,
+        error instanceof Error ? error.message : "Professional profile sections could not be loaded.",
+      );
+    }
+    try {
+      await loadMemberRecommendations();
+    } catch (error) {
+      console.error("Could not load profile recommendations:", error);
+      setStatus(memberStatus, error instanceof Error ? error.message : "Recommendations could not be loaded.");
+    }
+    await loadMemberPosts();
+    try {
+      await loadMemberArticles();
+    } catch (error) {
+      console.error("Could not load profile articles:", error);
+      articlesSection.hidden = false;
+      setStatus(articlesStatus, error instanceof Error ? error.message : "Could not load profile articles.", "error");
+    }
+  };
+
+  recommendButton.addEventListener("click", () => {
+    if (!loadedProfile || recommendButton.hidden) return;
+    recommendationForm.reset();
+    setStatus(recommendationFormStatus, "", "info");
+    recommendationDialog.showModal();
+  });
+
+  recommendationCancel.addEventListener("click", () => recommendationDialog.close());
+
+  recommendationForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!supabase || !loadedProfile || !currentUser || !recommendationForm.reportValidity()) return;
+    recommendationSubmit.disabled = true;
+    setStatus(recommendationFormStatus, "Sending recommendation…", "info");
+    void supabase.functions.invoke("social-write", {
+      body: {
+        action: "send_recommendation",
+        payload: {
+          to_user_id: loadedProfile.user_id,
+          relationship: recommendationRelationship.value.trim(),
+          text: recommendationText.value.trim(),
+        },
+      },
+    }).then(async ({ data, error }) => {
+      if (error) {
+        const message = rateLimitMessage(error, "recommendations") ?? await edgeFunctionMessage(error);
+        throw new Error(message ?? "Your recommendation could not be sent.");
+      }
+      if (typeof data !== "object" || data === null || typeof data.recommendation_id !== "string") {
+        throw new Error("The recommendation response was incomplete.");
+      }
+      recommendationDialog.close();
+      recommendationForm.reset();
+      setStatus(memberStatus, "Recommendation sent for approval.", "success");
+    }).catch((error: unknown) => {
+      console.error("Could not send recommendation:", error);
+      setStatus(
+        recommendationFormStatus,
+        error instanceof Error ? error.message : "Your recommendation could not be sent.",
+      );
+    }).finally(() => {
+      recommendationSubmit.disabled = false;
+    });
+  });
+
+  const loadMutedUsers = async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase.rpc("list_privacy_users");
+    if (error) throw error;
+    if (
+      !Array.isArray(data)
+      || !data.every((entry) =>
+        typeof entry === "object"
+        && entry !== null
+        && "category" in entry
+        && typeof entry.category === "string"
+        && "user_id" in entry
+        && typeof entry.user_id === "string"
+        && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(entry.user_id),
+      )
+    ) {
+      throw new Error("Privacy settings returned data in an unexpected format.");
+    }
+    mutedUserIds.clear();
+    data.forEach((entry) => {
+      if (entry.category === "muted") mutedUserIds.add(entry.user_id);
+    });
+  };
+
+  const selectProfileTab = (tab: ProfileTab) => {
+    if (tab === "saved" && savedTabButton.hidden) return;
+    activeProfileTab = tab;
+    profileTabButtons.forEach((button) => {
+      const selected = button.dataset.tab === tab;
+      button.setAttribute("aria-selected", String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    });
+    postsList.setAttribute("aria-labelledby", `member-tab-${tab}`);
+    void loadMemberPosts();
+  };
+
+  profileTabButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const tab = button.dataset.tab;
+      if (tab === "posts" || tab === "reels" || tab === "tagged" || tab === "saved") {
+        selectProfileTab(tab);
+      }
+    });
+    button.addEventListener("keydown", (event) => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      const visibleButtons = profileTabButtons.filter((tabButton) => !tabButton.hidden);
+      const currentIndex = visibleButtons.indexOf(button);
+      const nextIndex = event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? visibleButtons.length - 1
+          : (currentIndex + (event.key === "ArrowRight" ? 1 : -1) + visibleButtons.length) % visibleButtons.length;
+      const nextButton = visibleButtons[nextIndex];
+      nextButton?.focus();
+      const tab = nextButton?.dataset.tab;
+      if (tab === "posts" || tab === "reels" || tab === "tagged" || tab === "saved") {
+        selectProfileTab(tab);
+      }
+    });
+  });
+
+  postsMoreButton.addEventListener("click", () => void loadMemberPosts(false));
+  postDialogClose.addEventListener("click", () => postDialog.close());
+  postDialog.addEventListener("close", () => {
+    profilePostDialogSequence += 1;
+    postDialogMedia.querySelectorAll("video").forEach((video) => video.pause());
+    postDialogMedia.replaceChildren();
+    for (const url of memberDialogImageUrls.values()) URL.revokeObjectURL(url);
+    memberDialogImageUrls.clear();
+  });
+
+  const refreshMemberProfile = async () => {
+    await loadMemberProfile();
+  };
+
+  const subscribeToMemberUpdates = (userId: string) => {
+    const client = supabase;
+    if (!client || !targetUserId) return;
+    const refreshConnections = () => {
+      window.clearTimeout(connectionRefreshTimer);
+      connectionRefreshTimer = window.setTimeout(() => {
+        void refreshMemberProfile().catch((error: unknown) => {
+          console.error("Could not refresh member follow status:", error);
+          setStatus(memberStatus, error instanceof Error ? error.message : "Could not refresh this profile.");
+        });
+      }, 200);
+    };
+    const refreshPosts = () => {
+      window.clearTimeout(postRefreshTimer);
+      postRefreshTimer = window.setTimeout(() => {
+        void loadMemberPosts().catch((error: unknown) => {
+          console.error("Could not refresh member posts:", error);
+          setStatus(postsStatus, error instanceof Error ? error.message : "Could not refresh posts.");
+        });
+      }, 250);
+    };
+
+    const channel = client
+      .channel(`member-profile:${userId}:${targetUserId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "social_connections", filter: `follower_id=eq.${userId}` },
+        refreshConnections,
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "social_connections", filter: `followee_id=eq.${userId}` },
+        refreshConnections,
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "posts", filter: `author_id=eq.${targetUserId}` },
+        refreshPosts,
+      )
+      .subscribe((status, error) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("Member profile Realtime subscription failed:", error);
+          setStatus(memberStatus, "Live profile updates are unavailable. Reload to check again.");
+        }
+      });
+
+    window.addEventListener("pagehide", () => {
+      window.clearTimeout(connectionRefreshTimer);
+      window.clearTimeout(postRefreshTimer);
+      postRenderSequence += 1;
+      for (const objectUrl of memberImageObjectUrls) URL.revokeObjectURL(objectUrl);
+      memberImageObjectUrls.clear();
+      for (const objectUrl of memberDialogImageUrls.values()) URL.revokeObjectURL(objectUrl);
+      memberDialogImageUrls.clear();
+      void client.removeChannel(channel);
+    }, { once: true });
+  };
+
+  followButton.addEventListener("click", async () => {
+    if (!supabase || !loadedProfile) return;
+    followButton.disabled = true;
+    try {
+      const result = followButton.dataset.action === "follow"
+        ? await supabase.rpc("follow_social_user", { target_user_id: loadedProfile.user_id })
+        : await supabase.rpc("unfollow_social_user", { target_user_id: loadedProfile.user_id });
+      if (result.error) throw result.error;
+      await loadMemberProfile();
+      setStatus(memberStatus, "Connection updated.", "success");
+    } catch (error) {
+      setStatus(memberStatus, error instanceof Error ? error.message : "Could not update this connection.");
+    } finally {
+      followButton.disabled = false;
+    }
+  });
+
+  createHighlightButton.addEventListener("click", () => void openHighlightEditor());
+  highlightEditorCancel.addEventListener("click", () => highlightEditorDialog.close());
+  highlightEditorForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!supabase || !highlightTitleInput.reportValidity()) return;
+    const selectedIds = [...highlightStoryOptions.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:checked')]
+      .map((checkbox) => checkbox.value);
+    if (!selectedIds.length) {
+      setStatus(highlightEditorStatus, "Select at least one story for this Highlight.");
+      return;
+    }
+
+    highlightEditorSave.disabled = true;
+    setStatus(highlightEditorStatus, "Saving your Highlight…", "info");
+    try {
+      const coverUrl = highlightCoverSelect.value || null;
+      if (!editingHighlightId) {
+        await invokeHighlightAction("create_highlight", {
+          title: highlightTitleInput.value.trim(),
+          story_ids: selectedIds,
+          cover_url: coverUrl,
+        });
+      } else {
+        const selectedSet = new Set(selectedIds);
+        const existingSet = new Set(editingHighlightItems.map((story) => story.story_id));
+        for (const story of editingHighlightItems) {
+          if (!selectedSet.has(story.story_id)) {
+            await invokeHighlightAction("remove_story_from_highlight", {
+              highlight_id: editingHighlightId,
+              story_id: story.story_id,
+            });
+          }
+        }
+        for (const storyId of selectedIds) {
+          if (!existingSet.has(storyId)) {
+            await invokeHighlightAction("add_story_to_highlight", {
+              highlight_id: editingHighlightId,
+              story_id: storyId,
+            });
+          }
+        }
+        await invokeHighlightAction("update_highlight", {
+          highlight_id: editingHighlightId,
+          title: highlightTitleInput.value.trim(),
+          cover_url: coverUrl,
+        });
+      }
+      highlightEditorDialog.close();
+      await loadMemberHighlights();
+      setStatus(highlightsStatus, "Highlight saved.", "success");
+    } catch (error) {
+      console.error("Could not save the Story Highlight:", error);
+      setStatus(
+        highlightEditorStatus,
+        error instanceof Error ? error.message : "The Story Highlight could not be saved.",
+      );
+    } finally {
+      highlightEditorSave.disabled = false;
+    }
+  });
+
+  highlightViewerClose.addEventListener("click", closeHighlightViewer);
+  highlightViewerPrevious.addEventListener("click", () => navigateHighlightStory(-1));
+  highlightViewerNext.addEventListener("click", () => navigateHighlightStory(1));
+  highlightViewerDialog.addEventListener("close", resetHighlightViewer);
+
+  logoutButton.addEventListener("click", async () => {
+    if (!supabase) return;
+    logoutButton.disabled = true;
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      window.location.assign("/login");
+    } catch (error) {
+      setStatus(memberStatus, error instanceof Error ? error.message : "Could not log out. Please try again.");
+      logoutButton.disabled = false;
+    }
+  });
+
+  const initialize = async () => {
+    if (!supabase) throw new Error("Supabase is not configured for this build.");
+    const hasValidUserId = Boolean(
+      targetUserId
+      && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetUserId),
+    );
+    const hasValidUsername = Boolean(targetUsername && /^[a-z0-9_]{3,20}$/.test(targetUsername));
+    if (!hasValidUserId && !hasValidUsername) {
+      throw new Error("A valid community profile was not selected.");
+    }
+
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      const nextPath = hasValidUserId
+        ? `/member?user=${encodeURIComponent(targetUserId ?? "")}`
+        : `/member?u=${encodeURIComponent(targetUsername ?? "")}`;
+      window.location.replace(`/login?next=${encodeURIComponent(nextPath)}`);
+      return;
+    }
+
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user) {
+      const nextPath = hasValidUserId
+        ? `/member?user=${encodeURIComponent(targetUserId ?? "")}`
+        : `/member?u=${encodeURIComponent(targetUsername ?? "")}`;
+      window.location.replace(`/login?next=${encodeURIComponent(nextPath)}`);
+      return;
+    }
+    currentUser = userData.user;
+    await loadMutedUsers();
+    if (!hasValidUserId && targetUsername) {
+      const ownProfile = await supabase
+        .from("profiles")
+        .select("id, username")
+        .eq("id", currentUser.id)
+        .eq("username", targetUsername)
+        .maybeSingle();
+      if (ownProfile.error) throw ownProfile.error;
+      if (typeof ownProfile.data?.id === "string") {
+        targetUserId = ownProfile.data.id;
+      } else {
+        const { data, error } = await supabase.rpc("search_social_profiles", {
+          search_text: targetUsername,
+        });
+        if (error) throw error;
+        const match = Array.isArray(data)
+          ? data.find((profile) =>
+              typeof profile === "object"
+              && profile !== null
+              && "handle" in profile
+              && typeof profile.handle === "string"
+              && profile.handle.toLowerCase() === targetUsername,
+            )
+          : null;
+        if (
+          typeof match !== "object"
+          || match === null
+          || !("user_id" in match)
+          || typeof match.user_id !== "string"
+        ) {
+          throw new Error("This community profile is unavailable.");
+        }
+        targetUserId = match.user_id;
+      }
+    }
+    await loadMemberProfile();
+    subscribeToMemberUpdates(currentUser.id);
+  };
+
+  void initialize().catch((error: unknown) => {
+    setStatus(memberStatus, error instanceof Error ? error.message : "Could not load this profile.");
+  });
+</script>

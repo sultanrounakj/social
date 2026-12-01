@@ -1,0 +1,153 @@
+---
+import AccountLayout from "../layouts/AccountLayout.astro";
+
+const nextPath = "/social";
+---
+
+<AccountLayout
+  documentTitle="Log in"
+  eyebrow="WELCOME BACK"
+  heading="Welcome back"
+  description="Log in to catch up with your people."
+>
+  <div class="auth-tabs" aria-label="Account options">
+    <a href={`/login?next=${encodeURIComponent(nextPath)}`} aria-current="page">Log in</a>
+    <a href={`/signup?next=${encodeURIComponent(nextPath)}`}>Create account</a>
+  </div>
+
+  <div
+    id="login-message"
+    class="form-message"
+    role="status"
+    aria-live="polite"
+    data-kind="success"
+    hidden
+  >
+  </div>
+
+  <form id="login-form" class="account-form" data-next={nextPath} novalidate>
+    <fieldset>
+      <div class="field">
+        <label for="login-identifier">Email or username</label>
+        <input id="login-identifier" name="identifier" type="text" autocomplete="username" maxlength="254" placeholder="you@example.com or aarav_builds" required />
+      </div>
+      <div class="field">
+        <label for="login-password">Password</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required />
+      </div>
+      <button id="login-submit" class="form-submit" type="submit">Log in <span aria-hidden="true">→</span></button>
+    </fieldset>
+  </form>
+
+  <div class="auth-options">
+    <span class="field-hint">Your email or username works.</span>
+    <a href="/forgot-password">Forgot password?</a>
+  </div>
+  <p class="auth-switch">New to iConi? <a href={`/signup?next=${encodeURIComponent(nextPath)}`}>Create an account</a></p>
+</AccountLayout>
+
+<script>
+  import type { Session } from "@supabase/supabase-js";
+  import { supabase } from "../lib/supabase";
+  import { ensureProfileForUser, ProfileSetupError } from "../lib/profile";
+  import { getSafeNextPath } from "../lib/auth-redirect";
+  import { edgeFunctionMessage, edgeFunctionResponse, rateLimitMessage } from "../lib/edge-function";
+
+  const form = document.querySelector<HTMLFormElement>("#login-form");
+  const submitButton = document.querySelector<HTMLButtonElement>("#login-submit");
+  const message = document.querySelector<HTMLDivElement>("#login-message");
+
+  if (!form || !submitButton || !message) {
+    throw new Error("The iConi login form could not be initialized.");
+  }
+
+  const setMessage = (text: string, kind: "error" | "success" = "error") => {
+    message.textContent = text;
+    message.dataset.kind = kind;
+    message.hidden = false;
+  };
+  const searchParams = new URLSearchParams(window.location.search);
+  const nextPath = getSafeNextPath(searchParams.get("next"), window.location.origin);
+  if (searchParams.get("confirmed") === "1") {
+    setMessage("Email confirmed. You can now log in.", "success");
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    message.hidden = true;
+
+    if (!supabase) {
+      setMessage("Login is not connected yet. Your details were not sent. Add this project’s Supabase URL and public anon key to .env to enable sign-in.");
+      return;
+    }
+
+    const identifier = form.elements.namedItem("identifier");
+    const password = form.elements.namedItem("password");
+    if (!(identifier instanceof HTMLInputElement) || !(password instanceof HTMLInputElement)) {
+      throw new Error("The login fields could not be read.");
+    }
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+
+    const loginIdentifier = identifier.value.trim();
+    const isEmail = loginIdentifier.includes("@") && !loginIdentifier.startsWith("@");
+    const username = loginIdentifier.replace(/^@/, "").toLowerCase();
+    if (!isEmail && !/^[a-z0-9_]{3,20}$/.test(username)) {
+      setMessage("Enter a valid email address or a username with 3–20 letters, numbers or underscores.");
+      identifier.focus();
+      return;
+    }
+
+    submitButton.disabled = true;
+    submitButton.textContent = "Logging in…";
+
+    try {
+      const { data, error } = await supabase.functions.invoke<{ session: Session }>(
+        "login-with-username",
+        { body: { identifier: isEmail ? loginIdentifier.toLowerCase() : username, password: password.value } },
+      );
+      if (error) {
+        console.error("Login request failed:", error);
+        const rateLimitError = rateLimitMessage(error, "login attempts");
+        const response = edgeFunctionResponse(error);
+        if (rateLimitError) {
+          setMessage(rateLimitError);
+        } else if (response?.status === 401) {
+          setMessage("That email or username, or password, is incorrect.");
+        } else {
+          setMessage(
+            await edgeFunctionMessage(error)
+              ?? "Login could not be reached. Please try again later.",
+          );
+        }
+        return;
+      }
+
+      const session = data?.session ?? null;
+      if (!session) throw new Error("Login did not return a session. Please try again.");
+      const { error: sessionError } = await supabase.auth.setSession({
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
+      });
+      if (sessionError) throw sessionError;
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      if (!userData.user) throw new Error("Your session could not be verified. Please log in again.");
+      await ensureProfileForUser(userData.user);
+      window.location.assign(nextPath);
+    } catch (error) {
+      setMessage(
+        error instanceof ProfileSetupError
+          ? error.message
+          : error instanceof Error
+            ? error.message
+            : "Could not reach the login service. Please try again.",
+      );
+    } finally {
+      submitButton.disabled = false;
+      submitButton.innerHTML = 'Log in <span aria-hidden="true">→</span>';
+    }
+  });
+</script>

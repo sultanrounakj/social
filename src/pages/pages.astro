@@ -1,0 +1,310 @@
+---
+import SocialLayout from "../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Pages"
+  description="Discover brands and creators on iConi."
+  activePage="pages"
+>
+  <main class="social-main pages-page">
+    <section class="social-intro pages-intro" aria-labelledby="pages-heading">
+      <div>
+        <p class="social-kicker">Brands and creators</p>
+        <h1 id="pages-heading">Pages.</h1>
+        <p>Discover the people and ideas shaping your community.</p>
+      </div>
+      <button id="create-page-open" class="primary-button" type="button">Create Page</button>
+    </section>
+
+    <label class="pages-search" for="pages-search-input">
+      <span class="visually-hidden">Search Pages</span>
+      <input id="pages-search-input" type="search" maxlength="80" placeholder="Search Pages" />
+    </label>
+    <p id="pages-status" class="feed-status" role="status" aria-live="polite">Loading Pages…</p>
+    <div id="pages-list" class="pages-list"></div>
+
+    <dialog id="create-page-dialog" class="page-dialog" aria-labelledby="create-page-heading">
+      <form id="create-page-form" class="page-form">
+        <h2 id="create-page-heading">Create a Page</h2>
+        <p class="form-help">Creating a Page requires a verified email and community account.</p>
+        <label for="page-name">Name</label>
+        <input id="page-name" name="name" type="text" maxlength="80" required />
+        <label for="page-slug">Page URL</label>
+        <div class="page-slug-field"><span>/pages/</span><input id="page-slug" name="slug" type="text" maxlength="60" pattern="[a-z0-9]+(-[a-z0-9]+)*" required /></div>
+        <label for="page-category">Category</label>
+        <input id="page-category" name="category" type="text" maxlength="40" required />
+        <label for="page-description">About</label>
+        <textarea id="page-description" name="description" maxlength="1500" rows="4"></textarea>
+        <label for="page-avatar-url">Avatar image URL <span>(optional, HTTPS)</span></label>
+        <input id="page-avatar-url" name="avatar_url" type="url" maxlength="2048" placeholder="https://" />
+        <label for="page-cover-url">Cover image URL <span>(optional, HTTPS)</span></label>
+        <input id="page-cover-url" name="cover_url" type="url" maxlength="2048" placeholder="https://" />
+        <p id="create-page-status" class="form-message" role="status" aria-live="polite" hidden></p>
+        <div class="page-form-actions">
+          <button id="create-page-submit" class="primary-button" type="submit">Create Page</button>
+          <button id="create-page-cancel" class="secondary-button" type="button">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+</SocialLayout>
+
+<script>
+  import { edgeFunctionMessage, rateLimitMessage } from "../lib/edge-function";
+  import { supabase } from "../lib/supabase";
+  import { createVerifiedBadge } from "../lib/verified-badges";
+
+  interface PageSummary {
+    id: string;
+    name: string;
+    slug: string;
+    category: string;
+    description: string;
+    avatar_url: string | null;
+    created_at: string;
+    is_verified: boolean;
+    verified_at: string | null;
+  }
+
+  const status = document.querySelector<HTMLParagraphElement>("#pages-status");
+  const list = document.querySelector<HTMLDivElement>("#pages-list");
+  const search = document.querySelector<HTMLInputElement>("#pages-search-input");
+  const dialog = document.querySelector<HTMLDialogElement>("#create-page-dialog");
+  const openButton = document.querySelector<HTMLButtonElement>("#create-page-open");
+  const form = document.querySelector<HTMLFormElement>("#create-page-form");
+  const nameInput = document.querySelector<HTMLInputElement>("#page-name");
+  const slugInput = document.querySelector<HTMLInputElement>("#page-slug");
+  const categoryInput = document.querySelector<HTMLInputElement>("#page-category");
+  const descriptionInput = document.querySelector<HTMLTextAreaElement>("#page-description");
+  const avatarInput = document.querySelector<HTMLInputElement>("#page-avatar-url");
+  const coverInput = document.querySelector<HTMLInputElement>("#page-cover-url");
+  const submitButton = document.querySelector<HTMLButtonElement>("#create-page-submit");
+  const cancelButton = document.querySelector<HTMLButtonElement>("#create-page-cancel");
+  const formStatus = document.querySelector<HTMLParagraphElement>("#create-page-status");
+
+  if (
+    !status || !list || !search || !dialog || !openButton || !form || !nameInput ||
+    !slugInput || !categoryInput || !descriptionInput || !avatarInput || !coverInput ||
+    !submitButton || !cancelButton || !formStatus
+  ) {
+    throw new Error("Pages could not be initialized.");
+  }
+
+  let pages: PageSummary[] = [];
+
+  const setStatus = (element: HTMLElement, message: string, isError = false) => {
+    element.textContent = message;
+    element.dataset.kind = isError ? "error" : "info";
+    element.hidden = !message;
+  };
+
+  const isPageSummary = (value: unknown): value is PageSummary => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && typeof row.name === "string"
+      && typeof row.slug === "string"
+      && typeof row.category === "string"
+      && typeof row.description === "string"
+      && (typeof row.avatar_url === "string" || row.avatar_url === null)
+      && typeof row.created_at === "string"
+      && typeof row.is_verified === "boolean"
+      && (typeof row.verified_at === "string" || row.verified_at === null);
+  };
+
+  const safeImageUrl = (value: string | null) => {
+    if (!value) return null;
+    try {
+      const url = new URL(value, window.location.origin);
+      return url.protocol === "https:" || url.origin === window.location.origin ? url.href : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const renderPages = () => {
+    list.replaceChildren();
+    const query = search.value.trim().toLocaleLowerCase();
+    const visiblePages = pages.filter((page) =>
+      `${page.name} ${page.category} ${page.description}`.toLocaleLowerCase().includes(query)
+    );
+    if (!visiblePages.length) {
+      const empty = document.createElement("div");
+      empty.className = "feed-empty";
+      const heading = document.createElement("strong");
+      heading.textContent = query ? "No matching Pages." : "No Pages yet.";
+      const message = document.createElement("span");
+      message.textContent = query
+        ? "Try another search, or create a Page of your own."
+        : "Be the first to represent a brand or creator.";
+      empty.append(heading, message);
+      list.append(empty);
+      return;
+    }
+
+    for (const page of visiblePages) {
+      const card = document.createElement("a");
+      card.className = "page-card";
+      card.href = `/pages/${encodeURIComponent(page.slug)}`;
+      const avatar = document.createElement("span");
+      avatar.className = "page-card-avatar";
+      const imageUrl = safeImageUrl(page.avatar_url);
+      if (imageUrl) {
+        const image = document.createElement("img");
+        image.src = imageUrl;
+        image.alt = "";
+        image.loading = "lazy";
+        avatar.append(image);
+      } else {
+        avatar.textContent = page.name.trim().charAt(0).toLocaleUpperCase("en") || "P";
+      }
+      const copy = document.createElement("div");
+      copy.className = "page-card-copy";
+      const nameRow = document.createElement("div");
+      nameRow.className = "page-card-name";
+      const name = document.createElement("h2");
+      name.textContent = page.name;
+      nameRow.append(name);
+      if (page.verified_at !== null) name.append(createVerifiedBadge());
+      const category = document.createElement("span");
+      category.className = "page-category-label";
+      category.textContent = page.category;
+      const description = document.createElement("p");
+      description.textContent = page.description || "A Page on iConi.";
+      const url = document.createElement("span");
+      url.className = "page-url";
+      url.textContent = `/pages/${page.slug}`;
+      copy.append(nameRow, category, description, url);
+      card.append(avatar, copy);
+      list.append(card);
+    }
+  };
+
+  const loadPages = async () => {
+    if (!supabase) {
+      setStatus(status, "Pages are unavailable until Supabase is configured.", true);
+      return;
+    }
+    setStatus(status, "Loading Pages…");
+    const { data, error } = await supabase.from("pages")
+      .select("id,name,slug,category,description,avatar_url,created_at,is_verified,verified_at")
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isPageSummary)) {
+      throw new Error("Pages returned data in an unexpected format.");
+    }
+    pages = data;
+    renderPages();
+    setStatus(status, `${pages.length} ${pages.length === 1 ? "Page" : "Pages"}.`);
+  };
+
+  const slugify = (value: string) => value.trim().toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 60)
+    .replace(/-$/g, "");
+
+  openButton.addEventListener("click", async () => {
+    setStatus(formStatus, "");
+    if (!supabase) {
+      setStatus(formStatus, "Pages are unavailable until Supabase is configured.", true);
+      dialog.showModal();
+      return;
+    }
+    const { data, error } = await supabase.auth.getSession();
+    if (error) {
+      setStatus(status, `Could not check your sign-in: ${error.message}`, true);
+      return;
+    }
+    if (!data.session) {
+      window.location.assign("/login?next=%2Fpages");
+      return;
+    }
+    dialog.showModal();
+  });
+  cancelButton.addEventListener("click", () => dialog.close());
+  search.addEventListener("input", renderPages);
+  nameInput.addEventListener("input", () => {
+    if (!slugInput.dataset.edited) slugInput.value = slugify(nameInput.value);
+  });
+  slugInput.addEventListener("input", () => {
+    slugInput.dataset.edited = "true";
+    slugInput.value = slugify(slugInput.value);
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!supabase) {
+      setStatus(formStatus, "Pages are unavailable until Supabase is configured.", true);
+      return;
+    }
+    submitButton.disabled = true;
+    setStatus(formStatus, "Creating your Page…");
+    try {
+      const { data, error } = await supabase.functions.invoke<{ slug: string }>("social-write", {
+        body: {
+          action: "create_page",
+          payload: {
+            name: nameInput.value.trim(),
+            slug: slugInput.value,
+            category: categoryInput.value.trim(),
+            description: descriptionInput.value.trim(),
+            avatar_url: avatarInput.value.trim() || null,
+            cover_url: coverInput.value.trim() || null,
+          },
+        },
+      });
+      if (error) {
+        const message = rateLimitMessage(error, "creating Pages") ?? await edgeFunctionMessage(error);
+        throw new Error(message ?? "Your Page could not be created.");
+      }
+      if (!data || typeof data.slug !== "string") {
+        throw new Error("Page creation returned an unexpected response.");
+      }
+      window.location.assign(`/pages/${encodeURIComponent(data.slug)}`);
+    } catch (error) {
+      console.error("Could not create the Page:", error);
+      setStatus(formStatus, error instanceof Error ? error.message : "Your Page could not be created.", true);
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+
+  void loadPages().catch((error: unknown) => {
+    console.error("Could not load Pages:", error);
+    setStatus(status, "Pages could not be loaded. Refresh to try again.", true);
+  });
+</script>
+
+<style>
+  .pages-intro { display: flex; align-items: end; justify-content: space-between; gap: 20px; }
+  .pages-intro .primary-button { flex: 0 0 auto; }
+  .pages-search { display: block; margin-bottom: 14px; }
+  .pages-search input { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #e1e3ea; border-radius: 9px; background: white; font-size: 10px; }
+  .pages-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+  .page-card { display: flex; min-width: 0; align-items: start; gap: 13px; padding: 16px; border: 1px solid #e8eaf0; border-radius: 14px; background: white; box-shadow: 0 7px 24px #151b3510; }
+  .page-card:hover { border-color: #b7bcf8; transform: translateY(-1px); }
+  .page-card-avatar { display: grid; width: 54px; height: 54px; flex: 0 0 auto; place-items: center; overflow: hidden; border-radius: 16px; background: #eef0ff; color: #4b59d9; font: 800 20px "Bricolage Grotesque", sans-serif; }
+  .page-card-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .page-card-copy { display: grid; min-width: 0; gap: 6px; }
+  .page-card-name { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+  .page-card h2 { margin: 0; font: 700 18px "Bricolage Grotesque", sans-serif; overflow-wrap: anywhere; }
+  .page-card p { margin: 0; color: #777d8e; font-size: 9px; line-height: 1.65; }
+  .page-category-label, .page-verified-badge { width: fit-content; padding: 4px 7px; border-radius: 20px; background: #f0f1ff; color: #505bd0; font-size: 8px; font-weight: 800; }
+  .page-verified-badge { background: #edf8e8; color: #327638; }
+  .page-url { color: #8c91a0; font-size: 8px; }
+  .page-dialog { width: min(460px, calc(100% - 28px)); max-height: min(90vh, 760px); padding: 0; border: 1px solid #e8eaf0; border-radius: 14px; background: white; box-shadow: 0 24px 70px #151b352b; }
+  .page-dialog::backdrop { background: #151b3566; }
+  .page-form { display: grid; gap: 9px; padding: 21px; overflow-y: auto; }
+  .page-form h2 { margin: 0 0 5px; font: 700 22px "Bricolage Grotesque", sans-serif; }
+  .page-form > label { color: #626879; font-size: 9px; font-weight: 800; }
+  .page-form > label span { color: #9297a5; font-weight: 500; }
+  .page-form > input, .page-form > textarea, .page-slug-field { width: 100%; min-height: 39px; padding: 9px 10px; border: 1px solid #e1e3ea; border-radius: 8px; background: white; color: #171a2c; font-size: 10px; }
+  .page-form > textarea { resize: vertical; }
+  .page-slug-field { display: flex; align-items: center; gap: 5px; color: #969baa; }
+  .page-slug-field input { width: 100%; min-width: 0; border: 0; outline: 0; color: #171a2c; font-size: 10px; }
+  .page-form-actions { display: flex; justify-content: end; gap: 8px; margin-top: 5px; }
+  @media (max-width: 600px) { .pages-intro { align-items: start; flex-direction: column; } }
+</style>

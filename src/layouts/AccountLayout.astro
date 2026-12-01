@@ -1,0 +1,103 @@
+---
+import PwaHead from "../components/PwaHead.astro";
+import PwaControls from "../components/PwaControls.astro";
+
+interface Props {
+  documentTitle: string;
+  eyebrow: string;
+  heading: string;
+  description: string;
+}
+
+const { documentTitle, eyebrow, heading, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <PwaHead />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/account.css" />
+    <title>{documentTitle} | iConi</title>
+  </head>
+  <body>
+    <main class="account-layout">
+      <aside class="account-story">
+        <a class="account-brand" href="/" aria-label="iConi home">
+          <img src="/icon.svg" width="38" height="38" alt="" />
+          <span>iConi</span>
+        </a>
+        <div class="account-story-copy">
+          <span class="account-story-eyebrow">SOCIAL + ARCADE BY iCONI</span>
+          <h2>Find your vibe.<span>Connect with your circle.</span><span class="account-story-final">Level up your world.</span></h2>
+          <p>A little more you, a little less noise. Share the moments, meet your people, and make your corner of the internet feel like yours.</p>
+          <div class="account-art" aria-hidden="true">
+            <div class="account-art-glow"></div>
+            <div class="account-orbit">
+              <div class="account-orbit-ring"></div>
+              <div class="account-orbit-center"><img src="/icon.svg" width="44" height="44" alt="" /></div>
+              <span class="orbit-chip orbit-chip-one">People</span>
+              <span class="orbit-chip orbit-chip-two">Ideas</span>
+              <span class="orbit-chip orbit-chip-three">Growth</span>
+            </div>
+            <div class="account-phone">
+              <div class="account-phone-screen">
+                <img src="/images/couple-story.webp" width="600" height="800" alt="" />
+                <span class="account-live">LIVE · 8:42</span>
+                <div class="account-phone-copy">
+                  <p>A little moment with my people</p>
+                  <strong>Good days, good company.</strong>
+                </div>
+              </div>
+            </div>
+            <article class="account-post-preview">
+              <div class="account-post-image">
+                <img src="/images/post-vibe.webp" width="720" height="720" alt="" />
+                <span>iConi</span>
+              </div>
+              <strong>Little moments, big energy ✨</strong>
+              <div class="account-post-meta">
+                <span>♥ 128</span>
+                <span>◉ 24</span>
+                <span>Your circle</span>
+              </div>
+            </article>
+            <span class="account-sparkle">✦</span>
+            <img class="account-avatar" src="/images/avatar-circle.webp" width="76" height="76" alt="" />
+            <span class="account-reaction">♥ <small>128</small></span>
+          </div>
+          <p class="account-story-foot">Good energy. Real connections. Your own pace.</p>
+        </div>
+      </aside>
+
+      <section class="account-main" aria-labelledby="account-heading">
+        <div class="account-card">
+          <div class="account-card-top">
+            <a class="account-card-brand" href="/" aria-label="iConi home">
+              <img src="/icon.svg" width="32" height="32" alt="" />
+              <span>iConi</span>
+            </a>
+            <a class="account-back" href="/">Back to iConi</a>
+          </div>
+          <div class="account-eyebrow">{eyebrow}</div>
+          <h1 id="account-heading">{heading}</h1>
+          <p class="account-description">{description}</p>
+          <slot />
+        </div>
+        <footer class="account-footer">
+          <span>© {new Date().getFullYear()} iConi. All rights reserved.</span>
+        </footer>
+      </section>
+    </main>
+    <PwaControls />
+  </body>
+</html>

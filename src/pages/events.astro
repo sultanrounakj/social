@@ -1,0 +1,425 @@
+---
+import SocialLayout from "../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Events"
+  description="Find upcoming and past events in the iConi community."
+  activePage="events"
+>
+  <main class="social-main events-page">
+    <section class="social-intro events-intro" aria-labelledby="events-heading">
+      <div>
+        <p class="social-kicker">Make something happen</p>
+        <h1 id="events-heading">Events.</h1>
+        <p>Meet up, learn together and bring your community into the room.</p>
+      </div>
+      <button id="create-event-open" class="primary-button" type="button">Create Event</button>
+    </section>
+
+    <div class="events-toolbar">
+      <label class="events-search" for="events-search-input">
+        <span class="visually-hidden">Search events</span>
+        <input id="events-search-input" type="search" maxlength="80" placeholder="Search events" />
+      </label>
+      <div class="event-range-tabs" role="group" aria-label="Event time period">
+        <button id="events-upcoming-tab" class="secondary-button" type="button" aria-pressed="true">Upcoming</button>
+        <button id="events-past-tab" class="secondary-button" type="button" aria-pressed="false">Past</button>
+      </div>
+    </div>
+    <p id="events-status" class="feed-status" role="status" aria-live="polite">Loading events…</p>
+    <div id="events-list" class="events-list"></div>
+
+    <dialog id="create-event-dialog" class="event-dialog" aria-labelledby="create-event-heading">
+      <form id="create-event-form" class="event-form">
+        <h2 id="create-event-heading">Create an event</h2>
+        <p class="form-help">Creating an event requires a verified email and community account.</p>
+        <label for="event-title">Title</label>
+        <input id="event-title" name="title" type="text" maxlength="120" required />
+        <label for="event-description">Description</label>
+        <textarea id="event-description" name="description" maxlength="5000" rows="4"></textarea>
+        <label for="event-cover-url">Cover image URL <span>(optional, HTTPS)</span></label>
+        <input id="event-cover-url" name="cover_url" type="url" maxlength="2048" placeholder="https://" />
+        <label for="event-host-page">Host</label>
+        <select id="event-host-page" name="page_id">
+          <option value="">Your personal profile</option>
+        </select>
+        <label for="event-is-online" class="event-online-toggle">
+          <input id="event-is-online" name="is_online" type="checkbox" />
+          This is an online event
+        </label>
+        <label id="event-location-label" for="event-location">Location <span>(optional)</span></label>
+        <input id="event-location" name="location" type="text" maxlength="240" placeholder="Venue, city or address" />
+        <div class="event-time-row">
+          <label for="event-start-at">Starts
+            <input id="event-start-at" name="start_at" type="datetime-local" required />
+          </label>
+          <label for="event-end-at">Ends
+            <input id="event-end-at" name="end_at" type="datetime-local" required />
+          </label>
+        </div>
+        <p id="create-event-status" class="form-message" role="status" aria-live="polite" hidden></p>
+        <div class="event-form-actions">
+          <button id="create-event-submit" class="primary-button" type="submit">Create Event</button>
+          <button id="create-event-cancel" class="secondary-button" type="button">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+</SocialLayout>
+
+<script>
+  import { edgeFunctionMessage, rateLimitMessage } from "../lib/edge-function";
+  import { supabase } from "../lib/supabase";
+
+  interface EventSummary {
+    id: string;
+    title: string;
+    description: string;
+    cover_url: string | null;
+    location: string;
+    is_online: boolean;
+    start_at: string;
+    end_at: string;
+    created_at: string;
+  }
+
+  interface ManagedPage {
+    id: string;
+    name: string;
+    slug: string;
+    avatar_url: string | null;
+  }
+
+  const status = document.querySelector<HTMLParagraphElement>("#events-status");
+  const list = document.querySelector<HTMLDivElement>("#events-list");
+  const search = document.querySelector<HTMLInputElement>("#events-search-input");
+  const upcomingTab = document.querySelector<HTMLButtonElement>("#events-upcoming-tab");
+  const pastTab = document.querySelector<HTMLButtonElement>("#events-past-tab");
+  const dialog = document.querySelector<HTMLDialogElement>("#create-event-dialog");
+  const openButton = document.querySelector<HTMLButtonElement>("#create-event-open");
+  const form = document.querySelector<HTMLFormElement>("#create-event-form");
+  const titleInput = document.querySelector<HTMLInputElement>("#event-title");
+  const descriptionInput = document.querySelector<HTMLTextAreaElement>("#event-description");
+  const coverInput = document.querySelector<HTMLInputElement>("#event-cover-url");
+  const hostPageInput = document.querySelector<HTMLSelectElement>("#event-host-page");
+  const isOnlineInput = document.querySelector<HTMLInputElement>("#event-is-online");
+  const locationInput = document.querySelector<HTMLInputElement>("#event-location");
+  const locationLabel = document.querySelector<HTMLLabelElement>("#event-location-label");
+  const startAtInput = document.querySelector<HTMLInputElement>("#event-start-at");
+  const endAtInput = document.querySelector<HTMLInputElement>("#event-end-at");
+  const submitButton = document.querySelector<HTMLButtonElement>("#create-event-submit");
+  const cancelButton = document.querySelector<HTMLButtonElement>("#create-event-cancel");
+  const formStatus = document.querySelector<HTMLParagraphElement>("#create-event-status");
+
+  if (
+    !status || !list || !search || !upcomingTab || !pastTab || !dialog || !openButton ||
+    !form || !titleInput || !descriptionInput || !coverInput || !hostPageInput ||
+    !isOnlineInput || !locationInput || !locationLabel || !startAtInput || !endAtInput ||
+    !submitButton || !cancelButton || !formStatus
+  ) {
+    throw new Error("Events could not be initialized.");
+  }
+
+  let events: EventSummary[] = [];
+  let showingPast = false;
+
+  const setStatus = (element: HTMLElement, message: string, isError = false) => {
+    element.textContent = message;
+    element.dataset.kind = isError ? "error" : "info";
+    element.hidden = !message;
+  };
+
+  const isEventSummary = (value: unknown): value is EventSummary => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && typeof row.title === "string"
+      && typeof row.description === "string"
+      && (typeof row.cover_url === "string" || row.cover_url === null)
+      && typeof row.location === "string"
+      && typeof row.is_online === "boolean"
+      && typeof row.start_at === "string"
+      && typeof row.end_at === "string"
+      && typeof row.created_at === "string";
+  };
+
+  const isManagedPage = (value: unknown): value is ManagedPage => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && typeof row.name === "string"
+      && typeof row.slug === "string"
+      && (typeof row.avatar_url === "string" || row.avatar_url === null);
+  };
+
+  const safeImageUrl = (value: string | null) => {
+    if (!value) return null;
+    try {
+      const url = new URL(value, window.location.origin);
+      return url.protocol === "https:" || url.origin === window.location.origin ? url.href : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const formatDate = (value: string, includeTime = true) => {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "Date unavailable";
+    return new Intl.DateTimeFormat("en-IN", {
+      dateStyle: "medium",
+      ...(includeTime ? { timeStyle: "short" as const } : {}),
+    }).format(date);
+  };
+
+  const renderEvents = () => {
+    list.replaceChildren();
+    const query = search.value.trim().toLocaleLowerCase();
+    const visibleEvents = events.filter((event) =>
+      `${event.title} ${event.description} ${event.location}`.toLocaleLowerCase().includes(query)
+    );
+    if (!visibleEvents.length) {
+      const empty = document.createElement("div");
+      empty.className = "feed-empty";
+      const heading = document.createElement("strong");
+      heading.textContent = query ? "No matching events." : showingPast ? "No past events yet." : "No upcoming events yet.";
+      const message = document.createElement("span");
+      message.textContent = query
+        ? "Try another search, or create an event of your own."
+        : "Bring your community together by creating an event.";
+      empty.append(heading, message);
+      list.append(empty);
+      return;
+    }
+    for (const event of visibleEvents) {
+      const card = document.createElement("a");
+      card.className = "event-card";
+      card.href = `/events/${encodeURIComponent(event.id)}`;
+      const cover = document.createElement("div");
+      cover.className = "event-card-cover";
+      const coverUrl = safeImageUrl(event.cover_url);
+      if (coverUrl) cover.style.backgroundImage = `url("${coverUrl.replaceAll('"', "%22")}")`;
+      else cover.textContent = "iConi Events";
+      const copy = document.createElement("div");
+      copy.className = "event-card-copy";
+      const date = document.createElement("time");
+      date.className = "event-card-date";
+      date.dateTime = event.start_at;
+      date.textContent = formatDate(event.start_at);
+      const name = document.createElement("h2");
+      name.textContent = event.title;
+      const location = document.createElement("span");
+      location.className = "event-location-label";
+      location.textContent = event.is_online ? "Online event" : event.location || "Location to be announced";
+      const description = document.createElement("p");
+      description.textContent = event.description || "Join the iConi community at this event.";
+      copy.append(date, name, location, description);
+      card.append(cover, copy);
+      list.append(card);
+    }
+  };
+
+  const loadEvents = async () => {
+    if (!supabase) {
+      setStatus(status, "Events are unavailable until Supabase is configured.", true);
+      return;
+    }
+    setStatus(status, showingPast ? "Loading past events…" : "Loading upcoming events…");
+    const query = supabase.from("events")
+      .select("id,title,description,cover_url,location,is_online,start_at,end_at,created_at")
+      .order("start_at", { ascending: !showingPast })
+      .limit(100);
+    const { data, error } = showingPast
+      ? await query.lt("end_at", new Date().toISOString())
+      : await query.gte("end_at", new Date().toISOString());
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isEventSummary)) {
+      throw new Error("Events returned data in an unexpected format.");
+    }
+    events = data;
+    renderEvents();
+    setStatus(status, `${events.length} ${showingPast ? "past" : "upcoming"} ${events.length === 1 ? "event" : "events"}.`);
+  };
+
+  const toLocalInputValue = (date: Date) => {
+    const adjusted = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+    return adjusted.toISOString().slice(0, 16);
+  };
+
+  const setStartMinimum = () => {
+    startAtInput.min = toLocalInputValue(new Date(Date.now() + 60_000));
+  };
+
+  const loadManagedPages = async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase.rpc("list_social_managed_pages");
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isManagedPage)) {
+      throw new Error("Managed Page data returned an unexpected response.");
+    }
+    hostPageInput.replaceChildren(new Option("Your personal profile", ""));
+    for (const page of data) hostPageInput.add(new Option(`Page: ${page.name}`, page.id));
+  };
+
+  openButton.addEventListener("click", async () => {
+    setStatus(formStatus, "");
+    if (!supabase) {
+      setStatus(formStatus, "Events are unavailable until Supabase is configured.", true);
+      dialog.showModal();
+      return;
+    }
+    const { data, error } = await supabase.auth.getSession();
+    if (error) {
+      setStatus(status, `Could not check your sign-in: ${error.message}`, true);
+      return;
+    }
+    if (!data.session) {
+      window.location.assign("/login?next=%2Fevents");
+      return;
+    }
+    try {
+      await loadManagedPages();
+      form.reset();
+      isOnlineInput.dispatchEvent(new Event("change"));
+      const start = new Date(Date.now() + 60 * 60_000);
+      const end = new Date(start.getTime() + 60 * 60_000);
+      startAtInput.value = toLocalInputValue(start);
+      endAtInput.value = toLocalInputValue(end);
+      setStartMinimum();
+      locationInput.placeholder = "Venue, city or address";
+      dialog.showModal();
+    } catch (error) {
+      console.error("Could not load event host options:", error);
+      setStatus(status, "Event hosting options could not be loaded. Refresh and try again.", true);
+    }
+  });
+
+  cancelButton.addEventListener("click", () => dialog.close());
+  search.addEventListener("input", renderEvents);
+  upcomingTab.addEventListener("click", () => {
+    if (showingPast) {
+      showingPast = false;
+      upcomingTab.setAttribute("aria-pressed", "true");
+      pastTab.setAttribute("aria-pressed", "false");
+      void loadEvents().catch((error: unknown) => {
+        console.error("Could not load upcoming events:", error);
+        setStatus(status, "Upcoming events could not be loaded. Refresh to try again.", true);
+      });
+    }
+  });
+  pastTab.addEventListener("click", () => {
+    if (!showingPast) {
+      showingPast = true;
+      upcomingTab.setAttribute("aria-pressed", "false");
+      pastTab.setAttribute("aria-pressed", "true");
+      void loadEvents().catch((error: unknown) => {
+        console.error("Could not load past events:", error);
+        setStatus(status, "Past events could not be loaded. Refresh to try again.", true);
+      });
+    }
+  });
+  isOnlineInput.addEventListener("change", () => {
+    locationLabel.firstChild!.textContent = isOnlineInput.checked ? "Online event link " : "Location ";
+    locationLabel.querySelector("span")!.textContent = isOnlineInput.checked ? "(HTTPS)" : "(optional)";
+    locationInput.type = isOnlineInput.checked ? "url" : "text";
+    locationInput.placeholder = isOnlineInput.checked ? "https://…" : "Venue, city or address";
+    locationInput.required = isOnlineInput.checked;
+  });
+  startAtInput.addEventListener("change", () => {
+    if (!startAtInput.value) return;
+    const start = new Date(startAtInput.value);
+    endAtInput.min = toLocalInputValue(new Date(start.getTime() + 60_000));
+    if (!endAtInput.value || Date.parse(endAtInput.value) <= start.getTime()) {
+      endAtInput.value = toLocalInputValue(new Date(start.getTime() + 60 * 60_000));
+    }
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!supabase) {
+      setStatus(formStatus, "Events are unavailable until Supabase is configured.", true);
+      return;
+    }
+    if (!form.reportValidity()) return;
+    const start = new Date(startAtInput.value);
+    const end = new Date(endAtInput.value);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start <= new Date() || end <= start) {
+      setStatus(formStatus, "Choose a future start time and an end time after it.", true);
+      return;
+    }
+    submitButton.disabled = true;
+    setStatus(formStatus, "Creating your event…");
+    try {
+      const { data, error } = await supabase.functions.invoke<{ event_id: string }>("social-write", {
+        body: {
+          action: "create_event",
+          payload: {
+            title: titleInput.value.trim(),
+            description: descriptionInput.value.trim(),
+            cover_url: coverInput.value.trim() || null,
+            page_id: hostPageInput.value || null,
+            location: locationInput.value.trim(),
+            is_online: isOnlineInput.checked,
+            start_at: start.toISOString(),
+            end_at: end.toISOString(),
+          },
+        },
+      });
+      if (error) {
+        const message = rateLimitMessage(error, "creating events") ?? await edgeFunctionMessage(error);
+        throw new Error(message ?? "Your event could not be created.");
+      }
+      if (!data || typeof data.event_id !== "string") {
+        throw new Error("Event creation returned an unexpected response.");
+      }
+      window.location.assign(`/events/${encodeURIComponent(data.event_id)}`);
+    } catch (error) {
+      console.error("Could not create the event:", error);
+      setStatus(formStatus, error instanceof Error ? error.message : "Your event could not be created.", true);
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+
+  void loadEvents().catch((error: unknown) => {
+    console.error("Could not load events:", error);
+    setStatus(status, "Events could not be loaded. Refresh to try again.", true);
+  });
+</script>
+
+<style>
+  .events-intro { display: flex; align-items: end; justify-content: space-between; gap: 20px; }
+  .events-intro .primary-button { flex: 0 0 auto; }
+  .events-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .events-search { display: block; min-width: 0; flex: 1 1 auto; }
+  .events-search input { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #e1e3ea; border-radius: 9px; background: white; font-size: 10px; }
+  .event-range-tabs { display: flex; flex: 0 0 auto; gap: 6px; }
+  .event-range-tabs button[aria-pressed="true"] { border-color: #5967ed; background: #eef0ff; color: #4653ce; }
+  .events-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 13px; }
+  .event-card { display: grid; min-width: 0; overflow: hidden; border: 1px solid #e8eaf0; border-radius: 14px; background: white; box-shadow: 0 7px 24px #151b3510; }
+  .event-card:hover { border-color: #b7bcf8; transform: translateY(-1px); }
+  .event-card-cover { display: grid; height: 145px; place-items: center; background: linear-gradient(130deg, #eef0ff, #e5f8ee 58%, #fbf7de); background-position: center; background-size: cover; color: #6870c9; font: 800 17px "Bricolage Grotesque", sans-serif; }
+  .event-card-copy { display: grid; align-content: start; gap: 7px; padding: 15px; }
+  .event-card-date { color: #5967ed; font-size: 8px; font-weight: 800; }
+  .event-card h2 { margin: 0; color: #282d40; font: 700 19px "Bricolage Grotesque", sans-serif; overflow-wrap: anywhere; }
+  .event-card-copy > p { display: -webkit-box; overflow: hidden; margin: 0; color: #777d8e; font-size: 9px; line-height: 1.65; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+  .event-location-label { color: #72798b; font-size: 8px; font-weight: 700; }
+  .event-dialog { width: min(520px, calc(100% - 28px)); max-height: min(90vh, 800px); padding: 0; border: 1px solid #e8eaf0; border-radius: 14px; background: white; box-shadow: 0 24px 70px #151b352b; }
+  .event-dialog::backdrop { background: #151b3566; }
+  .event-form { display: grid; gap: 9px; padding: 21px; overflow-y: auto; }
+  .event-form h2 { margin: 0 0 5px; font: 700 22px "Bricolage Grotesque", sans-serif; }
+  .event-form > label, .event-time-row > label { color: #626879; font-size: 9px; font-weight: 800; }
+  .event-form > label span { color: #9297a5; font-weight: 500; }
+  .event-form > input, .event-form > textarea, .event-form > select, .event-time-row input { width: 100%; min-height: 39px; padding: 9px 10px; border: 1px solid #e1e3ea; border-radius: 8px; background: white; color: #171a2c; font-size: 10px; }
+  .event-form > textarea { resize: vertical; }
+  .event-form .event-online-toggle { display: flex; align-items: center; gap: 8px; }
+  .event-online-toggle input { width: 15px; height: 15px; accent-color: #5967ed; }
+  .event-time-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .event-time-row > label { display: grid; gap: 6px; }
+  .event-form-actions { display: flex; justify-content: end; gap: 8px; margin-top: 5px; }
+  @media (max-width: 600px) {
+    .events-intro { align-items: start; flex-direction: column; }
+    .events-toolbar { align-items: stretch; flex-direction: column; }
+    .event-range-tabs button { flex: 1 1 50%; }
+  }
+</style>

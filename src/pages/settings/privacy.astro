@@ -1,0 +1,269 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Close Friends"
+  description="Choose which iConi members can see posts shared with Close Friends."
+  activePage="privacy-settings"
+>
+  <main class="social-main">
+    <section class="social-intro" aria-labelledby="close-friends-heading">
+      <p class="social-kicker">Your privacy</p>
+      <h1 id="close-friends-heading">Close Friends.</h1>
+      <p>Only people on this list can see posts you share with the Close Friends audience.</p>
+    </section>
+
+    <p id="close-friends-status" class="feed-status" role="status" aria-live="polite"></p>
+
+    <div class="profile-grid">
+      <section class="feed-card" aria-labelledby="close-friends-list-heading">
+        <h2 id="close-friends-list-heading" class="feed-card-heading">Your list</h2>
+        <p class="profile-help">You can remove people at any time. Blocked members cannot be added.</p>
+        <div id="close-friends-list" class="people-list">
+          <p class="people-empty">Loading your list…</p>
+        </div>
+      </section>
+
+      <section class="feed-card people-card" aria-labelledby="close-friends-search-heading">
+        <h2 id="close-friends-search-heading" class="feed-card-heading">Find people</h2>
+        <p class="profile-help">Search by name or username. Use at least two characters.</p>
+        <form id="close-friends-search-form" class="people-search-form" novalidate>
+          <label class="visually-hidden" for="close-friends-search">Name or username</label>
+          <input id="close-friends-search" name="query" type="search" minlength="2" maxlength="80" placeholder="Try a name or username" required />
+          <button id="close-friends-search-button" class="primary-button" type="submit">Search</button>
+        </form>
+        <div id="close-friends-results" class="people-list">
+          <p class="people-empty">Search for a member to add them to your list.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+</SocialLayout>
+
+<script>
+  import { edgeFunctionMessage } from "../../lib/edge-function";
+  import { supabase } from "../../lib/supabase";
+
+  interface SearchProfile {
+    user_id: string;
+    display_name: string;
+    handle: string | null;
+    bio: string;
+  }
+
+  interface CloseFriend {
+    friend_id: string;
+    display_name: string;
+    username: string | null;
+    added_at: string;
+  }
+
+  const status = document.querySelector<HTMLParagraphElement>("#close-friends-status");
+  const list = document.querySelector<HTMLDivElement>("#close-friends-list");
+  const form = document.querySelector<HTMLFormElement>("#close-friends-search-form");
+  const searchInput = document.querySelector<HTMLInputElement>("#close-friends-search");
+  const searchButton = document.querySelector<HTMLButtonElement>("#close-friends-search-button");
+  const results = document.querySelector<HTMLDivElement>("#close-friends-results");
+  const logoutButton = document.querySelector<HTMLButtonElement>("#social-logout");
+  if (!status || !list || !form || !searchInput || !searchButton || !results || !logoutButton) {
+    throw new Error("Close Friends settings could not be initialized.");
+  }
+
+  let friendIds = new Set<string>();
+  let searchProfiles: SearchProfile[] = [];
+  let hasSearched = false;
+
+  const setStatus = (message: string, kind: "info" | "error" | "success" = "info") => {
+    status.textContent = message;
+    status.dataset.kind = kind;
+    status.hidden = !message;
+  };
+
+  const isSearchProfile = (value: unknown): value is SearchProfile => {
+    if (typeof value !== "object" || value === null) return false;
+    const profile = value as Record<string, unknown>;
+    return typeof profile.user_id === "string"
+      && typeof profile.display_name === "string"
+      && (typeof profile.handle === "string" || profile.handle === null)
+      && typeof profile.bio === "string";
+  };
+
+  const isCloseFriend = (value: unknown): value is CloseFriend => {
+    if (typeof value !== "object" || value === null) return false;
+    const friend = value as Record<string, unknown>;
+    return typeof friend.friend_id === "string"
+      && typeof friend.display_name === "string"
+      && (typeof friend.username === "string" || friend.username === null)
+      && typeof friend.added_at === "string";
+  };
+
+  const personCard = (name: string, handle: string | null) => {
+    const card = document.createElement("article");
+    card.className = "person-card";
+    const avatar = document.createElement("span");
+    avatar.className = "person-avatar";
+    avatar.setAttribute("aria-hidden", "true");
+    avatar.textContent = name.trim().charAt(0).toUpperCase() || "i";
+    const copy = document.createElement("div");
+    copy.className = "person-copy";
+    const title = document.createElement("strong");
+    title.textContent = name;
+    const username = document.createElement("span");
+    username.className = "person-handle";
+    username.textContent = handle ? `@${handle.replace(/^@/, "")}` : "iConi member";
+    copy.append(title, username);
+    card.append(avatar, copy);
+    return card;
+  };
+
+  const renderFriends = (friends: CloseFriend[]) => {
+    friendIds = new Set(friends.map((friend) => friend.friend_id));
+    list.replaceChildren();
+    if (!friends.length) {
+      const empty = document.createElement("p");
+      empty.className = "people-empty";
+      empty.textContent = "Your Close Friends list is empty.";
+      list.append(empty);
+      return;
+    }
+
+    for (const friend of friends) {
+      const card = personCard(friend.display_name, friend.username);
+      const actions = document.createElement("div");
+      actions.className = "person-actions";
+      const removeButton = document.createElement("button");
+      removeButton.className = "secondary-button";
+      removeButton.type = "button";
+      removeButton.textContent = "Remove";
+      removeButton.addEventListener("click", () => void changeFriend(friend.friend_id, false, removeButton));
+      actions.append(removeButton);
+      card.append(actions);
+      list.append(card);
+    }
+  };
+
+  const renderSearchResults = () => {
+    results.replaceChildren();
+    if (!searchProfiles.length) {
+      const empty = document.createElement("p");
+      empty.className = "people-empty";
+      empty.textContent = hasSearched
+        ? "No matching community members found."
+        : "Search for a member to add them to your list.";
+      results.append(empty);
+      return;
+    }
+
+    for (const profile of searchProfiles) {
+      const card = personCard(profile.display_name, profile.handle);
+      const actions = document.createElement("div");
+      actions.className = "person-actions";
+      const button = document.createElement("button");
+      button.className = friendIds.has(profile.user_id) ? "secondary-button" : "primary-button";
+      button.type = "button";
+      button.textContent = friendIds.has(profile.user_id) ? "Remove" : "Add";
+      button.addEventListener("click", () =>
+        void changeFriend(profile.user_id, !friendIds.has(profile.user_id), button));
+      actions.append(button);
+      card.append(actions);
+      results.append(card);
+    }
+  };
+
+  const loadFriends = async () => {
+    if (!supabase) throw new Error("Supabase is not configured for this build.");
+    const { data, error } = await supabase.rpc("list_close_friends");
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isCloseFriend)) {
+      throw new Error("Close Friends returned data in an unexpected format.");
+    }
+    renderFriends(data);
+    renderSearchResults();
+  };
+
+  const changeFriend = async (friendId: string, add: boolean, button: HTMLButtonElement) => {
+    if (!supabase) return;
+    button.disabled = true;
+    try {
+      const { error } = await supabase.functions.invoke("social-write", {
+        body: {
+          action: add ? "add_close_friend" : "remove_close_friend",
+          payload: { friend_id: friendId },
+        },
+      });
+      if (error) {
+        const message = await edgeFunctionMessage(error);
+        throw new Error(message ?? "That Close Friends change could not be saved.");
+      }
+      await loadFriends();
+      setStatus(add ? "Added to Close Friends." : "Removed from Close Friends.", "success");
+    } catch (error) {
+      console.error("Could not update Close Friends:", error);
+      setStatus(error instanceof Error ? error.message : "Close Friends could not be updated.", "error");
+    } finally {
+      button.disabled = false;
+    }
+  };
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!supabase) return;
+    const searchText = searchInput.value.trim().replace(/^@/, "");
+    if (searchText.length < 2) {
+      searchInput.setCustomValidity("Enter at least two characters to search.");
+      searchInput.reportValidity();
+      searchInput.setCustomValidity("");
+      return;
+    }
+    void (async () => {
+      searchButton.disabled = true;
+      results.replaceChildren();
+      try {
+        const { data, error } = await supabase.rpc("search_social_profiles", { search_text: searchText });
+        if (error) throw error;
+        if (!Array.isArray(data) || !data.every(isSearchProfile)) {
+          throw new Error("Search returned data in an unexpected format.");
+        }
+        searchProfiles = data;
+        hasSearched = true;
+        renderSearchResults();
+        setStatus(`${data.length} ${data.length === 1 ? "person" : "people"} found.`, "success");
+      } catch (error) {
+        console.error("Could not search for Close Friends:", error);
+        setStatus(error instanceof Error ? error.message : "Could not search people.", "error");
+      } finally {
+        searchButton.disabled = false;
+      }
+    })();
+  });
+
+  logoutButton.addEventListener("click", async () => {
+    if (!supabase) return;
+    logoutButton.disabled = true;
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      window.location.assign("/login");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Could not log out. Please try again.", "error");
+      logoutButton.disabled = false;
+    }
+  });
+
+  const initialize = async () => {
+    if (!supabase) throw new Error("Supabase is not configured for this build.");
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    if (!data.session) {
+      window.location.assign(`/login?next=${encodeURIComponent("/settings/privacy")}`);
+      return;
+    }
+    await loadFriends();
+  };
+
+  void initialize().catch((error: unknown) => {
+    console.error("Could not load Close Friends settings:", error);
+    setStatus(error instanceof Error ? error.message : "Could not load Close Friends.", "error");
+  });
+</script>

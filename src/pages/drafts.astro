@@ -1,0 +1,428 @@
+---
+import SocialLayout from "../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Drafts and scheduled posts"
+  description="Manage your private drafts and scheduled iConi posts."
+  activePage="drafts"
+>
+  <main class="social-main">
+    <section class="social-intro" aria-labelledby="drafts-heading">
+      <p class="social-kicker">Your iConi space</p>
+      <h1 id="drafts-heading">Drafts &amp; scheduled posts.</h1>
+      <p>Drafts and scheduled posts are private to you until they publish.</p>
+      <a class="drafts-back-link" href="/social">Back to the feed</a>
+    </section>
+
+    <p id="drafts-status" class="feed-status" role="status" aria-live="polite">Checking your sign-in…</p>
+
+    <section class="feed-card drafts-section" aria-labelledby="scheduled-heading">
+      <h2 id="scheduled-heading" class="feed-card-heading">Scheduled</h2>
+      <div id="scheduled-posts" class="feed-list"></div>
+    </section>
+    <section class="feed-card drafts-section" aria-labelledby="draft-list-heading">
+      <h2 id="draft-list-heading" class="feed-card-heading">Drafts</h2>
+      <div id="draft-posts" class="feed-list"></div>
+    </section>
+
+    <dialog id="draft-editor" class="draft-editor" aria-labelledby="draft-editor-heading">
+      <form id="draft-editor-form" class="draft-editor-form">
+        <h2 id="draft-editor-heading">Edit post</h2>
+        <label class="post-edit-field" for="draft-title">Title</label>
+        <input id="draft-title" name="title" type="text" maxlength="140" required />
+        <label class="post-edit-field" for="draft-category">Category</label>
+        <select id="draft-category" name="category" required>
+          <option value="Building">Building</option>
+          <option value="Design">Design</option>
+          <option value="Community">Community</option>
+          <option value="Learning">Learning</option>
+          <option value="Campus">Campus</option>
+          <option value="Question">Question</option>
+        </select>
+        <label class="post-edit-field" for="draft-excerpt">Post text</label>
+        <textarea id="draft-excerpt" name="excerpt" maxlength="420" rows="4"></textarea>
+        <label class="post-edit-field" for="draft-scheduled-at">Schedule time (for scheduled posts)</label>
+        <input id="draft-scheduled-at" name="scheduled_at" type="datetime-local" />
+        <p id="draft-media-note" class="profile-help" hidden>Attached media stays with the post while you edit.</p>
+        <p id="draft-editor-status" class="form-message" role="status" aria-live="polite" hidden></p>
+        <div class="draft-editor-actions">
+          <button id="draft-save-button" class="secondary-button" type="button">Save as Draft</button>
+          <button id="draft-schedule-button" class="secondary-button" type="button">Schedule</button>
+          <button id="draft-publish-button" class="primary-button" type="button">Publish now</button>
+          <button id="draft-cancel-button" class="secondary-button" type="button">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+</SocialLayout>
+
+<script>
+  import { supabase } from "../lib/supabase";
+  import { edgeFunctionMessage, rateLimitMessage } from "../lib/edge-function";
+
+  interface ManagedPost {
+    id: string;
+    title: string;
+    category: string;
+    excerpt: string;
+    image_path: string | null;
+    status: "draft" | "scheduled";
+    scheduled_at: string | null;
+    created_at: string;
+  }
+
+  const status = document.querySelector<HTMLParagraphElement>("#drafts-status");
+  const scheduledList = document.querySelector<HTMLDivElement>("#scheduled-posts");
+  const draftList = document.querySelector<HTMLDivElement>("#draft-posts");
+  const editor = document.querySelector<HTMLDialogElement>("#draft-editor");
+  const editorForm = document.querySelector<HTMLFormElement>("#draft-editor-form");
+  const titleInput = document.querySelector<HTMLInputElement>("#draft-title");
+  const categoryInput = document.querySelector<HTMLSelectElement>("#draft-category");
+  const excerptInput = document.querySelector<HTMLTextAreaElement>("#draft-excerpt");
+  const scheduledAtInput = document.querySelector<HTMLInputElement>("#draft-scheduled-at");
+  const mediaNote = document.querySelector<HTMLParagraphElement>("#draft-media-note");
+  const editorStatus = document.querySelector<HTMLParagraphElement>("#draft-editor-status");
+  const saveButton = document.querySelector<HTMLButtonElement>("#draft-save-button");
+  const scheduleButton = document.querySelector<HTMLButtonElement>("#draft-schedule-button");
+  const publishButton = document.querySelector<HTMLButtonElement>("#draft-publish-button");
+  const cancelButton = document.querySelector<HTMLButtonElement>("#draft-cancel-button");
+
+  if (
+    !status || !scheduledList || !draftList || !editor || !editorForm || !titleInput ||
+    !categoryInput || !excerptInput || !scheduledAtInput || !mediaNote || !editorStatus ||
+    !saveButton || !scheduleButton || !publishButton || !cancelButton
+  ) {
+    throw new Error("Drafts could not be initialized.");
+  }
+
+  let currentUserId: string | null = null;
+  let selectedPost: ManagedPost | null = null;
+  let countdownTimer: number | undefined;
+
+  const setStatus = (element: HTMLElement, text: string, isError = false) => {
+    element.textContent = text;
+    element.dataset.kind = isError ? "error" : "success";
+    element.hidden = !text;
+  };
+
+  const isManagedPost = (value: unknown): value is ManagedPost => {
+    if (typeof value !== "object" || value === null) return false;
+    const post = value as Record<string, unknown>;
+    return typeof post.id === "string"
+      && typeof post.title === "string"
+      && typeof post.category === "string"
+      && typeof post.excerpt === "string"
+      && (typeof post.image_path === "string" || post.image_path === null)
+      && (post.status === "draft" || post.status === "scheduled")
+      && (typeof post.scheduled_at === "string" || post.scheduled_at === null)
+      && typeof post.created_at === "string";
+  };
+
+  const toLocalDateTime = (isoTime: string | null) => {
+    if (!isoTime) return "";
+    const date = new Date(isoTime);
+    if (Number.isNaN(date.getTime())) return "";
+    date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+    return date.toISOString().slice(0, 16);
+  };
+
+  const countdownText = (isoTime: string | null) => {
+    if (!isoTime) return "Scheduled time unavailable";
+    const remaining = Date.parse(isoTime) - Date.now();
+    if (!Number.isFinite(remaining)) return "Scheduled time unavailable";
+    if (remaining <= 0) return "Publishing shortly";
+    const totalMinutes = Math.floor(remaining / 60_000);
+    const days = Math.floor(totalMinutes / 1440);
+    const hours = Math.floor((totalMinutes % 1440) / 60);
+    const minutes = totalMinutes % 60;
+    const parts = [
+      ...(days ? [`${days}d`] : []),
+      ...(hours || days ? [`${hours}h`] : []),
+      `${minutes}m`,
+    ];
+    return `Publishes in ${parts.join(" ")}`;
+  };
+
+  const scheduledLabel = (isoTime: string | null) => {
+    if (!isoTime) return countdownText(isoTime);
+    const date = new Date(isoTime);
+    if (Number.isNaN(date.getTime())) return countdownText(isoTime);
+    return `${new Intl.DateTimeFormat("en-IN", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(date)} · ${countdownText(isoTime)}`;
+  };
+
+  const renderGroup = (posts: ManagedPost[], target: HTMLDivElement, kind: "draft" | "scheduled") => {
+    target.replaceChildren();
+    if (!posts.length) {
+      const empty = document.createElement("div");
+      empty.className = "feed-empty";
+      const heading = document.createElement("strong");
+      heading.textContent = kind === "draft" ? "No drafts yet." : "Nothing scheduled.";
+      const message = document.createElement("span");
+      message.textContent = kind === "draft"
+        ? "Save a post as a draft from the feed composer."
+        : "Schedule a post from the feed composer.";
+      empty.append(heading, message);
+      target.append(empty);
+      return;
+    }
+
+    for (const post of posts) {
+      const card = document.createElement("article");
+      card.className = "feed-post managed-post";
+      const heading = document.createElement("h3");
+      heading.className = "post-title";
+      heading.textContent = post.title;
+      const metadata = document.createElement("p");
+      metadata.className = "post-meta managed-post-meta";
+      metadata.textContent = `${post.category} · ${kind === "draft" ? "Private draft" : "Private until published"}`;
+      card.append(heading, metadata);
+      if (post.excerpt) {
+        const excerpt = document.createElement("p");
+        excerpt.className = "post-excerpt";
+        excerpt.textContent = post.excerpt;
+        card.append(excerpt);
+      }
+      if (post.image_path) {
+        const media = document.createElement("p");
+        media.className = "post-meta";
+        media.textContent = "Photo attached";
+        card.append(media);
+      }
+      if (kind === "scheduled") {
+        const time = document.createElement("time");
+        time.className = "scheduled-countdown";
+        time.dateTime = post.scheduled_at ?? "";
+        time.dataset.scheduledAt = post.scheduled_at ?? "";
+        time.textContent = scheduledLabel(post.scheduled_at);
+        card.append(time);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "managed-post-actions";
+      const edit = document.createElement("button");
+      edit.className = "secondary-button";
+      edit.type = "button";
+      edit.textContent = "Edit";
+      edit.addEventListener("click", () => openEditor(post));
+      const remove = document.createElement("button");
+      remove.className = "secondary-button danger-button";
+      remove.type = "button";
+      remove.textContent = "Delete";
+      remove.addEventListener("click", () => void deletePost(post, remove));
+      actions.append(edit, remove);
+      card.append(actions);
+      target.append(card);
+    }
+  };
+
+  const updateCountdowns = () => {
+    document.querySelectorAll<HTMLTimeElement>(".scheduled-countdown").forEach((time) => {
+      time.textContent = scheduledLabel(time.dataset.scheduledAt ?? null);
+    });
+  };
+
+  const loadPosts = async () => {
+    if (!supabase || !currentUserId) return;
+    setStatus(status, "Loading your drafts and scheduled posts.");
+    const { data, error } = await supabase
+      .from("posts")
+      .select("id,title,category,excerpt,image_path,status,scheduled_at,created_at")
+      .eq("author_id", currentUserId)
+      .in("status", ["draft", "scheduled"])
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isManagedPost)) {
+      throw new Error("Drafts returned data in an unexpected format.");
+    }
+    renderGroup(
+      data.filter((post) => post.status === "scheduled").sort((left, right) =>
+        Date.parse(left.scheduled_at ?? "") - Date.parse(right.scheduled_at ?? "")
+      ),
+      scheduledList,
+      "scheduled",
+    );
+    renderGroup(data.filter((post) => post.status === "draft"), draftList, "draft");
+    setStatus(status, "");
+    updateCountdowns();
+  };
+
+  const openEditor = (post: ManagedPost) => {
+    selectedPost = post;
+    editorForm.reset();
+    titleInput.value = post.title;
+    if (![...categoryInput.options].some((option) => option.value === post.category)) {
+      const option = document.createElement("option");
+      option.value = post.category;
+      option.textContent = post.category;
+      categoryInput.prepend(option);
+    }
+    categoryInput.value = post.category;
+    excerptInput.value = post.excerpt;
+    scheduledAtInput.value = toLocalDateTime(post.scheduled_at);
+    scheduledAtInput.required = post.status === "scheduled";
+    scheduledAtInput.min = (() => {
+      const future = new Date(Date.now() + 60_000);
+      future.setMinutes(future.getMinutes() - future.getTimezoneOffset());
+      return future.toISOString().slice(0, 16);
+    })();
+    mediaNote.hidden = !post.image_path;
+    setStatus(editorStatus, "");
+    editor.showModal();
+  };
+
+  const savePost = async (targetStatus: "draft" | "scheduled" | "published") => {
+    if (!supabase || !selectedPost) return;
+    const title = titleInput.value.trim();
+    if (!title || title.length > 140 || categoryInput.value.length > 40 || excerptInput.value.length > 420) {
+      setStatus(editorStatus, "Check the title, category, and post text.");
+      return;
+    }
+    let scheduledAt: string | null = null;
+    if (targetStatus === "scheduled") {
+      const timestamp = Date.parse(scheduledAtInput.value);
+      if (!Number.isFinite(timestamp) || timestamp <= Date.now()) {
+        setStatus(editorStatus, "Choose a future date and time to schedule this post.");
+        scheduledAtInput.focus();
+        return;
+      }
+      scheduledAt = new Date(timestamp).toISOString();
+    }
+
+    const buttons = [saveButton, scheduleButton, publishButton, cancelButton];
+    buttons.forEach((button) => { button.disabled = true; });
+    setStatus(editorStatus, "Saving changes…", true);
+    try {
+      const { error } = await supabase.functions.invoke("social-write", {
+        body: {
+          action: "update_post",
+          payload: {
+            post_id: selectedPost.id,
+            title,
+            category: categoryInput.value,
+            excerpt: excerptInput.value.trim(),
+            status: targetStatus,
+            scheduled_at: scheduledAt,
+          },
+        },
+      });
+      if (error) {
+        const message = rateLimitMessage(error, "posts") ?? await edgeFunctionMessage(error);
+        throw new Error(message ?? "The post could not be saved.");
+      }
+      editor.close();
+      selectedPost = null;
+      await loadPosts();
+      setStatus(status, targetStatus === "draft" ? "Draft saved." : targetStatus === "scheduled" ? "Post scheduled." : "Post published.", false);
+    } catch (error) {
+      console.error("Could not save this draft:", error);
+      setStatus(editorStatus, error instanceof Error ? error.message : "The post could not be saved.");
+    } finally {
+      buttons.forEach((button) => { button.disabled = false; });
+    }
+  };
+
+  const deletePost = async (post: ManagedPost, button: HTMLButtonElement) => {
+    if (!supabase || !window.confirm("Delete this draft or scheduled post? This cannot be undone.")) return;
+    button.disabled = true;
+    try {
+      const { error } = await supabase.functions.invoke("social-write", {
+        body: { action: "delete_post", payload: { post_id: post.id } },
+      });
+      if (error) {
+        const message = await edgeFunctionMessage(error);
+        throw new Error(message ?? "The post could not be deleted.");
+      }
+      await loadPosts();
+      setStatus(status, "Post deleted.", false);
+    } catch (error) {
+      console.error("Could not delete this post:", error);
+      setStatus(status, error instanceof Error ? error.message : "The post could not be deleted.", true);
+      button.disabled = false;
+    }
+  };
+
+  saveButton.addEventListener("click", () => void savePost("draft"));
+  scheduleButton.addEventListener("click", () => void savePost("scheduled"));
+  publishButton.addEventListener("click", () => void savePost("published"));
+  cancelButton.addEventListener("click", () => {
+    editor.close();
+    selectedPost = null;
+  });
+  editor.addEventListener("close", () => {
+    selectedPost = null;
+  });
+
+  const initialize = async () => {
+    if (!supabase) throw new Error("Supabase is not configured for this build.");
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    if (!data.session) {
+      window.location.replace("/login?next=%2Fdrafts");
+      return;
+    }
+    currentUserId = data.session.user.id;
+    await loadPosts();
+    countdownTimer = window.setInterval(updateCountdowns, 30_000);
+  };
+
+  window.addEventListener("pagehide", () => window.clearInterval(countdownTimer), { once: true });
+  void initialize().catch((error: unknown) => {
+    console.error("Could not load drafts:", error);
+    setStatus(status, error instanceof Error ? error.message : "Drafts could not be loaded.", true);
+  });
+</script>
+
+<style>
+  .drafts-section { margin-top: 16px; }
+  .drafts-back-link { display: inline-block; margin-top: 10px; color: #4653ce; font-size: 10px; font-weight: 700; text-decoration: none; }
+  .drafts-back-link:hover, .drafts-back-link:focus-visible { text-decoration: underline; }
+  .managed-post { display: grid; gap: 8px; }
+  .managed-post .post-title { margin: 0; }
+  .managed-post-meta { margin: 0; }
+  .scheduled-countdown { color: #4653ce; font-size: 9px; font-weight: 800; }
+  .managed-post-actions, .draft-editor-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 5px; }
+  .danger-button { color: #a32929; }
+  .draft-editor {
+    width: min(520px, calc(100vw - 28px));
+    max-height: min(90vh, 760px);
+    padding: 20px;
+    border: 1px solid #e8eaf0;
+    border-radius: 14px;
+    background: white;
+    color: #24283a;
+    box-shadow: 0 20px 70px #151b3540;
+  }
+  .draft-editor::backdrop { background: #10142688; }
+  .draft-editor-form { display: grid; gap: 9px; }
+  .draft-editor-form h2 { margin: 0 0 4px; font: 700 20px "Bricolage Grotesque", sans-serif; }
+  .draft-editor-form input, .draft-editor-form select, .draft-editor-form textarea {
+    width: 100%;
+    min-height: 39px;
+    padding: 9px 11px;
+    border: 1px solid #e1e3ea;
+    border-radius: 8px;
+    background: white;
+    color: #171a2c;
+    font: inherit;
+    font-size: 10px;
+  }
+  .draft-editor-form textarea { resize: vertical; }
+  .draft-editor-form .post-edit-field { margin: 4px 0 -5px; color: #596173; font-size: 9px; font-weight: 700; }
+  .draft-editor-actions { margin-top: 4px; }
+  .form-message {
+    margin: 8px 0 0;
+    padding: 9px 10px;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    background: #fff1f1;
+    color: #a32929;
+    font-size: 10px;
+    line-height: 1.5;
+  }
+  .form-message[data-kind="success"] { border-color: #b5e3c3; background: #effaf2; color: #20643a; }
+  .form-message[hidden] { display: none; }
+</style>

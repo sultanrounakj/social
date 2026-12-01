@@ -1,0 +1,110 @@
+---
+import AccountLayout from "../../layouts/AccountLayout.astro";
+---
+
+<AccountLayout
+  documentTitle="Reset your password"
+  eyebrow="SECURE ACCOUNT RECOVERY"
+  heading="Choose a new password."
+  description="Open this page from the latest iConi reset email, then set a new password for your account."
+>
+  <div id="reset-message" class="form-message" role="status" aria-live="polite" hidden></div>
+  <form id="reset-form" class="account-form" novalidate>
+    <fieldset id="reset-fields">
+      <div class="password-pair">
+        <div class="field">
+          <label for="new-password">New password</label>
+          <input id="new-password" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required />
+        </div>
+        <div class="field">
+          <label for="new-password-confirm">Confirm password</label>
+          <input id="new-password-confirm" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Enter it again" required />
+        </div>
+      </div>
+      <button id="reset-submit" class="form-submit" type="submit">Update password <span aria-hidden="true">→</span></button>
+    </fieldset>
+  </form>
+  <p class="auth-switch"><a href="/login">Back to log in</a></p>
+</AccountLayout>
+
+<script>
+  import { supabase } from "../../lib/supabase";
+
+  const form = document.querySelector<HTMLFormElement>("#reset-form");
+  const fields = document.querySelector<HTMLFieldSetElement>("#reset-fields");
+  const submitButton = document.querySelector<HTMLButtonElement>("#reset-submit");
+  const message = document.querySelector<HTMLDivElement>("#reset-message");
+
+  if (!form || !fields || !submitButton || !message) {
+    throw new Error("The password reset form could not be initialized.");
+  }
+
+  const setMessage = (text: string, kind: "error" | "success" = "error") => {
+    message.textContent = text;
+    message.dataset.kind = kind;
+    message.hidden = false;
+  };
+
+  if (!supabase) {
+    fields.disabled = true;
+    setMessage("Password reset is not connected yet. Configure Supabase Auth in this project first.");
+  } else {
+    const { data, error } = await supabase.auth.getSession();
+    if (error) {
+      fields.disabled = true;
+      setMessage(error.message);
+    } else if (!data.session) {
+      fields.disabled = true;
+      setMessage("This reset link is missing or expired. Request a fresh link and open it from your email.");
+    }
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    message.hidden = true;
+
+    if (!supabase) {
+      setMessage("Password reset is not connected yet. No password was changed.");
+      return;
+    }
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+
+    const password = form.elements.namedItem("password");
+    const confirmation = form.elements.namedItem("confirmPassword");
+    if (!(password instanceof HTMLInputElement) || !(confirmation instanceof HTMLInputElement)) {
+      throw new Error("The new password fields could not be read.");
+    }
+    if (password.value !== confirmation.value) {
+      setMessage("Those passwords don’t match yet. Check them and try again.");
+      confirmation.focus();
+      return;
+    }
+
+    submitButton.disabled = true;
+    submitButton.textContent = "Updating…";
+
+    try {
+      const { error } = await supabase.auth.updateUser({ password: password.value });
+      if (error) {
+        setMessage(error.message);
+      } else {
+        form.reset();
+        fields.disabled = true;
+        const { error: signOutError } = await supabase.auth.signOut();
+        if (signOutError) {
+          setMessage("Your password was updated, but this session could not be signed out. Please log out manually.");
+          return;
+        }
+        setMessage("Your password has been updated. Log in with your new password.", "success");
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not update the password. Please try again.");
+    } finally {
+      submitButton.disabled = false;
+      submitButton.innerHTML = 'Update password <span aria-hidden="true">→</span>';
+    }
+  });
+</script>

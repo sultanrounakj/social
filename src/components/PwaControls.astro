@@ -1,0 +1,155 @@
+<aside id="pwa-install-banner" class="pwa-install-banner" aria-label="Install iConi" hidden>
+  <div class="pwa-install-copy">
+    <strong id="pwa-install-title">Take iConi with you</strong>
+    <p id="pwa-install-description">Install the app for a faster, full-screen experience.</p>
+  </div>
+  <div class="pwa-install-actions">
+    <button id="pwa-install-action" type="button">Install App</button>
+    <button id="pwa-install-dismiss" class="pwa-dismiss" type="button" aria-label="Dismiss install prompt">Not now</button>
+  </div>
+</aside>
+
+<script is:inline>
+  (() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch((error) => {
+        console.error("Could not register the iConi service worker:", error);
+      });
+    }
+
+    const banner = document.querySelector("#pwa-install-banner");
+    const description = document.querySelector("#pwa-install-description");
+    const action = document.querySelector("#pwa-install-action");
+    const dismiss = document.querySelector("#pwa-install-dismiss");
+    if (!banner || !description || !action || !dismiss) return;
+
+    const standalone = window.matchMedia("(display-mode: standalone)").matches
+      || window.navigator.standalone === true;
+    const isIos = /iPhone|iPad|iPod/.test(window.navigator.userAgent)
+      || (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1);
+    const isMobile = isIos || /Android/i.test(window.navigator.userAgent)
+      || window.matchMedia("(pointer: coarse)").matches;
+    const dismissalKey = "iconi-install-dismissed-until";
+    const dismissedUntil = Number(window.localStorage.getItem(dismissalKey) || 0);
+    let installPrompt = null;
+
+    if (standalone || !isMobile || dismissedUntil > Date.now()) return;
+
+    const hideBanner = () => {
+      banner.hidden = true;
+    };
+
+    dismiss.addEventListener("click", () => {
+      window.localStorage.setItem(dismissalKey, String(Date.now() + 7 * 24 * 60 * 60 * 1000));
+      hideBanner();
+    });
+
+    action.addEventListener("click", async () => {
+      if (!installPrompt) {
+        hideBanner();
+        return;
+      }
+      try {
+        await installPrompt.prompt();
+        await installPrompt.userChoice;
+        hideBanner();
+      } catch (error) {
+        console.error("Could not open the iConi install prompt:", error);
+      } finally {
+        installPrompt = null;
+      }
+    });
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+      if (!isMobile) return;
+      event.preventDefault();
+      installPrompt = event;
+      description.textContent = "Install the app for a faster, full-screen experience.";
+      action.textContent = "Install App";
+      banner.hidden = false;
+    });
+
+    window.addEventListener("appinstalled", hideBanner);
+
+    if (isIos) {
+      description.textContent = "In Safari, tap Share, then choose “Add to Home Screen”.";
+      action.textContent = "Got it";
+      banner.hidden = false;
+    }
+  })();
+</script>
+
+<style>
+  .pwa-install-banner {
+    position: fixed;
+    z-index: 10000;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    left: max(16px, env(safe-area-inset-left));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    max-width: 560px;
+    margin-inline: auto;
+    padding: 16px;
+    border: 1px solid #dce4f7;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 16px 48px #1725542e;
+    color: #172554;
+    font: 500 14px/1.45 system-ui, sans-serif;
+  }
+
+  .pwa-install-banner[hidden] {
+    display: none;
+  }
+
+  .pwa-install-copy strong {
+    display: block;
+    font-size: 15px;
+  }
+
+  .pwa-install-copy p {
+    margin: 4px 0 0;
+    color: #596781;
+  }
+
+  .pwa-install-actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pwa-install-actions button {
+    min-height: 40px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 11px;
+    background: #2563eb;
+    color: white;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .pwa-install-actions .pwa-dismiss {
+    padding-inline: 8px;
+    background: transparent;
+    color: #52617b;
+  }
+
+  @media (max-width: 520px) {
+    .pwa-install-banner {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pwa-install-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
+</style>

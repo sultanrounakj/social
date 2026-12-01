@@ -1,0 +1,580 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Reports"
+  description="Review post, image, comment and direct-message reports on iConi."
+  activePage="admin"
+>
+  <main class="social-main">
+    <section class="social-intro" aria-labelledby="reports-heading">
+      <p class="social-kicker">iConi moderation</p>
+      <h1 id="reports-heading">Reports.</h1>
+      <p>Review community reports and take action on harmful content.</p>
+    </section>
+    <p id="reports-status" class="feed-status" role="status" aria-live="polite">Checking administrator access…</p>
+    <section class="reports-tabs feed-card" aria-label="Report categories">
+      <div class="privacy-tab-list" role="tablist" aria-label="Report categories">
+        <button type="button" role="tab" aria-selected="true" data-report-tab="posts">Posts</button>
+        <button type="button" role="tab" aria-selected="false" data-report-tab="comments">Comments</button>
+        <button type="button" role="tab" aria-selected="false" data-report-tab="messages">Messages</button>
+        <button type="button" role="tab" aria-selected="false" data-report-tab="images">Images</button>
+      </div>
+      <div id="reports-list" class="feed-list"></div>
+    </section>
+  </main>
+</SocialLayout>
+
+<script>
+  import type { User } from "@supabase/supabase-js";
+  import { downloadPostImage } from "../../lib/post-images";
+  import { supabase } from "../../lib/supabase";
+
+  type ReportTab = "posts" | "comments" | "messages" | "images";
+  type Reason = "spam" | "harassment" | "inappropriate" | "false_information" | "other";
+  type ImageModerationStatus = "ok" | "flagged" | "hidden";
+
+  interface PostReport {
+    report_id: string;
+    post_id: string;
+    post_title: string;
+    post_author_id: string;
+    post_author_name: string;
+    reporter_id: string;
+    reporter_name: string;
+    reason: Reason;
+    details: string;
+    status: "open" | "dismissed" | "hidden";
+    created_at: string;
+  }
+
+  interface CommentReport {
+    report_id: string;
+    comment_id: string;
+    post_id: string;
+    comment_body: string;
+    comment_author_id: string;
+    comment_author_name: string;
+    reporter_id: string;
+    reporter_name: string;
+    reason: Reason;
+    details: string;
+    status: "pending" | "dismissed" | "actioned";
+    created_at: string;
+  }
+
+  interface DMReport {
+    report_id: string;
+    message_id: string;
+    conversation_id: string;
+    message_body: string;
+    sender_id: string;
+    sender_name: string;
+    reporter_id: string;
+    reporter_name: string;
+    reason: Reason;
+    details: string;
+    status: "pending" | "dismissed" | "actioned";
+    created_at: string;
+  }
+
+  interface ImageReport {
+    item_type: "post_image" | "comment_link";
+    target_id: string;
+    post_id: string;
+    post_title: string;
+    author_name: string;
+    content: string;
+    image_path: string | null;
+    moderation_status: ImageModerationStatus | null;
+    reporter_name: string;
+    reason: Reason;
+    details: string;
+    report_status: string;
+    created_at: string;
+  }
+
+  const status = document.querySelector<HTMLParagraphElement>("#reports-status");
+  const reportsList = document.querySelector<HTMLDivElement>("#reports-list");
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-report-tab]"));
+  const logoutButton = document.querySelector<HTMLButtonElement>("#social-logout");
+
+  if (!status || !reportsList || !tabs.length || !logoutButton) {
+    throw new Error("The moderation page could not be initialized.");
+  }
+
+  let currentUser: User | null = null;
+  let activeTab: ReportTab = "posts";
+  const imagePreviewObjectUrls = new Set<string>();
+
+  const setStatus = (text: string, kind: "error" | "success" = "error") => {
+    status.textContent = text;
+    status.dataset.kind = kind;
+  };
+
+  const errorMessage = (error: unknown) => {
+    if (error instanceof Error) return error.message;
+    if (typeof error === "object" && error !== null && "message" in error && typeof error.message === "string") {
+      return error.message;
+    }
+    return "Something went wrong. Please try again.";
+  };
+
+  const isImageReport = (value: unknown): value is ImageReport => {
+    if (typeof value !== "object" || value === null) return false;
+    const report = value as Record<string, unknown>;
+    return (report.item_type === "post_image" || report.item_type === "comment_link")
+      && typeof report.target_id === "string"
+      && typeof report.post_id === "string"
+      && typeof report.post_title === "string"
+      && typeof report.author_name === "string"
+      && typeof report.content === "string"
+      && (typeof report.image_path === "string" || report.image_path === null)
+      && (
+        report.moderation_status === null
+        || report.moderation_status === "ok"
+        || report.moderation_status === "flagged"
+        || report.moderation_status === "hidden"
+      )
+      && typeof report.reporter_name === "string"
+      && typeof report.reason === "string"
+      && ["spam", "harassment", "inappropriate", "false_information", "other"].includes(report.reason)
+      && typeof report.details === "string"
+      && typeof report.report_status === "string"
+      && typeof report.created_at === "string";
+  };
+
+  const reasonLabel = (reason: Reason) => ({
+    spam: "Spam",
+    harassment: "Harassment or bullying",
+    inappropriate: "Inappropriate content",
+    false_information: "False or misleading information",
+    other: "Other",
+  })[reason];
+
+  const formatDate = (value: string) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? "Recently"
+      : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(date);
+  };
+
+  const emptyState = (label: string) => {
+    const empty = document.createElement("div");
+    empty.className = "feed-empty";
+    const heading = document.createElement("strong");
+    heading.textContent = `No ${label} reports.`;
+    const message = document.createElement("span");
+    message.textContent = "New community reports will appear here.";
+    empty.append(heading, message);
+    return empty;
+  };
+
+  const baseCard = (reason: Reason, reportStatus: string, createdAt: string, summary: string) => {
+    const card = document.createElement("article");
+    card.className = "feed-post report-card";
+    const metadata = document.createElement("div");
+    metadata.className = "report-metadata";
+    const reasonLabelElement = document.createElement("span");
+    reasonLabelElement.className = "post-category";
+    reasonLabelElement.textContent = reasonLabel(reason);
+    const state = document.createElement("span");
+    state.className = `report-state report-state-${reportStatus}`;
+    state.textContent = reportStatus === "open" || reportStatus === "pending" ? "Needs review" : reportStatus;
+    const created = document.createElement("time");
+    created.className = "post-meta";
+    created.dateTime = createdAt;
+    created.textContent = formatDate(createdAt);
+    metadata.append(reasonLabelElement, state, created);
+    const summaryElement = document.createElement("p");
+    summaryElement.className = "post-excerpt";
+    summaryElement.textContent = summary;
+    card.append(metadata, summaryElement);
+    return card;
+  };
+
+  const renderPostReports = (reports: PostReport[]) => {
+    reportsList.replaceChildren();
+    if (!reports.length) {
+      reportsList.append(emptyState("post"));
+      return;
+    }
+    for (const report of reports) {
+      const card = baseCard(report.reason, report.status, report.created_at,
+        `Reported by ${report.reporter_name} · Posted by ${report.post_author_name}`);
+      const title = document.createElement("h2");
+      title.className = "post-title";
+      title.textContent = report.post_title;
+      card.insertBefore(title, card.children[1]);
+      if (report.details) {
+        const details = document.createElement("p");
+        details.className = "report-details";
+        details.textContent = report.details;
+        card.append(details);
+      }
+      if (report.status === "open") {
+        const actions = document.createElement("div");
+        actions.className = "post-actions";
+        const dismiss = document.createElement("button");
+        dismiss.className = "secondary-button";
+        dismiss.type = "button";
+        dismiss.textContent = "Dismiss";
+        dismiss.addEventListener("click", () => void resolvePost(report.report_id, "dismiss", dismiss));
+        const hide = document.createElement("button");
+        hide.className = "post-action post-delete-action";
+        hide.type = "button";
+        hide.textContent = "Hide post";
+        hide.addEventListener("click", () => void resolvePost(report.report_id, "hide_post", hide));
+        actions.append(dismiss, hide);
+        card.append(actions);
+      }
+      reportsList.append(card);
+    }
+  };
+
+  const renderCommentReports = (reports: CommentReport[]) => {
+    reportsList.replaceChildren();
+    if (!reports.length) {
+      reportsList.append(emptyState("comment"));
+      return;
+    }
+    for (const report of reports) {
+      const card = baseCard(report.reason, report.status, report.created_at,
+        `Reported by ${report.reporter_name} · Comment by ${report.comment_author_name}`);
+      const body = document.createElement("blockquote");
+      body.className = "report-details";
+      body.textContent = report.comment_body;
+      card.append(body);
+      if (report.details) {
+        const details = document.createElement("p");
+        details.className = "report-details";
+        details.textContent = report.details;
+        card.append(details);
+      }
+      if (report.status === "pending") {
+        const actions = document.createElement("div");
+        actions.className = "post-actions";
+        const dismiss = document.createElement("button");
+        dismiss.className = "secondary-button";
+        dismiss.type = "button";
+        dismiss.textContent = "Dismiss";
+        dismiss.addEventListener("click", () => void resolveComment(report.report_id, "dismiss", dismiss));
+        const hide = document.createElement("button");
+        hide.className = "post-action post-delete-action";
+        hide.type = "button";
+        hide.textContent = "Hide comment";
+        hide.addEventListener("click", () => void resolveComment(report.report_id, "hide_comment", hide));
+        actions.append(dismiss, hide);
+        card.append(actions);
+      }
+      reportsList.append(card);
+    }
+  };
+
+  const renderDMReports = (reports: DMReport[]) => {
+    reportsList.replaceChildren();
+    if (!reports.length) {
+      reportsList.append(emptyState("message"));
+      return;
+    }
+    for (const report of reports) {
+      const card = baseCard(report.reason, report.status, report.created_at,
+        `Reported by ${report.reporter_name} · Sent by ${report.sender_name}`);
+      const body = document.createElement("blockquote");
+      body.className = "report-details";
+      body.textContent = report.message_body;
+      card.append(body);
+      if (report.details) {
+        const details = document.createElement("p");
+        details.className = "report-details";
+        details.textContent = report.details;
+        card.append(details);
+      }
+      if (report.status === "pending") {
+        const actions = document.createElement("div");
+        actions.className = "post-actions";
+        const dismiss = document.createElement("button");
+        dismiss.className = "secondary-button";
+        dismiss.type = "button";
+        dismiss.textContent = "Dismiss";
+        dismiss.addEventListener("click", () => void resolveDM(report.report_id, "dismiss", dismiss));
+        const remove = document.createElement("button");
+        remove.className = "post-action post-delete-action";
+        remove.type = "button";
+        remove.textContent = "Delete message";
+        remove.addEventListener("click", () => void resolveDM(report.report_id, "delete_message", remove));
+        actions.append(dismiss, remove);
+        card.append(actions);
+      }
+      reportsList.append(card);
+    }
+  };
+
+  const clearImagePreviewUrls = () => {
+    for (const objectUrl of imagePreviewObjectUrls) URL.revokeObjectURL(objectUrl);
+    imagePreviewObjectUrls.clear();
+  };
+
+  const loadImagePreview = async (
+    path: string,
+    image: HTMLImageElement,
+    message: HTMLSpanElement,
+  ) => {
+    if (!supabase) return;
+    try {
+      const objectUrl = await downloadPostImage(supabase, path);
+      if (!image.isConnected) {
+        URL.revokeObjectURL(objectUrl);
+        return;
+      }
+      imagePreviewObjectUrls.add(objectUrl);
+      image.src = objectUrl;
+      image.hidden = false;
+      message.hidden = true;
+    } catch (error) {
+      console.error("Could not load a reported image preview:", error);
+      if (image.isConnected) {
+        message.textContent = "This image preview could not be loaded.";
+        message.dataset.kind = "error";
+      }
+    }
+  };
+
+  const renderImageReports = (reports: ImageReport[]) => {
+    clearImagePreviewUrls();
+    reportsList.replaceChildren();
+    if (!reports.length) {
+      reportsList.append(emptyState("image"));
+      return;
+    }
+
+    for (const report of reports) {
+      const currentStatus = report.moderation_status ?? report.report_status;
+      const card = baseCard(
+        report.reason,
+        currentStatus,
+        report.created_at,
+        `Reported by ${report.reporter_name} · ${report.item_type === "post_image" ? `Post by ${report.author_name}` : `Comment by ${report.author_name}`}`,
+      );
+      const title = document.createElement("h2");
+      title.className = "post-title";
+      title.textContent = report.post_title;
+      card.insertBefore(title, card.children[1]);
+
+      if (report.item_type === "post_image" && report.image_path) {
+        const preview = document.createElement("div");
+        preview.className = "post-image-frame report-image-preview";
+        const image = document.createElement("img");
+        image.className = "post-image";
+        image.alt = `Reported image attached to ${report.post_title}`;
+        image.loading = "lazy";
+        image.decoding = "async";
+        image.hidden = true;
+        const message = document.createElement("span");
+        message.className = "post-image-status";
+        message.textContent = "Loading reported image…";
+        preview.append(image, message);
+        card.append(preview);
+        void loadImagePreview(report.image_path, image, message);
+
+        if (report.content) {
+          const excerpt = document.createElement("p");
+          excerpt.className = "post-excerpt";
+          excerpt.textContent = report.content;
+          card.append(excerpt);
+        }
+
+        const actions = document.createElement("div");
+        actions.className = "post-actions";
+        const approve = document.createElement("button");
+        approve.className = "secondary-button";
+        approve.type = "button";
+        approve.textContent = "Approve · clear";
+        approve.disabled = report.moderation_status === "ok";
+        approve.addEventListener("click", () =>
+          void resolveReportedImage(report.post_id, "ok", approve));
+        const blur = document.createElement("button");
+        blur.className = "secondary-button";
+        blur.type = "button";
+        blur.textContent = "Blur thumbnail";
+        blur.disabled = report.moderation_status === "flagged";
+        blur.addEventListener("click", () =>
+          void resolveReportedImage(report.post_id, "flagged", blur));
+        const hide = document.createElement("button");
+        hide.className = "post-action post-delete-action";
+        hide.type = "button";
+        hide.textContent = "Hide image";
+        hide.disabled = report.moderation_status === "hidden";
+        hide.addEventListener("click", () =>
+          void resolveReportedImage(report.post_id, "hidden", hide));
+        actions.append(approve, blur, hide);
+        card.append(actions);
+      } else {
+        const commentBody = document.createElement("blockquote");
+        commentBody.className = "report-details";
+        commentBody.textContent = report.content;
+        card.append(commentBody);
+      }
+
+      if (report.details) {
+        const details = document.createElement("p");
+        details.className = "report-details";
+        details.textContent = report.details;
+        card.append(details);
+      }
+      reportsList.append(card);
+    }
+  };
+
+  const loadReports = async () => {
+    if (!supabase) return;
+    clearImagePreviewUrls();
+    setStatus("Loading reports…", "success");
+    if (activeTab === "posts") {
+      const { data, error } = await supabase.rpc("list_post_reports");
+      if (error) throw error;
+      if (!Array.isArray(data)) throw new Error("Post reports returned unexpected data.");
+      renderPostReports(data as PostReport[]);
+      setStatus(`${data.filter((item) => (item as PostReport).status === "open").length} open post reports.`, "success");
+    } else if (activeTab === "comments") {
+      const { data, error } = await supabase.rpc("list_comment_reports");
+      if (error) throw error;
+      if (!Array.isArray(data)) throw new Error("Comment reports returned unexpected data.");
+      renderCommentReports(data as CommentReport[]);
+      setStatus(`${data.filter((item) => (item as CommentReport).status === "pending").length} pending comment reports.`, "success");
+    } else if (activeTab === "messages") {
+      const { data, error } = await supabase.rpc("list_dm_reports");
+      if (error) throw error;
+      if (!Array.isArray(data)) throw new Error("DM reports returned unexpected data.");
+      renderDMReports(data as DMReport[]);
+      setStatus(`${data.filter((item) => (item as DMReport).status === "pending").length} pending message reports.`, "success");
+    } else {
+      const { data, error } = await supabase.rpc("list_reported_images");
+      if (error) throw error;
+      if (!Array.isArray(data) || !data.every(isImageReport)) {
+        throw new Error("Image reports returned unexpected data.");
+      }
+      renderImageReports(data);
+      setStatus(`${data.length} reported image or link items.`, "success");
+    }
+  };
+
+  const resolveReportedImage = async (
+    postId: string,
+    moderationStatus: ImageModerationStatus,
+    button: HTMLButtonElement,
+  ) => {
+    button.disabled = true;
+    try {
+      if (
+        moderationStatus === "hidden"
+        && !window.confirm("Hide this image from community members?")
+      ) {
+        button.disabled = false;
+        return;
+      }
+      const { error } = await supabase!.rpc("resolve_reported_post_image", {
+        p_post_id: postId,
+        p_moderation_status: moderationStatus,
+      });
+      if (error) throw error;
+      await loadReports();
+    } catch (error) {
+      setStatus(errorMessage(error));
+      button.disabled = false;
+    }
+  };
+
+  const resolvePost = async (reportId: string, decision: "dismiss" | "hide_post", button: HTMLButtonElement) => {
+    button.disabled = true;
+    try {
+      if (decision === "hide_post" && !window.confirm("Hide this post from the community?")) return;
+      const { error } = await supabase!.rpc("resolve_post_report", { p_report_id: reportId, p_decision: decision });
+      if (error) throw error;
+      await loadReports();
+    } catch (error) {
+      setStatus(errorMessage(error));
+      button.disabled = false;
+    }
+  };
+
+  const resolveComment = async (reportId: string, decision: "dismiss" | "hide_comment", button: HTMLButtonElement) => {
+    button.disabled = true;
+    try {
+      if (decision === "hide_comment" && !window.confirm("Hide this comment with a moderator tombstone?")) return;
+      const { error } = await supabase!.rpc("resolve_comment_report", { p_report_id: reportId, p_decision: decision });
+      if (error) throw error;
+      await loadReports();
+    } catch (error) {
+      setStatus(errorMessage(error));
+      button.disabled = false;
+    }
+  };
+
+  const resolveDM = async (reportId: string, decision: "dismiss" | "delete_message", button: HTMLButtonElement) => {
+    button.disabled = true;
+    try {
+      if (decision === "delete_message" && !window.confirm("Replace this direct message with a moderator tombstone?")) return;
+      const { error } = await supabase!.rpc("resolve_dm_report", { p_report_id: reportId, p_decision: decision });
+      if (error) throw error;
+      await loadReports();
+    } catch (error) {
+      setStatus(errorMessage(error));
+      button.disabled = false;
+    }
+  };
+
+  for (const tab of tabs) {
+    tab.addEventListener("click", () => {
+      activeTab = tab.dataset.reportTab as ReportTab;
+      for (const item of tabs) item.setAttribute("aria-selected", String(item === tab));
+      void loadReports().catch((error: unknown) => setStatus(errorMessage(error)));
+    });
+  }
+
+  logoutButton.addEventListener("click", async () => {
+    if (!supabase) return;
+    try {
+      await supabase.auth.signOut();
+      window.location.assign("/login");
+    } catch (error) {
+      setStatus(errorMessage(error));
+    }
+  });
+
+  const initialize = async () => {
+    if (!supabase) throw new Error("Supabase is not configured.");
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      window.location.replace("/login?next=%2Fadmin%2Freports");
+      return;
+    }
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user) {
+      window.location.replace("/login?next=%2Fadmin%2Freports");
+      return;
+    }
+    currentUser = userData.user;
+    const { data: isAdmin, error: adminError } = await supabase.rpc("is_admin");
+    if (adminError) throw adminError;
+    if (isAdmin !== true) {
+      setStatus("Administrator access is required to review reports.");
+      return;
+    }
+    await loadReports();
+  };
+
+  void initialize().catch((error: unknown) => {
+    setStatus(errorMessage(error));
+  });
+</script>
+
+<style>
+  .reports-tabs .privacy-tab-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 500px) {
+    .reports-tabs .privacy-tab-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>

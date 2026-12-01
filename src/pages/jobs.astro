@@ -1,0 +1,336 @@
+---
+import SocialLayout from "../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Jobs"
+  description="Find opportunities and share job openings with the iConi community."
+  activePage="jobs"
+>
+  <main class="social-main jobs-page">
+    <section class="social-intro jobs-intro" aria-labelledby="jobs-heading">
+      <div>
+        <p class="social-kicker">Build your next chapter</p>
+        <h1 id="jobs-heading">Jobs.</h1>
+        <p>Explore opportunities shared by the iConi community.</p>
+      </div>
+      <button id="job-post-open" class="primary-button" type="button">Post a Job</button>
+    </section>
+
+    <section class="jobs-filters" aria-label="Filter jobs">
+      <label class="jobs-search" for="jobs-search-input">
+        <span class="visually-hidden">Search jobs</span>
+        <input id="jobs-search-input" type="search" maxlength="100" placeholder="Search title or keywords" />
+      </label>
+      <label>
+        <span class="visually-hidden">Location filter</span>
+        <input id="jobs-location-filter" type="search" maxlength="100" placeholder="Location" />
+      </label>
+      <label>
+        <span class="visually-hidden">Employment type</span>
+        <select id="jobs-type-filter">
+          <option value="">All employment types</option>
+          <option value="full-time">Full-time</option>
+          <option value="part-time">Part-time</option>
+          <option value="contract">Contract</option>
+          <option value="internship">Internship</option>
+        </select>
+      </label>
+      <label>
+        <span class="visually-hidden">Work arrangement</span>
+        <select id="jobs-remote-filter">
+          <option value="">All locations</option>
+          <option value="remote">Remote</option>
+          <option value="onsite">On-site or hybrid</option>
+        </select>
+      </label>
+    </section>
+    <p id="jobs-status" class="feed-status" role="status" aria-live="polite">Loading open jobs…</p>
+    <div id="jobs-list" class="jobs-list"></div>
+
+    <dialog id="job-post-dialog" class="job-dialog" aria-labelledby="job-post-heading">
+      <form id="job-post-form" class="job-form">
+        <h2 id="job-post-heading">Post a job</h2>
+        <p class="form-help">Posting requires a verified community account. Job listings are public while open.</p>
+        <label for="job-title">Job title</label>
+        <input id="job-title" name="title" type="text" maxlength="120" required />
+        <label for="job-description">Description</label>
+        <textarea id="job-description" name="description" maxlength="10000" rows="6" required></textarea>
+        <label for="job-location">Location</label>
+        <input id="job-location" name="location" type="text" maxlength="180" placeholder="City, region or time zone" />
+        <label for="job-remote" class="job-remote-toggle">
+          <input id="job-remote" name="is_remote" type="checkbox" />
+          Remote position
+        </label>
+        <label for="job-employment-type">Employment type</label>
+        <select id="job-employment-type" name="employment_type" required>
+          <option value="full-time">Full-time</option>
+          <option value="part-time">Part-time</option>
+          <option value="contract">Contract</option>
+          <option value="internship">Internship</option>
+        </select>
+        <label for="job-salary-range">Salary range <span>(optional)</span></label>
+        <input id="job-salary-range" name="salary_range" type="text" maxlength="120" placeholder="e.g. ₹8–12 LPA" />
+        <label for="job-page-id">Post as</label>
+        <select id="job-page-id" name="page_id">
+          <option value="">Your personal profile</option>
+        </select>
+        <p id="job-post-status" class="form-message" role="status" aria-live="polite" hidden></p>
+        <div class="job-form-actions">
+          <button id="job-post-submit" class="primary-button" type="submit">Publish job</button>
+          <button id="job-post-cancel" class="secondary-button" type="button">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+</SocialLayout>
+
+<script>
+  import { edgeFunctionMessage, rateLimitMessage } from "../lib/edge-function";
+  import { supabase } from "../lib/supabase";
+
+  type EmploymentType = "full-time" | "part-time" | "contract" | "internship";
+
+  interface JobSummary {
+    id: string;
+    page_id: string | null;
+    posted_by: string;
+    title: string;
+    description: string;
+    location: string;
+    is_remote: boolean;
+    employment_type: EmploymentType;
+    salary_range: string;
+    created_at: string;
+  }
+
+  interface ManagedPage {
+    id: string;
+    name: string;
+  }
+
+  const status = document.querySelector<HTMLParagraphElement>("#jobs-status");
+  const list = document.querySelector<HTMLDivElement>("#jobs-list");
+  const search = document.querySelector<HTMLInputElement>("#jobs-search-input");
+  const locationFilter = document.querySelector<HTMLInputElement>("#jobs-location-filter");
+  const typeFilter = document.querySelector<HTMLSelectElement>("#jobs-type-filter");
+  const remoteFilter = document.querySelector<HTMLSelectElement>("#jobs-remote-filter");
+  const postOpen = document.querySelector<HTMLButtonElement>("#job-post-open");
+  const dialog = document.querySelector<HTMLDialogElement>("#job-post-dialog");
+  const form = document.querySelector<HTMLFormElement>("#job-post-form");
+  const titleInput = document.querySelector<HTMLInputElement>("#job-title");
+  const descriptionInput = document.querySelector<HTMLTextAreaElement>("#job-description");
+  const locationInput = document.querySelector<HTMLInputElement>("#job-location");
+  const remoteInput = document.querySelector<HTMLInputElement>("#job-remote");
+  const employmentTypeInput = document.querySelector<HTMLSelectElement>("#job-employment-type");
+  const salaryInput = document.querySelector<HTMLInputElement>("#job-salary-range");
+  const pageInput = document.querySelector<HTMLSelectElement>("#job-page-id");
+  const submitButton = document.querySelector<HTMLButtonElement>("#job-post-submit");
+  const cancelButton = document.querySelector<HTMLButtonElement>("#job-post-cancel");
+  const formStatus = document.querySelector<HTMLParagraphElement>("#job-post-status");
+
+  if (
+    !status || !list || !search || !locationFilter || !typeFilter || !remoteFilter ||
+    !postOpen || !dialog || !form || !titleInput || !descriptionInput || !locationInput ||
+    !remoteInput || !employmentTypeInput || !salaryInput || !pageInput ||
+    !submitButton || !cancelButton || !formStatus
+  ) {
+    throw new Error("Jobs could not be initialized.");
+  }
+
+  let jobs: JobSummary[] = [];
+
+  const setStatus = (element: HTMLElement, message: string, isError = false) => {
+    element.textContent = message;
+    element.dataset.kind = isError ? "error" : "info";
+    element.hidden = !message;
+  };
+
+  const isJobSummary = (value: unknown): value is JobSummary => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && (typeof row.page_id === "string" || row.page_id === null)
+      && typeof row.posted_by === "string"
+      && typeof row.title === "string"
+      && typeof row.description === "string"
+      && typeof row.location === "string"
+      && typeof row.is_remote === "boolean"
+      && (row.employment_type === "full-time" || row.employment_type === "part-time"
+        || row.employment_type === "contract" || row.employment_type === "internship")
+      && typeof row.salary_range === "string"
+      && typeof row.created_at === "string";
+  };
+
+  const isManagedPage = (value: unknown): value is ManagedPage => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string" && typeof row.name === "string";
+  };
+
+  const formatDate = (value: string) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? "Date unavailable"
+      : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(date);
+  };
+
+  const renderJobs = () => {
+    list.replaceChildren();
+    const query = search.value.trim().toLocaleLowerCase();
+    const locationQuery = locationFilter.value.trim().toLocaleLowerCase();
+    const visibleJobs = jobs.filter((job) =>
+      (!query || `${job.title} ${job.description} ${job.salary_range}`.toLocaleLowerCase().includes(query))
+      && (!locationQuery || job.location.toLocaleLowerCase().includes(locationQuery))
+      && (!typeFilter.value || job.employment_type === typeFilter.value)
+      && (!remoteFilter.value || (remoteFilter.value === "remote" ? job.is_remote : !job.is_remote))
+    );
+    if (!visibleJobs.length) {
+      const empty = document.createElement("div");
+      empty.className = "feed-empty";
+      const heading = document.createElement("strong");
+      heading.textContent = jobs.length ? "No jobs match these filters." : "No open jobs yet.";
+      const message = document.createElement("span");
+      message.textContent = jobs.length
+        ? "Try broadening your search or changing a filter."
+        : "Share the first opportunity with the iConi community.";
+      empty.append(heading, message);
+      list.append(empty);
+      return;
+    }
+
+    for (const job of visibleJobs) {
+      const card = document.createElement("a");
+      card.className = "job-card";
+      card.href = `/jobs/${encodeURIComponent(job.id)}`;
+      const header = document.createElement("div");
+      header.className = "job-card-heading";
+      const title = document.createElement("h2");
+      title.textContent = job.title;
+      const type = document.createElement("span");
+      type.className = "job-type-label";
+      type.textContent = job.employment_type.replace("-", " ");
+      header.append(title, type);
+      const description = document.createElement("p");
+      description.textContent = job.description;
+      const details = document.createElement("div");
+      details.className = "job-card-meta";
+      const location = document.createElement("span");
+      location.textContent = job.is_remote ? `Remote${job.location ? ` · ${job.location}` : ""}` : job.location || "Location not specified";
+      const salary = document.createElement("span");
+      salary.textContent = job.salary_range || "Salary not listed";
+      const posted = document.createElement("time");
+      posted.dateTime = job.created_at;
+      posted.textContent = formatDate(job.created_at);
+      details.append(location, salary, posted);
+      card.append(header, description, details);
+      list.append(card);
+    }
+  };
+
+  const loadJobs = async () => {
+    if (!supabase) {
+      setStatus(status, "Jobs are unavailable until Supabase is configured.", true);
+      return;
+    }
+    setStatus(status, "Loading open jobs…");
+    const { data, error } = await supabase.from("jobs")
+      .select("id,page_id,posted_by,title,description,location,is_remote,employment_type,salary_range,created_at")
+      .eq("status", "open")
+      .order("created_at", { ascending: false })
+      .limit(200);
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isJobSummary)) {
+      throw new Error("Job listings returned data in an unexpected format.");
+    }
+    jobs = data;
+    renderJobs();
+    setStatus(status, `${jobs.length} open ${jobs.length === 1 ? "job" : "jobs"}.`);
+  };
+
+  const loadManagedPages = async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase.rpc("list_social_managed_pages");
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isManagedPage)) {
+      throw new Error("Managed Pages returned data in an unexpected format.");
+    }
+    pageInput.replaceChildren(new Option("Your personal profile", ""));
+    for (const page of data) pageInput.add(new Option(page.name, page.id));
+  };
+
+  const openPostForm = async () => {
+    if (!supabase) throw new Error("Job posting is unavailable until Supabase is configured.");
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    if (!data.session) {
+      window.location.assign(`/login?next=${encodeURIComponent("/jobs")}`);
+      return;
+    }
+    dialog.showModal();
+  };
+
+  search.addEventListener("input", renderJobs);
+  locationFilter.addEventListener("input", renderJobs);
+  typeFilter.addEventListener("change", renderJobs);
+  remoteFilter.addEventListener("change", renderJobs);
+  postOpen.addEventListener("click", () => {
+    void openPostForm().catch((error: unknown) => {
+      console.error("Could not open the job form:", error);
+      setStatus(status, error instanceof Error ? error.message : "The job form could not be opened.", true);
+    });
+  });
+  cancelButton.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!form.reportValidity() || !supabase) return;
+    submitButton.disabled = true;
+    setStatus(formStatus, "Publishing job…");
+    void supabase.functions.invoke("social-write", {
+      body: {
+        action: "create_job",
+        payload: {
+          title: titleInput.value.trim(),
+          description: descriptionInput.value.trim(),
+          location: locationInput.value.trim(),
+          is_remote: remoteInput.checked,
+          employment_type: employmentTypeInput.value,
+          salary_range: salaryInput.value.trim(),
+          page_id: pageInput.value || null,
+        },
+      },
+    }).then(async ({ data, error }) => {
+      if (error) {
+        const message = rateLimitMessage(error, "job creation") ?? await edgeFunctionMessage(error);
+        throw new Error(message ?? "The job could not be published.");
+      }
+      if (typeof data?.job_id !== "string") throw new Error("The new job listing returned an unexpected response.");
+      window.location.assign(`/jobs/${encodeURIComponent(data.job_id)}`);
+    }).catch((error: unknown) => {
+      console.error("Could not create the job listing:", error);
+      setStatus(formStatus, error instanceof Error ? error.message : "The job could not be published.", true);
+    }).finally(() => {
+      submitButton.disabled = false;
+    });
+  });
+
+  const initialize = async () => {
+    if (!supabase) {
+      await loadJobs();
+      return;
+    }
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    if (data.session) await loadManagedPages();
+    await loadJobs();
+  };
+
+  void initialize().catch((error: unknown) => {
+    console.error("Could not initialize jobs:", error);
+    setStatus(status, error instanceof Error ? error.message : "Jobs could not be loaded.", true);
+  });
+</script>
