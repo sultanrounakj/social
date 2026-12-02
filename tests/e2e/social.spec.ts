@@ -5,10 +5,20 @@ test("creates a post successfully", async ({ page }) => {
   await mockSupabase(page);
   await loginAs(page);
 
+  let socialWriteAuthorization: string | undefined;
+  page.on("request", (request) => {
+    if (
+      request.method() === "POST"
+      && new URL(request.url()).pathname === "/functions/v1/social-write"
+    ) {
+      socialWriteAuthorization = request.headers().authorization;
+    }
+  });
   await page.locator("#post-excerpt").fill("A post created in the E2E test.");
   await page.locator("#post-submit").click();
 
   await expect(page.locator("#feed-status")).toContainText("Your post was shared.");
+  await expect.poll(() => socialWriteAuthorization).toMatch(/^Bearer \S+$/);
 });
 
 test("generates and closes a premium feed summary", async ({ page }) => {

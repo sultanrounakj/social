@@ -4302,6 +4302,12 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
     const uploadedImagePaths: string[] = [];
     try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) throw new Error("Your session expired. Sign in again before creating a post.");
+      const functionHeaders = { Authorization: `Bearer ${accessToken}` };
+
       if (selectedImagesForPost.length > 0) {
         const postId = crypto.randomUUID();
         const images: { image_path: string; order_index: number; alt_text: string }[] = [];
@@ -4340,6 +4346,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
               ...(scheduledAt ? { scheduled_at: scheduledAt } : {}),
             },
           },
+          headers: functionHeaders,
         });
         if (error) throw error;
       } else {
@@ -4355,6 +4362,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
               ...(scheduledAt ? { scheduled_at: scheduledAt } : {}),
             },
           },
+          headers: functionHeaders,
         });
         if (error) throw error;
       }
