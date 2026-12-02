@@ -1,6 +1,5 @@
 import { defineConfig } from "astro/config";
 import cloudflare from "@astrojs/cloudflare";
-import sitemap from "@astrojs/sitemap";
 import { sentryAstro } from "@sentry/astro/integration";
 
 export default defineConfig({
@@ -15,17 +14,6 @@ export default defineConfig({
       enabled: { client: true, server: true },
       autoInstrumentation: { requestHandler: true },
       telemetry: false,
-    }),
-    sitemap({
-      filter: (page) => {
-        const pathname = new URL(page).pathname;
-        const isPublicProfile = pathname.startsWith("/member/")
-          && pathname !== "/member/"
-          && !pathname.includes("/_dynamic/");
-        const isPublishedArticle = pathname.startsWith("/articles/")
-          && !pathname.includes("/_dynamic/");
-        return pathname === "/" || isPublicProfile || isPublishedArticle;
-      },
     }),
   ],
 });

@@ -1,81 +1,32 @@
 ---
 import SocialLayout from "../../layouts/SocialLayout.astro";
+import { getPublicProfileSeoByHandle } from "../../lib/public-seo";
 
-interface PublicProfileSeo {
-  id: string;
-  handle: string;
-  display_name: string;
-  bio: string;
-  avatar_url: string | null;
-}
-
-export async function getStaticPaths() {
-  const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL?.trim().replace(/\/$/, "");
-  const anonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY?.trim();
-  if (!supabaseUrl || !anonKey) return [];
-
-  const response = await fetch(`${supabaseUrl}/rest/v1/rpc/get_public_profile_seo`, {
-    method: "POST",
-    headers: {
-      apikey: anonKey,
-      Authorization: `Bearer ${anonKey}`,
-      "Content-Type": "application/json",
-    },
-    body: "{}",
-  });
-  if (!response.ok) {
-    if (response.status === 404) {
-      console.warn("Public profile SEO RPC is unavailable; apply 20261201130000_public_profile_seo.sql to include public profiles in the sitemap.");
-      return [];
-    }
-    throw new Error(`Could not load public profiles for static rendering (HTTP ${response.status}).`);
-  }
-  const result: unknown = await response.json();
-  if (!Array.isArray(result)) throw new Error("Public profile SEO data returned an unexpected format.");
-  const profiles = result.flatMap((row): PublicProfileSeo[] => {
-    if (typeof row !== "object" || row === null) return [];
-    const profile = row as Record<string, unknown>;
-    if (
-      typeof profile.id !== "string"
-      || typeof profile.handle !== "string"
-      || typeof profile.display_name !== "string"
-      || typeof profile.bio !== "string"
-      || (typeof profile.avatar_url !== "string" && profile.avatar_url !== null)
-    ) return [];
-    return [{
-      id: profile.id,
-      handle: profile.handle,
-      display_name: profile.display_name,
-      bio: profile.bio,
-      avatar_url: profile.avatar_url,
-    }];
-  });
-  return profiles.map((profile) => ({
-    params: { handle: profile.handle },
-    props: { profile },
-  }));
-}
-
-const { profile } = Astro.props as { profile: PublicProfileSeo };
-const title = `${profile.display_name} (@${profile.handle})`;
-const description = profile.bio.trim().slice(0, 300) || `View ${profile.display_name}'s public iConi profile.`;
-const canonical = new URL(`/member/${encodeURIComponent(profile.handle)}`, Astro.site).href;
+const handle = Astro.params.handle;
+if (!handle) throw new Error("A public profile handle is required.");
+const profile = await getPublicProfileSeoByHandle(handle);
+if (!profile) Astro.response.status = 404;
+const title = profile ? `${profile.display_name} (@${profile.handle})` : "Public profile not found";
+const description = profile
+  ? profile.bio.trim().slice(0, 300) || `View ${profile.display_name}'s public iConi profile.`
+  : "This public iConi profile is unavailable.";
+const canonical = new URL(`/member/${encodeURIComponent(handle)}`, Astro.site).href;
 const fallbackImage = new URL("/iconi-campus.jpg", Astro.site).href;
-const image = profile.avatar_url?.startsWith("https://") ? profile.avatar_url : fallbackImage;
-const schema = {
+const image = profile?.avatar_url?.startsWith("https://") ? profile.avatar_url : fallbackImage;
+const schema = profile ? {
   "@context": "https://schema.org",
   "@type": "Person",
   name: profile.display_name,
   url: canonical,
   description,
   ...(image === fallbackImage ? {} : { image }),
-};
+} : undefined;
 ---
 
 <SocialLayout
   title={title}
   description={description}
-  robots="index, follow"
+  robots={profile ? "index, follow" : "noindex, nofollow"}
   ogTitle={`${title} | iConi`}
   ogDescription={description}
   ogImage={image}
@@ -84,17 +35,25 @@ const schema = {
   activePage="none"
 >
   <main class="social-main">
-    <article class="feed-card member-profile-card">
-      <header class="member-profile-heading">
-        <img class="member-avatar" src={image} alt={`${profile.display_name} profile photo`} width="96" height="96" />
-        <div class="member-identity">
-          <p class="social-kicker">Public iConi profile</p>
-          <h1>{profile.display_name}</h1>
-          <p class="member-handle">@{profile.handle}</p>
-        </div>
-      </header>
-      {profile.bio && <p class="member-bio">{profile.bio}</p>}
-      <a class="primary-button" href={`/member?u=${encodeURIComponent(profile.handle)}`}>Open profile</a>
-    </article>
+    {profile ? (
+      <article class="feed-card member-profile-card">
+        <header class="member-profile-heading">
+          <img class="member-avatar" src={image} alt={`${profile.display_name} profile photo`} width="96" height="96" />
+          <div class="member-identity">
+            <p class="social-kicker">Public iConi profile</p>
+            <h1>{profile.display_name}</h1>
+            <p class="member-handle">@{profile.handle}</p>
+          </div>
+        </header>
+        {profile.bio && <p class="member-bio">{profile.bio}</p>}
+        <a class="primary-button" href={`/member?u=${encodeURIComponent(profile.handle)}`}>Open profile</a>
+      </article>
+    ) : (
+      <section class="feed-card member-profile-card">
+        <h1>Public profile not found</h1>
+        <p>This profile may have been removed or made private.</p>
+        <a class="primary-button" href="/social">Back to iConi</a>
+      </section>
+    )}
   </main>
 </SocialLayout>

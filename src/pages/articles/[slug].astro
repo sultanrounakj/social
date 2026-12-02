@@ -1,15 +1,6 @@
 ---
 import SocialLayout from "../../layouts/SocialLayout.astro";
-
-interface PublishedArticleSeo {
-  id: string;
-  author_id: string;
-  title: string;
-  slug: string;
-  cover_url: string | null;
-  body_md: string;
-  published_at: string;
-}
+import { getPublishedArticleBySlug } from "../../lib/public-seo";
 
 const summarizeMarkdown = (markdown: string) => markdown
   .replace(/```[\s\S]*?```/g, " ")
@@ -21,95 +12,40 @@ const summarizeMarkdown = (markdown: string) => markdown
   .trim()
   .slice(0, 300);
 
-export async function getStaticPaths() {
-  const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL?.trim().replace(/\/$/, "");
-  const anonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY?.trim();
-  const defaultImage = "https://iconi.in/iconi-campus.jpg";
-  if (!supabaseUrl || !anonKey) {
-    return [{ params: { slug: "_dynamic" }, props: { article: null, image: defaultImage } }];
-  }
-
-  const query = new URLSearchParams({
-    select: "id,author_id,title,slug,cover_url,body_md,published_at",
-    status: "eq.published",
-    order: "published_at.desc",
-  });
-  const response = await fetch(`${supabaseUrl}/rest/v1/articles?${query}`, {
+const { slug } = Astro.params;
+if (!slug) throw new Error("An article URL is required.");
+const article = await getPublishedArticleBySlug(slug);
+const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL?.trim().replace(/\/$/, "");
+const anonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY?.trim();
+const defaultImage = new URL("/iconi-campus.jpg", Astro.site).href;
+let image = defaultImage;
+if (article?.cover_url && supabaseUrl && anonKey) {
+  const encodedPath = article.cover_url.split("/").map(encodeURIComponent).join("/");
+  const imageResponse = await fetch(`${supabaseUrl}/storage/v1/object/sign/article-covers/${encodedPath}`, {
+    method: "POST",
     headers: {
       apikey: anonKey,
       Authorization: `Bearer ${anonKey}`,
+      "Content-Type": "application/json",
     },
+    body: JSON.stringify({ expiresIn: 31_536_000 }),
   });
-  if (!response.ok) {
-    if (response.status === 404) {
-      console.warn("Published articles endpoint is unavailable; the article migration may not be applied yet.");
-      return [{ params: { slug: "_dynamic" }, props: { article: null, image: defaultImage } }];
-    }
-    throw new Error(`Could not load published articles for static rendering (HTTP ${response.status}).`);
-  }
-  const result: unknown = await response.json();
-  if (!Array.isArray(result)) throw new Error("Published article SEO data returned an unexpected format.");
-  const articles = result.flatMap((row): PublishedArticleSeo[] => {
-    if (typeof row !== "object" || row === null) return [];
-    const article = row as Record<string, unknown>;
+  if (imageResponse.ok) {
+    const signedImage: unknown = await imageResponse.json();
     if (
-      typeof article.id !== "string"
-      || typeof article.author_id !== "string"
-      || typeof article.title !== "string"
-      || typeof article.slug !== "string"
-      || (typeof article.cover_url !== "string" && article.cover_url !== null)
-      || typeof article.body_md !== "string"
-      || typeof article.published_at !== "string"
-    ) return [];
-    return [{
-      id: article.id,
-      author_id: article.author_id,
-      title: article.title,
-      slug: article.slug,
-      cover_url: article.cover_url,
-      body_md: article.body_md,
-      published_at: article.published_at,
-    }];
-  });
-
-  const paths = await Promise.all(articles.map(async (article) => {
-    let image = defaultImage;
-    if (article.cover_url) {
-      const encodedPath = article.cover_url.split("/").map(encodeURIComponent).join("/");
-      const imageResponse = await fetch(`${supabaseUrl}/storage/v1/object/sign/article-covers/${encodedPath}`, {
-        method: "POST",
-        headers: {
-          apikey: anonKey,
-          Authorization: `Bearer ${anonKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ expiresIn: 31_536_000 }),
-      });
-      if (imageResponse.ok) {
-        const signedImage: unknown = await imageResponse.json();
-        if (
-          typeof signedImage === "object"
-          && signedImage !== null
-          && "signedURL" in signedImage
-          && typeof signedImage.signedURL === "string"
-        ) {
-          image = new URL(signedImage.signedURL, supabaseUrl).href;
-        } else {
-          console.warn(`Article "${article.slug}" cover signing returned an unexpected response; using the default share image.`);
-        }
-      } else {
-        console.warn(`Article "${article.slug}" cover could not be signed (HTTP ${imageResponse.status}); using the default share image.`);
-      }
+      typeof signedImage === "object"
+      && signedImage !== null
+      && "signedURL" in signedImage
+      && typeof signedImage.signedURL === "string"
+    ) {
+      image = new URL(signedImage.signedURL, supabaseUrl).href;
+    } else {
+      console.warn(`Article "${article.slug}" cover signing returned an unexpected response; using the default share image.`);
     }
-    return { params: { slug: article.slug }, props: { article, image } };
-  }));
-  return paths.length ? paths : [{ params: { slug: "_dynamic" }, props: { article: null, image: defaultImage } }];
+  } else {
+    console.warn(`Article "${article.slug}" cover could not be signed (HTTP ${imageResponse.status}); using the default share image.`);
+  }
 }
-
-const { slug } = Astro.params;
-if (!slug) throw new Error("An article URL is required.");
-const props = Astro.props as { article: PublishedArticleSeo | null; image: string };
-const article = props.article;
 const title = article?.title ?? "Article";
 const description = article
   ? summarizeMarkdown(article.body_md) || `Read ${article.title} on iConi.`
@@ -121,7 +57,7 @@ const schema = article
       "@type": "Article",
       headline: article.title,
       description,
-      image: props.image,
+      image,
       datePublished: article.published_at,
       author: {
         "@type": "Person",
@@ -140,7 +76,7 @@ const schema = article
   robots={article ? "index, follow" : "noindex, nofollow"}
   ogTitle={`${title} | iConi`}
   ogDescription={description}
-  ogImage={props.image}
+  ogImage={image}
   ogUrl={canonical}
   ogType="article"
   structuredData={schema}
