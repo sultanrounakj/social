@@ -26,7 +26,7 @@ const {
   robots = "noindex, nofollow",
   ogTitle = `${title} | iConi`,
   ogDescription = description,
-  ogImage = new URL("/iconi-campus.jpg", Astro.site).href,
+  ogImage = new URL("/og-iconi-banner.png", Astro.site).href,
   ogUrl = new URL(Astro.url.pathname, Astro.site).href,
   ogType = "website",
   structuredData,
@@ -97,7 +97,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
     <meta name="twitter:description" content={ogDescription} />
     <meta name="twitter:image" content={ogImage} />
     {structuredDataMarkup && <script id="page-jsonld" type="application/ld+json" set:html={structuredDataMarkup} />}
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

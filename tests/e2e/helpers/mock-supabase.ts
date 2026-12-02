@@ -28,6 +28,7 @@ interface MockOptions {
   failFeedSummary?: boolean;
   rateLimitFeedSummary?: boolean;
   delayFeedSummaryMs?: number;
+  delayCreatePostMs?: number;
   ghostMode?: boolean;
   isPanicked?: boolean;
   hasPanicPin?: boolean;
@@ -407,6 +408,9 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
       }
       if (body.action === "create_post") {
         state.postAttempts += 1;
+        if (options.delayCreatePostMs) {
+          await new Promise((resolve) => setTimeout(resolve, options.delayCreatePostMs));
+        }
         const images = body.payload?.images;
         state.postImageAltTexts = Array.isArray(images)
           ? images.flatMap((image) =>

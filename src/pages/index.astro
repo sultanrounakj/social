@@ -4,11 +4,11 @@ import PwaControls from "../components/PwaControls.astro";
 import AccountProtection from "../components/AccountProtection.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 
-const title = "iConi — Social feed, communities, games & campus";
+const title = "iConi - The Next-Gen Social Platform";
 const description =
-  "Join iConi Beta: a more personal social space with XP, Arcade challenges, AI Mates, feed summaries and privacy-first controls.";
-const canonical = "https://iconi.in/";
-const socialPreview = new URL("/iconi-campus.jpg", canonical).href;
+  "Join iConi Beta: A premium social space with XP, Arcade, AI Mates, and absolute privacy (Ghost Mode & Secret Vault).";
+const canonical = "https://iconi.in";
+const socialPreview = new URL("/og-iconi-banner.png", canonical).href;
 
 const whyFeatures = [
   {
@@ -179,7 +179,7 @@ const websiteSchema = {
     <meta name="description" content={description} />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href={canonical} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -191,15 +191,15 @@ const websiteSchema = {
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={socialPreview} />
-    <meta property="og:image:alt" content="A colorful concept illustration of the iConi Innovation Campus" />
-    <meta property="og:image:width" content="1376" />
-    <meta property="og:image:height" content="768" />
+    <meta property="og:image:alt" content="iConi social feed preview with XP progress and community features" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={socialPreview} />
-    <meta name="twitter:image:alt" content="A colorful concept illustration of the iConi Innovation Campus" />
+    <meta name="twitter:image:alt" content="iConi social feed preview with XP progress and community features" />
     <title>{title}</title>
     <script type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
     <script type="application/ld+json" set:html={JSON.stringify(websiteSchema)} />

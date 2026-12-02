@@ -21,6 +21,25 @@ test("creates a post successfully", async ({ page }) => {
   await expect.poll(() => socialWriteAuthorization).toMatch(/^Bearer \S+$/);
 });
 
+test("ignores duplicate post submissions while the request is pending", async ({ page }) => {
+  const state = await mockSupabase(page, { delayCreatePostMs: 300 });
+  await loginAs(page);
+  await page.locator("#post-excerpt").fill("A post submitted only once.");
+
+  const submitButton = page.locator("#post-submit");
+  await submitButton.click();
+  await expect(submitButton).toBeDisabled();
+  await expect(submitButton).toHaveAttribute("aria-busy", "true");
+  await page.locator("#post-form").evaluate((form) =>
+    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
+  );
+
+  await expect(page.locator("#feed-status")).toContainText("Your post was shared.");
+  expect(state.postAttempts).toBe(1);
+  await expect(submitButton).toBeEnabled();
+  await expect(submitButton).not.toHaveAttribute("aria-busy", "true");
+});
+
 test("generates and closes a premium feed summary", async ({ page }) => {
   const state = await mockSupabase(page, { delayFeedSummaryMs: 300 });
   await loginAs(page);

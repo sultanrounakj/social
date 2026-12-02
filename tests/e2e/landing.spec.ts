@@ -37,11 +37,23 @@ test("landing page explains iConi, links to auth, and fits a 320px viewport", as
   await expect(page.locator(".site-footer-bottom")).toHaveCSS("text-align", "center");
   await expect(page.locator(".site-footer a[href='/terms']")).toHaveText("Terms of Service");
   await expect(page.locator(".float-note")).toContainText("when we share.");
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+    "content",
+    "iConi - The Next-Gen Social Platform",
+  );
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute(
+    "content",
+    "Join iConi Beta: A premium social space with XP, Arcade, AI Mates, and absolute privacy (Ghost Mode & Secret Vault).",
+  );
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", "https://iconi.in");
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
     "content",
-    "https://iconi.in/iconi-campus.jpg",
+    "https://iconi.in/og-iconi-banner.png",
   );
+  await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute("content", "1200");
+  await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute("content", "630");
   await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+  await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute("sizes", "any");
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.setViewportSize({ width: 1280, height: 900 });

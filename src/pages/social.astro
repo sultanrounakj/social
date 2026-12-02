@@ -573,6 +573,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   const feedCategorySelect = document.querySelector<HTMLSelectElement>("#feed-filter-category");
   const clearFeedFiltersButton = document.querySelector<HTMLButtonElement>("#feed-filter-clear");
   const postButton = document.querySelector<HTMLButtonElement>("#post-submit");
+  let isPosting = false;
   const addPollButton = document.querySelector<HTMLButtonElement>("#post-add-poll");
   const pollComposer = document.querySelector<HTMLElement>("#poll-composer");
   const pollDurationSelect = document.querySelector<HTMLSelectElement>("#poll-duration");
@@ -3856,7 +3857,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     setStatus(`Could not load suggestions: ${message}`, "error");
   });
 
-  const submitPost = async (postStatus: "published" | "draft" | "scheduled") => {
+  const performPostSubmission = async (postStatus: "published" | "draft" | "scheduled") => {
     if (!supabase || !currentUser) {
       setStatus("Sign in again before creating a post.", "error");
       return;
@@ -4405,6 +4406,26 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         input.disabled = false;
       });
       postButton.textContent = "Post";
+    }
+  };
+
+  const submitPost = async (postStatus: "published" | "draft" | "scheduled") => {
+    if (isPosting) return;
+    isPosting = true;
+    postButton.disabled = true;
+    saveDraftButton.disabled = true;
+    schedulePostButton.disabled = true;
+    postButton.setAttribute("aria-busy", "true");
+    postButton.textContent = postStatus === "published" ? "Sharing…" : "Saving…";
+    try {
+      await performPostSubmission(postStatus);
+    } finally {
+      isPosting = false;
+      postButton.disabled = false;
+      saveDraftButton.disabled = false;
+      schedulePostButton.disabled = false;
+      postButton.removeAttribute("aria-busy");
+      updatePageComposerMode();
     }
   };
 
