@@ -1,26 +1,29 @@
 # Error monitoring
 
-iConi uses the Sentry browser SDK for static Astro pages and the Sentry Deno SDK for the
-`social-write` and `ai-mates-chat` Edge Functions. Monitoring is disabled until the relevant
-DSNs are configured.
+iConi uses Sentry for browser and Cloudflare SSR errors, plus Supabase Edge Function errors.
+Monitoring is disabled at runtime until the relevant DSNs are configured.
 
 ## Configure the frontend
 
-Set these variables in the frontend build environment:
+Set these in Cloudflare Workers Builds:
 
-- `PUBLIC_SENTRY_DSN`: the Sentry project DSN for the browser.
+- `PUBLIC_SENTRY_DSN`: the public Sentry DSN embedded for browser and SSR runtime reporting.
+- `SENTRY_AUTH_TOKEN`: a secret build variable used only to create releases and upload source
+  maps. Never expose it with a `PUBLIC_` prefix.
+- `SENTRY_ORG` and `SENTRY_PROJECT`: the Sentry organization and project slugs used for uploads.
 - `PUBLIC_SENTRY_DASHBOARD_URL`: optional HTTPS link to the Sentry project, shown on
   `/admin/health` to authorized administrators.
 
-The browser reporter removes request details, user identity, breadcrumbs, and exception text
-before sending events. No Sentry auth token or source-map upload is configured.
+The client and server initializers skip `Sentry.init` when `PUBLIC_SENTRY_DSN` is unset. Events
+are sanitized before sending; user identity, request details, breadcrumbs, and exception text
+are removed.
 
 ## Configure Edge Functions
 
 Set `SENTRY_DSN` as a Supabase Edge Function secret using the Supabase Dashboard or CLI.
-The function reporter sends sanitized exceptions tagged with the function, action, and HTTP
-status. User IDs are written only to Supabase Function logs and are not attached to Sentry
-events.
+Missing or invalid Sentry configuration does not prevent functions from running. The function
+reporter sends sanitized exceptions tagged with the function, action, and HTTP status. User IDs
+are written only to Supabase Function logs and are not attached to Sentry events.
 
 ## Verify monitoring
 

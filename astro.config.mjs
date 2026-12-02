@@ -9,8 +9,11 @@ export default defineConfig({
   adapter: cloudflare(),
   integrations: [
     sentryAstro({
-      enabled: { client: true, server: false },
-      autoInstrumentation: { requestHandler: false },
+      org: process.env.SENTRY_ORG,
+      project: process.env.SENTRY_PROJECT,
+      authToken: process.env.SENTRY_AUTH_TOKEN,
+      enabled: { client: true, server: true },
+      autoInstrumentation: { requestHandler: true },
       telemetry: false,
     }),
     sitemap({
