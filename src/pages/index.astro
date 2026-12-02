@@ -1,5 +1,6 @@
 ---
 import PwaHead from "../components/PwaHead.astro";
+import GoogleAnalytics from "../components/GoogleAnalytics.astro";
 import PwaControls from "../components/PwaControls.astro";
 import AccountProtection from "../components/AccountProtection.astro";
 import SiteFooter from "../components/SiteFooter.astro";
@@ -175,6 +176,7 @@ const websiteSchema = {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {import.meta.env.PROD && <GoogleAnalytics />}
     <PwaHead />
     <meta name="description" content={description} />
     <meta name="robots" content="index, follow, max-image-preview:large" />

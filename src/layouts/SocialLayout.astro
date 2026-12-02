@@ -5,6 +5,7 @@ import ErrorBoundary from "../components/ErrorBoundary.astro";
 import AccountProtection from "../components/AccountProtection.astro";
 import Onboarding from "../components/Onboarding.astro";
 import Avatar from "../components/Avatar.astro";
+import GoogleAnalytics from "../components/GoogleAnalytics.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 
 interface Props {
@@ -82,6 +83,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {import.meta.env.PROD && <GoogleAnalytics />}
     <meta name="robots" content={robots} />
     <PwaHead />
     <meta name="description" content={description} />

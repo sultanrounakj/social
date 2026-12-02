@@ -1,0 +1,25 @@
+<script is:inline>
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = window.gtag || function () {
+    window.dataLayer.push(arguments);
+  };
+  window.gtag("js", new Date());
+  window.gtag("config", "G-KL746W034F", {
+    send_page_view: false,
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
+  });
+
+  var pagePath = window.location.pathname;
+  var dynamicRoute = /^\/(member|articles|jobs|events|groups|pages|thread|hashtag)\/[^/]+\/?$/;
+  var dynamicRouteMatch = dynamicRoute.exec(pagePath);
+  if (dynamicRouteMatch) pagePath = "/" + dynamicRouteMatch[1] + "/:id";
+
+  window.gtag("event", "page_view", {
+    page_path: pagePath,
+    page_location: window.location.origin + pagePath,
+    page_title: "iConi",
+    page_referrer: document.referrer ? new URL(document.referrer).origin : "",
+  });
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-KL746W034F"></script>

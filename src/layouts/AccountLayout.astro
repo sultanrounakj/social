@@ -3,6 +3,7 @@ import PwaHead from "../components/PwaHead.astro";
 import PwaControls from "../components/PwaControls.astro";
 import ErrorBoundary from "../components/ErrorBoundary.astro";
 import AccountProtection from "../components/AccountProtection.astro";
+import GoogleAnalytics from "../components/GoogleAnalytics.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 
 interface Props {
@@ -21,6 +22,7 @@ const showAccountProtection = Astro.url.pathname !== "/login";
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {import.meta.env.PROD && <GoogleAnalytics />}
     <meta name="robots" content="noindex, nofollow" />
     <PwaHead />
     <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
