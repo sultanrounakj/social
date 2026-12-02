@@ -23,7 +23,9 @@ if (!id) throw new Error("A thread URL is required.");
 </SocialLayout>
 
 <script>
+  import { updatePageSeo } from "../../lib/seo";
   import { supabase } from "../../lib/supabase";
+  import { createAvatarElement } from "../../lib/avatar";
 
   interface ThreadPost {
     id: string;
@@ -35,6 +37,8 @@ if (!id) throw new Error("A thread URL is required.");
     title: string;
     category: string;
     excerpt: string;
+    image_path: string | null;
+    image_moderation_status: "ok" | "flagged" | "hidden";
     created_at: string;
   }
 
@@ -59,6 +63,8 @@ if (!id) throw new Error("A thread URL is required.");
       && typeof post.title === "string"
       && typeof post.category === "string"
       && typeof post.excerpt === "string"
+      && (typeof post.image_path === "string" || post.image_path === null)
+      && (post.image_moderation_status === "ok" || post.image_moderation_status === "flagged" || post.image_moderation_status === "hidden")
       && typeof post.created_at === "string";
   };
 
@@ -83,28 +89,7 @@ if (!id) throw new Error("A thread URL is required.");
 
     const rail = document.createElement("div");
     rail.className = "thread-post-rail";
-    const avatar = document.createElement("span");
-    avatar.className = "post-avatar thread-post-avatar";
-    avatar.setAttribute("aria-hidden", "true");
-    let avatarUrl: string | null = null;
-    if (post.author_avatar_url) {
-      try {
-        const parsed = new URL(post.author_avatar_url, window.location.origin);
-        if (parsed.protocol === "https:" || parsed.origin === window.location.origin) {
-          avatarUrl = parsed.href;
-        }
-      } catch {
-        avatarUrl = null;
-      }
-    }
-    if (avatarUrl) {
-      const image = document.createElement("img");
-      image.src = avatarUrl;
-      image.alt = "";
-      avatar.append(image);
-    } else {
-      avatar.textContent = post.author_name.trim().charAt(0).toLocaleUpperCase("en") || "i";
-    }
+    const avatar = createAvatarElement(post.author_name, post.author_avatar_url, "post-avatar thread-post-avatar");
     rail.append(avatar);
     if (isLast) rail.classList.add("thread-post-rail-last");
 
@@ -182,7 +167,7 @@ if (!id) throw new Error("A thread URL is required.");
 
       const { data, error } = await supabase
         .from("posts")
-        .select("id,thread_id,thread_position,author_id,author_name,author_avatar_url,title,category,excerpt,created_at")
+        .select("id,thread_id,thread_position,author_id,author_name,author_avatar_url,title,category,excerpt,image_path,image_moderation_status,created_at")
         .eq("thread_id", threadId)
         .eq("status", "published")
         .order("thread_position", { ascending: true });
@@ -199,6 +184,42 @@ if (!id) throw new Error("A thread URL is required.");
       postList.replaceChildren(...visiblePosts.map((post, index) =>
         makePost(post, index === visiblePosts.length - 1)
       ));
+      const firstPost = visiblePosts[0];
+      let shareImage = firstPost.author_avatar_url;
+      if (firstPost.image_path && firstPost.image_moderation_status === "ok") {
+        const { data: image, error: imageError } = await supabase.storage
+          .from("post-images")
+          .createSignedUrl(firstPost.image_path, 86_400);
+        if (imageError) {
+          console.error("Could not sign the thread preview image:", imageError);
+        } else {
+          shareImage = image.signedUrl;
+        }
+      }
+      const description = firstPost.excerpt.trim()
+        ? firstPost.excerpt.trim().slice(0, 300)
+        : `A ${firstPost.category.toLowerCase()} conversation on iConi.`;
+      updatePageSeo({
+        title: `${firstPost.title} | ${firstPost.author_name} | iConi`,
+        description,
+        image: shareImage,
+        url: window.location.href,
+        robots: "noindex, nofollow",
+        structuredData: {
+          "@context": "https://schema.org",
+          "@type": "DiscussionForumPosting",
+          headline: firstPost.title,
+          articleBody: description,
+          datePublished: firstPost.created_at,
+          image: shareImage ?? new URL("/iconi-campus.jpg", window.location.origin).href,
+          author: {
+            "@type": "Person",
+            name: firstPost.author_name,
+            url: new URL(`/member?user=${encodeURIComponent(firstPost.author_id)}`, window.location.origin).href,
+          },
+          mainEntityOfPage: window.location.href,
+        },
+      });
       setStatus(`${visiblePosts.length} ${visiblePosts.length === 1 ? "post" : "posts"} in this thread.`, "success");
     } catch (error) {
       console.error("Could not load this thread:", error);

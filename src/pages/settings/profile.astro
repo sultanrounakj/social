@@ -1,5 +1,7 @@
 ---
 import SocialLayout from "../../layouts/SocialLayout.astro";
+import SettingsDashboard from "../../components/SettingsDashboard.astro";
+import Avatar from "../../components/Avatar.astro";
 ---
 
 <SocialLayout
@@ -7,7 +9,40 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
   description="Manage your iConi work experience, education, and skills."
   activePage="professional-profile"
 >
-  <main class="social-main professional-profile-settings">
+  <SettingsDashboard pageClass="professional-profile-settings">
+    <main class="settings-page-content">
+    <section class="feed-card avatar-settings-card" aria-labelledby="profile-picture-heading">
+      <div class="avatar-settings-copy">
+        <Avatar id="settings-avatar-preview" class="settings-avatar-preview" name="iConi member" />
+        <div>
+          <h2 id="profile-picture-heading">Profile Picture</h2>
+          <p>Choose a clear image, drag it into place, and save it as a 400 × 400 WebP.</p>
+        </div>
+      </div>
+      <input id="profile-avatar-file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" />
+      <button id="profile-avatar-change" class="primary-button" type="button" disabled>Change Avatar</button>
+      <p id="profile-avatar-status" class="feed-status" role="status" aria-live="polite"></p>
+    </section>
+    <dialog id="settings-avatar-dialog" class="profile-avatar-dialog" aria-labelledby="settings-avatar-dialog-heading">
+      <form id="settings-avatar-form" novalidate>
+        <h2 id="settings-avatar-dialog-heading">Update profile picture</h2>
+        <div id="settings-avatar-cropper-viewport" class="avatar-cropper-viewport" hidden>
+          <img id="settings-avatar-crop-image" alt="" />
+        </div>
+        <div id="settings-avatar-cropper-controls" class="avatar-cropper-controls" hidden>
+          <button id="settings-avatar-zoom-out" class="secondary-button" type="button" aria-label="Zoom out">−</button>
+          <span>Drag to position</span>
+          <button id="settings-avatar-zoom-in" class="secondary-button" type="button" aria-label="Zoom in">+</button>
+        </div>
+        <p>Choose a JPEG, PNG, or WebP image, then drag or zoom it into place.</p>
+        <div class="profile-avatar-dialog-actions">
+          <button id="settings-avatar-choose" class="secondary-button" type="button">Choose image</button>
+          <button id="settings-avatar-save" class="primary-button" type="submit" disabled>Save picture</button>
+          <button id="settings-avatar-cancel" class="secondary-button" type="button">Cancel</button>
+        </div>
+        <p id="settings-avatar-crop-status" class="feed-status" role="status" aria-live="polite" hidden></p>
+      </form>
+    </dialog>
     <section class="social-intro" aria-labelledby="professional-profile-heading">
       <p class="social-kicker">Profile settings</p>
       <h1 id="professional-profile-heading">Professional profile.</h1>
@@ -69,12 +104,16 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
       </p>
       <div id="pending-recommendations-list" class="pending-recommendations-list"></div>
     </section>
-  </main>
+    </main>
+  </SettingsDashboard>
 </SocialLayout>
 
 <script>
   import type { User } from "@supabase/supabase-js";
   import { edgeFunctionMessage, rateLimitMessage } from "../../lib/edge-function";
+  import { setAvatarElement } from "../../lib/avatar";
+  import { createAvatarCropSession, type AvatarCropSession } from "../../lib/avatar-cropper";
+  import { uploadAvatarImage } from "../../lib/avatar-upload";
   import { supabase } from "../../lib/supabase";
 
   interface Experience {
@@ -124,16 +163,38 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
   const skillsList = document.querySelector<HTMLDivElement>("#skills-editor-list");
   const pendingRecommendationsStatus = document.querySelector<HTMLParagraphElement>("#pending-recommendations-status");
   const pendingRecommendationsList = document.querySelector<HTMLDivElement>("#pending-recommendations-list");
+  const avatarPreview = document.querySelector<HTMLElement>("#settings-avatar-preview");
+  const avatarFileInput = document.querySelector<HTMLInputElement>("#profile-avatar-file");
+  const avatarChangeButton = document.querySelector<HTMLButtonElement>("#profile-avatar-change");
+  const avatarStatus = document.querySelector<HTMLParagraphElement>("#profile-avatar-status");
+  const avatarDialog = document.querySelector<HTMLDialogElement>("#settings-avatar-dialog");
+  const avatarForm = document.querySelector<HTMLFormElement>("#settings-avatar-form");
+  const avatarCropperViewport = document.querySelector<HTMLDivElement>("#settings-avatar-cropper-viewport");
+  const avatarCropImage = document.querySelector<HTMLImageElement>("#settings-avatar-crop-image");
+  const avatarCropperControls = document.querySelector<HTMLDivElement>("#settings-avatar-cropper-controls");
+  const avatarChooseButton = document.querySelector<HTMLButtonElement>("#settings-avatar-choose");
+  const avatarSaveButton = document.querySelector<HTMLButtonElement>("#settings-avatar-save");
+  const avatarCancelButton = document.querySelector<HTMLButtonElement>("#settings-avatar-cancel");
+  const avatarZoomOutButton = document.querySelector<HTMLButtonElement>("#settings-avatar-zoom-out");
+  const avatarZoomInButton = document.querySelector<HTMLButtonElement>("#settings-avatar-zoom-in");
+  const avatarCropStatus = document.querySelector<HTMLParagraphElement>("#settings-avatar-crop-status");
 
   if (
     !status || !experienceAddForm || !educationAddForm || !skillAddForm ||
     !experienceList || !educationList || !skillsList ||
-    !pendingRecommendationsStatus || !pendingRecommendationsList
+    !pendingRecommendationsStatus || !pendingRecommendationsList ||
+    !avatarPreview || !avatarFileInput || !avatarChangeButton || !avatarStatus ||
+    !avatarDialog || !avatarForm || !avatarCropperViewport || !avatarCropImage ||
+    !avatarCropperControls || !avatarChooseButton || !avatarSaveButton || !avatarCancelButton ||
+    !avatarZoomOutButton || !avatarZoomInButton || !avatarCropStatus
   ) {
     throw new Error("Professional profile settings could not be initialized.");
   }
 
   let currentUser: User | null = null;
+  let currentDisplayName = "iConi member";
+  let avatarCropSession: AvatarCropSession | null = null;
+  let avatarCropRequest = 0;
   let mutationInFlight = false;
 
   const setStatus = (message: string, isError = false) => {
@@ -145,6 +206,67 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
     pendingRecommendationsStatus.textContent = message;
     pendingRecommendationsStatus.dataset.kind = isError ? "error" : "success";
     pendingRecommendationsStatus.hidden = !message;
+  };
+  const setAvatarStatus = (message: string, isError = false) => {
+    avatarStatus.textContent = message;
+    avatarStatus.dataset.kind = isError ? "error" : "success";
+    avatarStatus.hidden = !message;
+  };
+  const loadAvatar = async () => {
+    if (!supabase || !currentUser) return;
+    const { data: profile, error } = await supabase.from("profiles")
+      .select("full_name,username,avatar_url")
+      .eq("id", currentUser.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!profile) throw new Error("Your profile picture could not be loaded.");
+    const metadataName = typeof currentUser.user_metadata.full_name === "string"
+      ? currentUser.user_metadata.full_name.trim()
+      : typeof currentUser.user_metadata.name === "string"
+        ? currentUser.user_metadata.name.trim()
+        : "";
+    currentDisplayName = typeof profile.full_name === "string" && profile.full_name.trim()
+      ? profile.full_name.trim()
+      : metadataName || profile.username || currentUser.email?.split("@")[0] || "You";
+    setAvatarElement(avatarPreview, currentDisplayName, profile.avatar_url);
+  };
+
+  const startAvatarCrop = async (file: File) => {
+    const requestId = ++avatarCropRequest;
+    avatarCropSession?.destroy();
+    avatarCropSession = null;
+    avatarSaveButton.disabled = true;
+    avatarCropStatus.hidden = true;
+    avatarCropperViewport.hidden = false;
+    avatarCropperControls.hidden = false;
+    try {
+      const session = await createAvatarCropSession(avatarCropImage, file);
+      if (requestId !== avatarCropRequest || !avatarDialog.open) {
+        session.destroy();
+        return;
+      }
+      avatarCropSession = session;
+      avatarSaveButton.disabled = false;
+    } catch (error) {
+      if (requestId !== avatarCropRequest) return;
+      avatarCropperViewport.hidden = true;
+      avatarCropperControls.hidden = true;
+      avatarCropStatus.textContent = error instanceof Error
+        ? error.message
+        : "That image could not be opened. Try another image.";
+      avatarCropStatus.dataset.kind = "error";
+      avatarCropStatus.hidden = false;
+    }
+  };
+
+  const cleanAvatarCrop = () => {
+    avatarCropRequest += 1;
+    avatarCropSession?.destroy();
+    avatarCropSession = null;
+    avatarFileInput.value = "";
+    avatarCropperViewport.hidden = true;
+    avatarCropperControls.hidden = true;
+    avatarSaveButton.disabled = true;
   };
 
   const isExperience = (value: unknown): value is Experience => {
@@ -307,9 +429,9 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
     form.append(dates, textareaField("Description", "description", experience.description));
     const actions = document.createElement("div");
     actions.className = "professional-entry-actions";
-    const save = actionButton("Save changes", "secondary-button", true);
+    const save = actionButton("Save changes", "primary-button", true);
     const remove = actionButton("Delete", "professional-delete-button");
-    actions.append(save, remove);
+    actions.append(remove, save);
     form.append(actions);
     form.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -354,9 +476,9 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
     form.append(years, textareaField("Description", "description", education.description));
     const actions = document.createElement("div");
     actions.className = "professional-entry-actions";
-    const save = actionButton("Save changes", "secondary-button", true);
+    const save = actionButton("Save changes", "primary-button", true);
     const remove = actionButton("Delete", "professional-delete-button");
-    actions.append(save, remove);
+    actions.append(remove, save);
     form.append(actions);
     form.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -390,9 +512,9 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
     const form = document.createElement("form");
     form.className = "professional-skill-editor";
     form.append(inputField("Skill", "name", skill.name, "text", 60, true));
-    const save = actionButton("Save", "secondary-button", true);
+    const save = actionButton("Save", "primary-button", true);
     const remove = actionButton("Delete", "professional-delete-button");
-    form.append(save, remove);
+    form.append(remove, save);
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       if (!form.reportValidity()) return;
@@ -581,12 +703,56 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
       return;
     }
     currentUser = userData.user;
-    await loadSections();
+    avatarChangeButton.disabled = false;
+    await Promise.all([loadSections(), loadAvatar()]);
     await loadPendingRecommendations().catch((error: unknown) => {
       console.error("Could not load recommendation requests:", error);
       setPendingStatus(error instanceof Error ? error.message : "Recommendation requests could not be loaded.", true);
     });
   };
+
+  avatarChangeButton.addEventListener("click", () => avatarFileInput.click());
+  avatarChooseButton.addEventListener("click", () => avatarFileInput.click());
+  avatarCancelButton.addEventListener("click", () => avatarDialog.close());
+  avatarFileInput.addEventListener("change", () => {
+    const file = avatarFileInput.files?.[0];
+    if (!file) return;
+    if (!avatarDialog.open) avatarDialog.showModal();
+    void startAvatarCrop(file);
+  });
+  avatarZoomOutButton.addEventListener("click", () => avatarCropSession?.zoomOut());
+  avatarZoomInButton.addEventListener("click", () => avatarCropSession?.zoomIn());
+  avatarForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!supabase || !currentUser || !avatarCropSession) return;
+    avatarSaveButton.disabled = true;
+    avatarSaveButton.setAttribute("aria-busy", "true");
+    avatarCropStatus.hidden = true;
+    try {
+      const croppedWebP = await avatarCropSession.cropToWebP();
+      const avatarUrl = await uploadAvatarImage(supabase, currentUser.id, croppedWebP);
+      setAvatarElement(avatarPreview, currentDisplayName, avatarUrl);
+      window.dispatchEvent(new CustomEvent("iconi:avatar-updated", {
+        detail: { name: currentDisplayName, avatarUrl },
+      }));
+      window.dispatchEvent(new CustomEvent("iconi:profile-updated"));
+      setAvatarStatus("Profile picture updated.");
+      avatarDialog.close();
+    } catch (error) {
+      console.error("Could not update the profile picture:", error);
+      avatarCropStatus.textContent = error instanceof Error
+        ? error.message
+        : "The profile picture could not be updated.";
+      avatarCropStatus.dataset.kind = "error";
+      avatarCropStatus.hidden = false;
+    } finally {
+      avatarSaveButton.disabled = !avatarCropSession;
+      avatarSaveButton.removeAttribute("aria-busy");
+    }
+  });
+  avatarDialog.addEventListener("close", () => {
+    cleanAvatarCrop();
+  });
 
   experienceAddForm.addEventListener("submit", (event) => {
     event.preventDefault();

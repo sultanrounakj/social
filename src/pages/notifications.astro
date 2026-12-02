@@ -21,8 +21,9 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
     <p id="notifications-status" class="feed-status" role="status" aria-live="polite">Checking your sign-in…</p>
     <p id="notifications-live-status" class="live-update-note" role="status" aria-live="polite"></p>
+    <p id="notifications-announcement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
     <section class="notification-list-card feed-card" aria-label="Recent notifications">
-      <div id="notification-list" class="notification-list"></div>
+      <div id="notification-list" class="notification-list" role="list"></div>
     </section>
   </main>
 </SocialLayout>
@@ -30,8 +31,9 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 <script>
   import type { User } from "@supabase/supabase-js";
   import { supabase } from "../lib/supabase";
+  import { subscribeWithRetry } from "../lib/realtime";
 
-  type NotificationType = "follow_request" | "follow" | "follow_accepted" | "like" | "comment" | "message" | "mention";
+  type NotificationType = "follow_request" | "follow" | "follow_accepted" | "like" | "comment" | "message" | "mention" | "screenshot_alert";
   interface SocialNotification {
     id: string;
     type: NotificationType;
@@ -46,16 +48,18 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
   const status = document.querySelector<HTMLParagraphElement>("#notifications-status");
   const liveStatus = document.querySelector<HTMLParagraphElement>("#notifications-live-status");
+  const announcement = document.querySelector<HTMLParagraphElement>("#notifications-announcement");
   const list = document.querySelector<HTMLDivElement>("#notification-list");
   const markAllButton = document.querySelector<HTMLButtonElement>("#mark-all-read");
   const logoutButton = document.querySelector<HTMLButtonElement>("#social-logout");
 
-  if (!status || !liveStatus || !list || !markAllButton || !logoutButton) {
+  if (!status || !liveStatus || !announcement || !list || !markAllButton || !logoutButton) {
     throw new Error("The notification page could not be initialized.");
   }
 
   let currentUser: User | null = null;
   let refreshTimer: number | undefined;
+  let knownNotificationIds: Set<string> | null = null;
 
   const setStatus = (element: HTMLElement, text: string, kind: "error" | "success" = "error") => {
     element.textContent = text;
@@ -73,7 +77,8 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         || notification.type === "like"
         || notification.type === "comment"
         || notification.type === "message"
-        || notification.type === "mention")
+        || notification.type === "mention"
+        || notification.type === "screenshot_alert")
       && (typeof notification.actor_id === "string" || notification.actor_id === null)
       && typeof notification.actor_name === "string"
       && (typeof notification.actor_handle === "string" || notification.actor_handle === null)
@@ -85,7 +90,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
   const destinationFor = (notification: SocialNotification) => {
     if (notification.type === "follow_request") return "/profile#follow-requests";
-    if (notification.type === "message") return "/messages";
+    if (notification.type === "message" || notification.type === "screenshot_alert") return "/messages";
     if (notification.type === "like" || notification.type === "comment" || notification.type === "mention") {
       return notification.post_id ? `/social#post-${encodeURIComponent(notification.post_id)}` : "/social";
     }
@@ -110,6 +115,8 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         return `${actor} replied to${post}.`;
       case "message":
         return `${actor} sent you a message.`;
+      case "screenshot_alert":
+        return `⚠️ ${actor} took a screenshot of your vanish message.`;
       case "mention":
         return `${actor} mentioned you${notification.post_title ? ` in “${notification.post_title}”` : " in a post"}.`;
     }
@@ -136,6 +143,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     for (const notification of notifications) {
       const link = document.createElement("a");
       link.className = "notification-card";
+      link.setAttribute("role", "listitem");
       link.href = destinationFor(notification);
       if (notification.read_at === null) link.dataset.unread = "true";
 
@@ -192,45 +200,67 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     if (!Array.isArray(data) || !data.every(isNotification)) {
       throw new Error("Notifications returned data in an unexpected format.");
     }
+    const previousNotificationIds = knownNotificationIds;
+    if (previousNotificationIds) {
+      const newNotifications = data.filter((notification) =>
+        !previousNotificationIds.has(notification.id)
+      );
+      announcement.textContent = "";
+      if (newNotifications.length === 1) {
+        announcement.textContent = `New notification: ${messageFor(newNotifications[0])}`;
+      } else if (newNotifications.length > 1) {
+        announcement.textContent = `${newNotifications.length} new notifications.`;
+      }
+    }
+    knownNotificationIds = new Set(data.map((notification) => notification.id));
     renderNotifications(data);
     setStatus(status, "", "success");
   };
 
   const subscribeToNotifications = (userId: string) => {
-    if (!supabase) return;
-    const client = supabase;
-    const channel = client
-      .channel(`notifications-page:${userId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "notifications",
-          filter: `recipient_id=eq.${userId}`,
+    subscribeWithRetry(
+      `notifications-page:${userId}`,
+      (channel) => {
+        channel.on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "notifications",
+            filter: `recipient_id=eq.${userId}`,
+          },
+          () => {
+            window.clearTimeout(refreshTimer);
+            refreshTimer = window.setTimeout(() => {
+              void loadNotifications().catch((error: unknown) => {
+                console.error("Could not refresh notifications:", error);
+                setStatus(status, error instanceof Error ? error.message : "Could not refresh notifications.");
+              });
+            }, 200);
+          },
+        );
+      },
+      {
+        onStatus: (subscriptionStatus) => {
+          if (subscriptionStatus === "SUBSCRIBED") {
+            setStatus(liveStatus, "Notifications update live.", "success");
+          } else if (subscriptionStatus === "OFFLINE") {
+            setStatus(liveStatus, "You’re offline. Notifications will reconnect when your network is back.");
+          } else if (subscriptionStatus === "RETRYING") {
+            setStatus(liveStatus, "Reconnecting to live notifications…");
+          } else if (
+            subscriptionStatus === "CHANNEL_ERROR"
+            || subscriptionStatus === "TIMED_OUT"
+            || subscriptionStatus === "CLOSED"
+          ) {
+            setStatus(liveStatus, "Live notifications disconnected. Reconnecting automatically…");
+          }
         },
-        () => {
-          window.clearTimeout(refreshTimer);
-          refreshTimer = window.setTimeout(() => {
-            void loadNotifications().catch((error: unknown) => {
-              console.error("Could not refresh notifications:", error);
-              setStatus(status, error instanceof Error ? error.message : "Could not refresh notifications.");
-            });
-          }, 200);
-        },
-      )
-      .subscribe((subscriptionStatus, error) => {
-        if (subscriptionStatus === "SUBSCRIBED") {
-          setStatus(liveStatus, "Notifications update live.", "success");
-        } else if (subscriptionStatus === "CHANNEL_ERROR" || subscriptionStatus === "TIMED_OUT") {
-          console.error("Notification Realtime subscription failed:", error);
-          setStatus(liveStatus, "Live notifications are unavailable. Reload to check again.");
-        }
-      });
+      },
+    );
 
     window.addEventListener("pagehide", () => {
       window.clearTimeout(refreshTimer);
-      void client.removeChannel(channel);
     }, { once: true });
   };
 

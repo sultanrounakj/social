@@ -189,8 +189,11 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     createConnectionDegreeBadge,
     isConnectionDegree,
   } from "../lib/connection-degrees";
+  import { updatePageSeo } from "../lib/seo";
   import { supabase } from "../lib/supabase";
+  import { subscribeWithRetry } from "../lib/realtime";
   import { createVerifiedBadge, loadVerifiedProfileIds } from "../lib/verified-badges";
+  import { setAvatarElement } from "../lib/avatar";
 
   interface MemberProfile {
     user_id: string;
@@ -222,6 +225,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     image_path: string;
     order_index: number;
     moderation_status: "ok" | "flagged" | "hidden";
+    alt_text: string;
   }
 
   interface MemberPostInteraction {
@@ -565,6 +569,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
   const renderHighlightCover = async (
     coverUrl: string | null,
+    title: string,
     image: HTMLImageElement,
     fallback: HTMLElement,
   ) => {
@@ -578,6 +583,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       if (!data?.signedUrl) throw new Error("A secure Highlight cover link was not returned.");
       if (!image.isConnected) return;
       image.src = data.signedUrl;
+      image.alt = `Cover image for ${title}`;
       image.hidden = false;
       fallback.hidden = true;
     } catch (error) {
@@ -637,7 +643,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       openButton.append(cover, title, count);
       openButton.addEventListener("click", () => void openHighlightViewer(highlight));
       card.append(openButton);
-      void renderHighlightCover(highlight.cover_url, coverImage, coverFallback);
+      void renderHighlightCover(highlight.cover_url, highlight.title, coverImage, coverFallback);
 
       if (isOwnProfile) {
         const actions = document.createElement("div");
@@ -1217,6 +1223,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       && typeof image.image_path === "string"
       && typeof image.order_index === "number"
       && Number.isInteger(image.order_index)
+      && typeof image.alt_text === "string"
       && (image.moderation_status === "ok" || image.moderation_status === "flagged" || image.moderation_status === "hidden");
   };
 
@@ -1253,6 +1260,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
           image_path: post.image_path,
           order_index: 0,
           moderation_status: post.image_moderation_status,
+          alt_text: "Post image",
         }]
       : []);
 
@@ -1317,7 +1325,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       image.className = coverImage.moderation_status === "flagged"
         ? "explore-grid-image explore-grid-image-blurred"
         : "explore-grid-image";
-      image.alt = "";
+      image.alt = coverImage.alt_text.trim() || `Photo attached to ${post.title}`;
       image.loading = "lazy";
       image.decoding = "async";
       image.hidden = true;
@@ -1458,7 +1466,8 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         image.className = postImage.moderation_status === "flagged"
           ? "explore-post-detail-image explore-grid-image-blurred"
           : "explore-post-detail-image";
-        image.alt = `Photo ${index + 1} of ${images.length} attached to ${post.title}`;
+        image.alt = postImage.alt_text.trim()
+          || `Photo ${index + 1} of ${images.length} attached to ${post.title}`;
         image.loading = "lazy";
         image.decoding = "async";
         image.hidden = true;
@@ -1671,7 +1680,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         const [{ data: imageData, error: imageError }, { data: interactionData, error: interactionError }] =
           await Promise.all([
             supabase.from("post_images")
-              .select("post_id,image_path,order_index,moderation_status")
+              .select("post_id,image_path,order_index,moderation_status,alt_text")
               .in("post_id", postIds)
               .order("order_index", { ascending: true }),
             supabase.rpc("get_social_post_interactions", { p_post_ids: postIds }),
@@ -1925,10 +1934,34 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     }
 
     loadedProfile = data[0];
+    const isPublicProfile = !loadedProfile.is_private && loadedProfile.can_view_posts;
+    const profileUrl = isPublicProfile && loadedProfile.handle
+      ? new URL(`/member/${encodeURIComponent(loadedProfile.handle)}`, window.location.origin).href
+      : window.location.href;
+    const profileDescription = loadedProfile.bio.trim()
+      ? loadedProfile.bio.trim().slice(0, 300)
+      : `View ${loadedProfile.display_name}'s public iConi profile.`;
+    updatePageSeo({
+      title: `${loadedProfile.display_name} | iConi`,
+      description: profileDescription,
+      image: loadedProfile.avatar_url,
+      url: profileUrl,
+      robots: isPublicProfile ? "index, follow" : "noindex, nofollow",
+      structuredData: isPublicProfile
+        ? {
+            "@context": "https://schema.org",
+            "@type": "Person",
+            name: loadedProfile.display_name,
+            description: profileDescription,
+            url: profileUrl,
+            ...(loadedProfile.avatar_url ? { image: loadedProfile.avatar_url } : {}),
+          }
+        : undefined,
+    });
     const verifiedProfileIds = await loadVerifiedProfileIds(supabase, [loadedProfile.user_id]);
     memberCard.hidden = false;
     memberStatus.hidden = true;
-    memberAvatar.textContent = loadedProfile.display_name.trim().charAt(0).toUpperCase() || "i";
+    setAvatarElement(memberAvatar, loadedProfile.display_name, loadedProfile.avatar_url);
     memberName.replaceChildren(document.createTextNode(loadedProfile.display_name));
     if (verifiedProfileIds.has(loadedProfile.user_id)) memberName.append(createVerifiedBadge());
     memberHandle.textContent = loadedProfile.handle ? `@${loadedProfile.handle}` : "iConi member";
@@ -2132,8 +2165,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   };
 
   const subscribeToMemberUpdates = (userId: string) => {
-    const client = supabase;
-    if (!client || !targetUserId) return;
+    if (!supabase || !targetUserId) return;
     const refreshConnections = () => {
       window.clearTimeout(connectionRefreshTimer);
       connectionRefreshTimer = window.setTimeout(() => {
@@ -2153,29 +2185,44 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       }, 250);
     };
 
-    const channel = client
-      .channel(`member-profile:${userId}:${targetUserId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "social_connections", filter: `follower_id=eq.${userId}` },
-        refreshConnections,
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "social_connections", filter: `followee_id=eq.${userId}` },
-        refreshConnections,
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "posts", filter: `author_id=eq.${targetUserId}` },
-        refreshPosts,
-      )
-      .subscribe((status, error) => {
-        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-          console.error("Member profile Realtime subscription failed:", error);
-          setStatus(memberStatus, "Live profile updates are unavailable. Reload to check again.");
-        }
-      });
+    subscribeWithRetry(
+      `member-profile:${userId}:${targetUserId}`,
+      (channel) => {
+        channel
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "social_connections", filter: `follower_id=eq.${userId}` },
+            refreshConnections,
+          )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "social_connections", filter: `followee_id=eq.${userId}` },
+            refreshConnections,
+          )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "posts", filter: `author_id=eq.${targetUserId}` },
+            refreshPosts,
+          );
+      },
+      {
+        onStatus: (status) => {
+          if (status === "SUBSCRIBED") {
+            setStatus(memberStatus, "", "success");
+          } else if (
+            status === "CHANNEL_ERROR"
+            || status === "TIMED_OUT"
+            || status === "CLOSED"
+          ) {
+            setStatus(memberStatus, "Live profile updates disconnected. Reconnecting automatically.");
+          } else if (status === "OFFLINE") {
+            setStatus(memberStatus, "You’re offline. Profile updates will reconnect when your network is back.");
+          } else if (status === "RETRYING") {
+            setStatus(memberStatus, "Reconnecting to live profile updates…");
+          }
+        },
+      },
+    );
 
     window.addEventListener("pagehide", () => {
       window.clearTimeout(connectionRefreshTimer);
@@ -2185,7 +2232,6 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       memberImageObjectUrls.clear();
       for (const objectUrl of memberDialogImageUrls.values()) URL.revokeObjectURL(objectUrl);
       memberDialogImageUrls.clear();
-      void client.removeChannel(channel);
     }, { once: true });
   };
 

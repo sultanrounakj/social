@@ -18,7 +18,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       Loading Explore…
     </p>
 
-    <section class="explore-section" aria-labelledby="trending-hashtags-heading">
+    <section class="explore-section explore-feature-card" aria-labelledby="trending-hashtags-heading">
       <div class="explore-section-heading">
         <div>
           <p class="social-kicker">What's being talked about</p>
@@ -43,7 +43,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       </div>
     </section>
 
-    <section class="explore-section" aria-labelledby="new-voices-heading">
+    <section class="explore-section explore-feature-card" aria-labelledby="new-voices-heading">
       <div class="explore-section-heading">
         <div>
           <p class="social-kicker">New to the community</p>
@@ -78,6 +78,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   import { createPostCarousel, type PostCarouselSlide } from "../lib/post-carousel";
   import { isPostVideoMedia, signPostVideoMediaBatch, type SignedPostVideoMedia } from "../lib/post-videos";
   import { supabase } from "../lib/supabase";
+  import { createAvatarElement } from "../lib/avatar";
   import {
     createVerifiedBadge,
     loadVerifiedPageIds,
@@ -107,6 +108,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     image_path: string;
     order_index: number;
     moderation_status: "ok" | "flagged" | "hidden";
+    alt_text: string;
   }
 
   interface PostInteraction {
@@ -208,6 +210,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       && Number.isInteger(row.order_index)
       && row.order_index >= 0
       && row.order_index <= 9
+      && typeof row.alt_text === "string"
       && (row.moderation_status === "ok"
         || row.moderation_status === "flagged"
         || row.moderation_status === "hidden");
@@ -221,6 +224,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
           image_path: post.image_path,
           order_index: 0,
           moderation_status: post.image_moderation_status,
+          alt_text: "Post image",
         }]
       : []);
 
@@ -277,11 +281,22 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       const link = document.createElement("a");
       link.className = "trending-hashtag";
       link.href = `/hashtag/${encodeURIComponent(hashtag.tag)}`;
+      const label = document.createElement("span");
+      label.className = "trending-hashtag-label";
+      const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      icon.classList.add("trending-hashtag-icon");
+      icon.setAttribute("viewBox", "0 0 24 24");
+      icon.setAttribute("aria-hidden", "true");
+      const iconPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      iconPath.setAttribute("d", "M4 17 10 11l4 4 6-8m-6 0h6v6");
+      icon.append(iconPath);
       const tag = document.createElement("strong");
       tag.textContent = `#${hashtag.tag}`;
       const usage = document.createElement("span");
+      usage.className = "trending-hashtag-usage";
       usage.textContent = `${hashtag.usage_count} ${hashtag.usage_count === 1 ? "post" : "posts"}`;
-      link.append(tag, usage);
+      label.append(icon, tag);
+      link.append(label, usage);
       hashtagsList.append(link);
     });
   };
@@ -295,6 +310,9 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     const title = document.createElement("strong");
     title.className = "explore-grid-title";
     title.textContent = post.title;
+    const excerpt = document.createElement("span");
+    excerpt.className = "explore-grid-excerpt";
+    excerpt.textContent = post.excerpt;
     const author = document.createElement("span");
     author.className = "explore-grid-author";
     author.textContent = post.author_name;
@@ -302,7 +320,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       ? verifiedPageIds.has(post.page_id)
       : verifiedProfileIds.has(post.author_id);
     if (isVerified) author.append(createVerifiedBadge());
-    fallback.append(category, title, author);
+    fallback.append(category, title, excerpt, author);
     return fallback;
   };
 
@@ -505,7 +523,8 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         image.className = postImage.moderation_status === "flagged"
           ? "explore-post-detail-image explore-grid-image-blurred"
           : "explore-post-detail-image";
-        image.alt = `Photo ${index + 1} of ${images.length} attached to ${post.title}`;
+        image.alt = postImage.alt_text.trim()
+          || `Photo ${index + 1} of ${images.length} attached to ${post.title}`;
         image.loading = "lazy";
         image.decoding = "async";
         const loadingMessage = document.createElement("span");
@@ -574,41 +593,43 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       if (!Array.isArray(postData) || !postData.every(isExplorePost)) {
         throw new Error("Explore posts returned data in an unexpected format.");
       }
-      const [batchVerifiedProfileIds, batchVerifiedPageIds] = await Promise.all([
-        loadVerifiedProfileIds(
-          supabase,
-          postData.filter((post) => post.page_id === null).map((post) => post.author_id),
-        ),
-        loadVerifiedPageIds(
-          supabase,
-          postData.flatMap((post) => post.page_id ? [post.page_id] : []),
-        ),
-      ]);
-      batchVerifiedProfileIds.forEach((id) => verifiedProfileIds.add(id));
-      batchVerifiedPageIds.forEach((id) => verifiedPageIds.add(id));
-
       const pagePostImages = new Map<string, ExplorePostImage[]>();
       let interactions: PostInteraction[] = [];
       if (postData.length) {
-        const { data: imageData, error: imageError } = await supabase
-          .from("post_images")
-          .select("post_id,image_path,order_index,moderation_status")
-          .in("post_id", postData.map((post) => post.id))
-          .order("order_index", { ascending: true });
-        if (imageError) throw imageError;
+        const postIds = postData.map((post) => post.id);
+        const [[batchVerifiedProfileIds, batchVerifiedPageIds], imageResult, interactionResult] = await Promise.all([
+          Promise.all([
+            loadVerifiedProfileIds(
+              supabase,
+              postData.filter((post) => post.page_id === null).map((post) => post.author_id),
+            ),
+            loadVerifiedPageIds(
+              supabase,
+              postData.flatMap((post) => post.page_id ? [post.page_id] : []),
+            ),
+          ]),
+          supabase
+            .from("post_images")
+            .select("post_id,image_path,order_index,moderation_status,alt_text")
+            .in("post_id", postIds)
+            .order("order_index", { ascending: true }),
+          supabase.rpc("get_social_post_interactions", { p_post_ids: postIds }),
+        ]);
+        if (imageResult.error) throw imageResult.error;
+        if (interactionResult.error) throw interactionResult.error;
+        const { data: imageData } = imageResult;
         if (!Array.isArray(imageData) || !imageData.every(isExplorePostImage)) {
           throw new Error("Explore image metadata returned data in an unexpected format.");
         }
+        batchVerifiedProfileIds.forEach((id) => verifiedProfileIds.add(id));
+        batchVerifiedPageIds.forEach((id) => verifiedPageIds.add(id));
         imageData.forEach((image) => {
           const images = pagePostImages.get(image.post_id) ?? [];
           images.push(image);
           pagePostImages.set(image.post_id, images);
         });
 
-        const { data, error } = await supabase.rpc("get_social_post_interactions", {
-          p_post_ids: postData.map((post) => post.id),
-        });
-        if (error) throw error;
+        const { data } = interactionResult;
         if (!Array.isArray(data) || !data.every(isPostInteraction)) {
           throw new Error("Explore post interactions returned data in an unexpected format.");
         }
@@ -691,10 +712,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       link.href = voice.username
         ? `/member?u=${encodeURIComponent(voice.username)}`
         : `/member?user=${encodeURIComponent(voice.user_id)}`;
-      const avatar = document.createElement("span");
-      avatar.className = "new-voice-avatar";
-      avatar.setAttribute("aria-hidden", "true");
-      avatar.textContent = voice.display_name.trim().charAt(0).toUpperCase() || "i";
+      const avatar = createAvatarElement(voice.display_name, voice.avatar_url, "new-voice-avatar");
       const copy = document.createElement("span");
       copy.className = "new-voice-copy";
       const name = document.createElement("strong");
@@ -762,25 +780,31 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         }
         if (entry.category === "muted") mutedUserIds.add(entry.user_id);
       }
-      const connectionDegrees = new Map<string, 1 | 2 | 3>();
+      renderHashtags(hashtagResult.data);
+      renderVoices(voiceResult.data, new Map());
+      setStatus("", "success");
+
       if (voiceResult.data.length) {
         const voiceIds = voiceResult.data.map((voice) => voice.user_id);
-        const { data: degreeData, error: degreeError } = await supabase.rpc("get_connection_degrees", {
-          target_ids: voiceIds,
-        });
-        if (degreeError) throw degreeError;
-        if (!Array.isArray(degreeData) || !degreeData.every(isConnectionDegreeResult)) {
-          throw new Error("Connection degrees returned data in an unexpected format.");
-        }
-        degreeData.forEach((row) => {
-          if (voiceIds.includes(row.target_id) && row.connection_degree !== null) {
-            connectionDegrees.set(row.target_id, row.connection_degree);
-          }
-        });
+        void Promise.resolve(supabase.rpc("get_connection_degrees", { target_ids: voiceIds }))
+          .then(({ data, error }) => {
+            if (error) throw error;
+            if (!Array.isArray(data) || !data.every(isConnectionDegreeResult)) {
+              throw new Error("Connection degrees returned data in an unexpected format.");
+            }
+            const connectionDegrees = new Map<string, 1 | 2 | 3>();
+            data.forEach((row) => {
+              if (voiceIds.includes(row.target_id) && row.connection_degree !== null) {
+                connectionDegrees.set(row.target_id, row.connection_degree);
+              }
+            });
+            renderVoices(voiceResult.data, connectionDegrees);
+          })
+          .catch((error: unknown) => {
+            console.error("Could not load Explore connection degrees:", error);
+          });
       }
-      renderHashtags(hashtagResult.data);
-      renderVoices(voiceResult.data, connectionDegrees);
-      setStatus("", "success");
+
       await loadNextPosts();
 
       if (hasMorePosts && "IntersectionObserver" in window) {

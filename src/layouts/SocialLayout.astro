@@ -1,15 +1,80 @@
 ---
 import PwaHead from "../components/PwaHead.astro";
 import PwaControls from "../components/PwaControls.astro";
+import ErrorBoundary from "../components/ErrorBoundary.astro";
+import AccountProtection from "../components/AccountProtection.astro";
+import Onboarding from "../components/Onboarding.astro";
+import Avatar from "../components/Avatar.astro";
+import SiteFooter from "../components/SiteFooter.astro";
 
 interface Props {
   title: string;
   description: string;
-  showFeedToggle?: boolean;
-  activePage?: "feed" | "explore" | "reels" | "profile" | "professional-profile" | "resume-settings" | "saved" | "drafts" | "groups" | "pages" | "events" | "jobs" | "articles" | "notifications" | "messages" | "ai-mates" | "privacy" | "privacy-settings" | "security" | "account" | "notification-settings" | "admin" | "search" | "none";
+  robots?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: string;
+  ogUrl?: string;
+  ogType?: "website" | "article";
+  structuredData?: Record<string, unknown>;
+  activePage?: "feed" | "explore" | "reels" | "arcade" | "profile" | "professional-profile" | "resume-settings" | "saved" | "drafts" | "groups" | "pages" | "events" | "jobs" | "articles" | "notifications" | "messages" | "ai-mates" | "privacy" | "privacy-settings" | "security" | "account" | "notification-settings" | "admin" | "search" | "more" | "none";
 }
 
-const { title, description, showFeedToggle = false, activePage = "feed" } = Astro.props;
+const {
+  title,
+  description,
+  robots = "noindex, nofollow",
+  ogTitle = `${title} | iConi`,
+  ogDescription = description,
+  ogImage = new URL("/iconi-campus.jpg", Astro.site).href,
+  ogUrl = new URL(Astro.url.pathname, Astro.site).href,
+  ogType = "website",
+  structuredData,
+  activePage = "none",
+} = Astro.props;
+const structuredDataMarkup = structuredData
+  ? JSON.stringify(structuredData).replace(/</g, "\\u003c")
+  : null;
+const pathActivePage: Record<string, NonNullable<Props["activePage"]>> = {
+  "/social": "feed",
+  "/explore": "explore",
+  "/reels": "reels",
+  "/arcade": "arcade",
+  "/profile": "profile",
+  "/notifications": "notifications",
+  "/messages": "messages",
+  "/ai-mates": "ai-mates",
+  "/privacy": "privacy",
+  "/settings/privacy": "privacy-settings",
+  "/settings/security": "security",
+  "/settings/account": "account",
+  "/settings/notifications": "notification-settings",
+  "/settings/profile": "professional-profile",
+  "/settings/resume": "resume-settings",
+  "/saved": "saved",
+  "/drafts": "drafts",
+  "/groups": "groups",
+  "/pages": "pages",
+  "/events": "events",
+  "/jobs": "jobs",
+  "/write": "articles",
+  "/search": "search",
+  "/more": "more",
+  "/admin/reports": "admin",
+  "/admin/audit": "admin",
+  "/admin/verify": "admin",
+  "/admin/ai-usage": "admin",
+  "/admin/health": "admin",
+};
+const selectedPage = activePage === "none"
+  ? pathActivePage[Astro.url.pathname] ?? "none"
+  : activePage;
+const isActivePage = (page: NonNullable<Props["activePage"]>) => selectedPage === page;
+const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/jobs", "/write", "/reels", "/arcade", "/ai-mates"]
+  .includes(Astro.url.pathname)
+  || Astro.url.pathname === "/more"
+  || Astro.url.pathname.startsWith("/settings/")
+  || Astro.url.pathname.startsWith("/admin/");
 ---
 
 <!doctype html>
@@ -17,117 +82,294 @@ const { title, description, showFeedToggle = false, activePage = "feed" } = Astr
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex, nofollow" />
+    <meta name="robots" content={robots} />
     <PwaHead />
     <meta name="description" content={description} />
+    <link rel="canonical" href={ogUrl} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content="iConi" />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={ogDescription} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:url" content={ogUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={ogTitle} />
+    <meta name="twitter:description" content={ogDescription} />
+    <meta name="twitter:image" content={ogImage} />
+    {structuredDataMarkup && <script id="page-jsonld" type="application/ld+json" set:html={structuredDataMarkup} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/social.css" />
     <title>{title} | iConi</title>
   </head>
-  <body>
-    <header class="social-header">
-      <a class="social-brand" href="/" aria-label="iConi home">
-        <img src="/icon.svg" width="36" height="36" alt="" />
+  <body class={Astro.url.pathname === "/messages"
+    ? "social-feed-page messages-app-page privacy-check-pending"
+    : "social-feed-page privacy-check-pending"}>
+    <header class="feed-mobile-header">
+      <button id="feed-mobile-menu-button" class="feed-mobile-menu-button" type="button" aria-label="Open navigation menu" aria-controls="feed-sidebar-left" aria-expanded="false">
+        <Avatar id="feed-mobile-avatar" class="feed-account-avatar" name="iConi member" />
+      </button>
+      <a class="feed-mobile-brand" href="/social" aria-label="iConi home">
+        <img src="/icon.svg" width="30" height="30" alt="" />
         <span>iConi</span>
       </a>
-      <form
-        id="global-search-form"
-        class="social-nav-search"
-        action="/search"
-        role="search"
-        data-active={activePage === "search" ? "true" : undefined}
-      >
-        <label class="visually-hidden" for="global-search-input">Search people, posts, and hashtags</label>
-        <input
-          id="global-search-input"
-          name="q"
-          type="search"
-          maxlength="100"
-          placeholder="Search people, posts, hashtags"
-          autocomplete="off"
-          value={Astro.url.pathname === "/search" ? Astro.url.searchParams.get("q") ?? "" : ""}
-        />
-        <button type="submit" aria-label="Search">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="m13 13 4 4"></path></svg>
-        </button>
-      </form>
-      <nav class="social-nav" aria-label="iConi">
-        <a href="/social" aria-current={activePage === "feed" ? "page" : undefined}>Feed</a>
-        <a href="/explore" aria-current={activePage === "explore" ? "page" : undefined}>Explore</a>
-        <a href="/reels" aria-current={activePage === "reels" ? "page" : undefined}>Reels</a>
-        <a id="profile-nav-link" href="/profile" aria-current={activePage === "profile" ? "page" : undefined}>
-          Profile <span id="profile-request-badge" class="nav-badge" aria-label="Pending follow requests" hidden>0</span>
-        </a>
-        <a href="/settings/profile" aria-current={activePage === "professional-profile" ? "page" : undefined}>Professional profile</a>
-        <a href="/settings/resume" aria-current={activePage === "resume-settings" ? "page" : undefined}>Resumes</a>
-        <a href="/saved" aria-current={activePage === "saved" ? "page" : undefined}>Saved</a>
-        <a href="/drafts" aria-current={activePage === "drafts" ? "page" : undefined}>Drafts</a>
-        <a href="/groups" aria-current={activePage === "groups" ? "page" : undefined}>Groups</a>
-        <a href="/pages" aria-current={activePage === "pages" ? "page" : undefined}>Pages</a>
-        <a href="/events" aria-current={activePage === "events" ? "page" : undefined}>Events</a>
-        <a href="/jobs" aria-current={activePage === "jobs" ? "page" : undefined}>Jobs</a>
-        <a href="/write" aria-current={activePage === "articles" ? "page" : undefined}>Write</a>
-        <a id="notification-nav-link" href="/notifications" aria-current={activePage === "notifications" ? "page" : undefined}>
-          <span class="nav-full">Notifications</span><span class="nav-short">Alerts</span>
-          <span id="notification-count-badge" class="nav-badge" aria-label="Unread notifications" hidden>0</span>
-        </a>
-        <a id="messages-nav-link" href="/messages" aria-current={activePage === "messages" ? "page" : undefined}>
-          <span class="nav-full">Messages</span><span class="nav-short">Chat</span>
-          <span id="message-count-badge" class="nav-badge" aria-label="Unread messages" hidden>0</span>
-        </a>
-        <a href="/ai-mates" aria-current={activePage === "ai-mates" ? "page" : undefined}>
-          <span class="nav-full">AI Mates</span><span class="nav-short">AI</span>
-        </a>
-        <a href="/privacy" aria-current={activePage === "privacy" ? "page" : undefined}>Privacy</a>
-        <a href="/settings/privacy" aria-current={activePage === "privacy-settings" ? "page" : undefined}>Close Friends</a>
-        <a href="/settings/security" aria-current={activePage === "security" ? "page" : undefined}>Security</a>
-        <a href="/settings/account" aria-current={activePage === "account" ? "page" : undefined}>Account</a>
-        <a href="/settings/notifications" aria-current={activePage === "notification-settings" ? "page" : undefined}>Alert settings</a>
-        <a id="admin-reports-link" href="/admin/reports" aria-current={activePage === "admin" ? "page" : undefined} hidden>Admin</a>
-        <a id="admin-audit-link" href="/admin/audit" hidden>Audit</a>
-        <a id="admin-verify-link" href="/admin/verify" aria-current={Astro.url.pathname === "/admin/verify" ? "page" : undefined} hidden>Verification</a>
-        <a href="/">About iConi</a>
-      </nav>
-      {showFeedToggle && (
-        <nav id="feed-type-toggle" class="feed-type-toggle" aria-label="Choose feed type">
-          <button type="button" data-feed-type="all" aria-pressed="true">All</button>
-          <button type="button" data-feed-type="professional" aria-pressed="false">Professional</button>
-          <button type="button" data-feed-type="social" aria-pressed="false">Social</button>
-        </nav>
-      )}
-      <span id="social-live-status" class="social-live-status" role="status" aria-live="polite" hidden></span>
-      <button id="social-logout" class="logout-button" type="button">Log out</button>
+      <a class="feed-mobile-settings" href="/settings/account" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v2m0 13v2m8.5-8.5h-2m-13 0h-2m14.5-6-1.4 1.4m-9.2 9.2L6 18m12 0-1.4-1.4m-9.2-9.2L6 6" /><circle cx="12" cy="12" r="4" /></svg>
+      </a>
     </header>
-    <slot />
-    <footer class="social-footer">
-      <span>iConi Social · A community in the making</span>
-      <a href="/">Back to iConi</a>
-    </footer>
+    <button id="feed-mobile-menu-backdrop" class="feed-mobile-menu-backdrop" type="button" aria-label="Close navigation menu" hidden></button>
+    <div class="feed-page-layout">
+      <aside id="feed-sidebar-left" class="feed-sidebar feed-sidebar-left" aria-label="Main navigation" data-mobile-open="false">
+        <a class="feed-sidebar-brand" href="/social" aria-label="iConi home">
+          <img src="/icon.svg" width="38" height="38" alt="" />
+          <span>iConi</span>
+        </a>
+        <button class="feed-mobile-drawer-close" id="feed-mobile-drawer-close" type="button" aria-label="Close navigation menu">×</button>
+        <nav class="feed-sidebar-nav" aria-label="Main">
+          <a href="/social" aria-current={isActivePage("feed") ? "page" : undefined}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10a1 1 0 0 1-1 1h-5.3v-6.5h-4.4V21H4.5a1 1 0 0 1-1-1z" /></svg>
+            <span>Home</span>
+          </a>
+          <a href="/explore" aria-current={isActivePage("explore") ? "page" : undefined}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
+            <span>Explore</span>
+          </a>
+          <a href="/reels" aria-current={isActivePage("reels") ? "page" : undefined}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="m10 9 5 3-5 3zM4.5 8h15M8 4.5l2 3.5m4-3.5 2 3.5" /></svg>
+            <span>Reels</span>
+          </a>
+          <a href="/arcade" aria-current={isActivePage("arcade") ? "page" : undefined}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 3.9 3.1l1 4.2a2 2 0 0 1-3.2 2l-2.2-1.8h-5.1l-2.2 1.8a2 2 0 0 1-3.2-2l1-4.2A4 4 0 0 1 7 8Z" /><path d="M8 11v4m-2-2h4m6-1h.01M18 14h.01" /></svg>
+            <span>Arcade</span>
+          </a>
+          <a id="notification-nav-link" href="/notifications" aria-current={isActivePage("notifications") ? "page" : undefined}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4" /></svg>
+            <span>Notifications</span>
+            <span id="notification-count-badge" class="nav-badge" aria-label="Unread notifications" aria-live="polite" aria-atomic="true" hidden>0</span>
+          </a>
+          <a id="messages-nav-link" href="/messages" aria-current={isActivePage("messages") ? "page" : undefined}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4H12a8 8 0 0 1 8 7.5Z" /><path d="M8 11h.01M12 11h.01M16 11h.01" /></svg>
+            <span>Messages</span>
+            <span id="message-count-badge" class="nav-badge" aria-label="Unread messages" hidden>0</span>
+          </a>
+          <a href="/groups" aria-label="Lists and community spaces" aria-current={isActivePage("groups") ? "page" : undefined}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM8 9h8m-8 4h8m-8 4h5" /></svg>
+            <span>Lists</span>
+          </a>
+          <a href="/saved" aria-current={isActivePage("saved") ? "page" : undefined}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h12v16l-6-4-6 4z" /></svg>
+            <span>Bookmarks</span>
+          </a>
+          <a id="profile-nav-link" href="/profile" aria-current={isActivePage("profile") ? "page" : undefined}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" /></svg>
+            <span>Profile</span>
+            <span id="profile-request-badge" class="nav-badge" aria-label="Pending follow requests" hidden>0</span>
+          </a>
+          <details id="feed-more-menu" class="feed-more-group" open={moreMenuOpen}>
+            <summary aria-label="More navigation options" data-active={moreMenuOpen ? "true" : undefined}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" /></svg>
+              <span>More</span>
+            </summary>
+            <div class="feed-more-panel">
+                <a href="/more" aria-current={isActivePage("more") ? "page" : undefined}>All features</a>
+              <a href="/drafts" aria-current={isActivePage("drafts") ? "page" : undefined}>Drafts</a>
+              <a href="/groups" aria-current={isActivePage("groups") ? "page" : undefined}>Groups</a>
+              <a href="/jobs" aria-current={isActivePage("jobs") ? "page" : undefined}>Jobs</a>
+              <a href="/pages" aria-current={isActivePage("pages") ? "page" : undefined}>Pages</a>
+              <a href="/events" aria-current={isActivePage("events") ? "page" : undefined}>Events</a>
+              <a href="/write" aria-current={isActivePage("articles") ? "page" : undefined}>Articles</a>
+              <a href="/ai-mates" aria-current={isActivePage("ai-mates") ? "page" : undefined}>AI Mates</a>
+              <details class="feed-settings-group" open={Astro.url.pathname.startsWith("/settings/")}>
+                <summary>Settings</summary>
+                <div class="feed-settings-links">
+                  <a href="/settings/profile" aria-current={isActivePage("professional-profile") ? "page" : undefined}>Profile settings</a>
+                  <a href="/settings/notifications" aria-current={isActivePage("notification-settings") ? "page" : undefined}>Notifications</a>
+                  <a href="/settings/privacy" aria-current={isActivePage("privacy-settings") ? "page" : undefined}>Privacy</a>
+                  <a href="/settings/security" aria-current={isActivePage("security") ? "page" : undefined}>Security</a>
+                  <a href="/settings/account" aria-current={isActivePage("account") ? "page" : undefined}>Account</a>
+                  <a href="/settings/resume" aria-current={isActivePage("resume-settings") ? "page" : undefined}>Resumes</a>
+                </div>
+              </details>
+              <section id="feed-admin-tools" class="feed-admin-tools" aria-label="Admin tools" hidden>
+                <h2>Admin Tools</h2>
+                <a id="admin-reports-link" href="/admin/reports" aria-current={isActivePage("admin") && Astro.url.pathname === "/admin/reports" ? "page" : undefined} hidden>Reports</a>
+                <a id="admin-audit-link" href="/admin/audit" aria-current={isActivePage("admin") && Astro.url.pathname === "/admin/audit" ? "page" : undefined} hidden>Audit log</a>
+                <a id="admin-verify-link" href="/admin/verify" aria-current={isActivePage("admin") && Astro.url.pathname === "/admin/verify" ? "page" : undefined} hidden>Verification</a>
+                <a id="admin-ai-usage-link" href="/admin/ai-usage" aria-current={isActivePage("admin") && Astro.url.pathname === "/admin/ai-usage" ? "page" : undefined} hidden>AI usage</a>
+                <a id="admin-health-link" href="/admin/health" aria-current={isActivePage("admin") && Astro.url.pathname === "/admin/health" ? "page" : undefined} hidden>System health</a>
+              </section>
+            </div>
+          </details>
+        </nav>
+        {Astro.url.pathname === "/social"
+          ? <button id="feed-sidebar-post" class="feed-sidebar-post" type="button">Post</button>
+          : <a class="feed-sidebar-post" href="/social#post-excerpt">Post</a>}
+        <button id="panic-lock-button" class="panic-lock-button" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5.5c0 4.7-3.1 7.8-8 9.5-4.9-1.7-8-4.8-8-9.5V6l8-3Z" /><path d="m9 12 2 2 4-4" /></svg>
+          <span>Panic</span>
+        </button>
+        <div class="feed-sidebar-account">
+          <a class="feed-account-profile" href="/profile">
+            <Avatar id="feed-account-avatar" class="feed-account-avatar" name="iConi member" />
+            <span class="feed-account-copy">
+              <strong id="feed-account-name">iConi member</strong>
+              <span id="feed-account-handle">@member</span>
+              <span class="feed-account-xp" id="feed-account-xp">Level 1 · 0 XP</span>
+              <span
+                id="feed-account-xp-bar"
+                class="feed-account-xp-bar"
+                role="progressbar"
+                aria-label="XP progress to next level"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+                aria-valuetext="0 XP"
+              ><span id="feed-account-xp-fill"></span></span>
+              <span id="ghost-mode-indicator" class="ghost-mode-indicator" aria-label="Ghost Mode is active" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a7 7 0 0 0-7 7v10l3-2 4 2 4-2 3 2V10a7 7 0 0 0-7-7Z" /><path d="M9 10h.01M15 10h.01M9 14c1.7 1.4 4.3 1.4 6 0" /></svg>
+                <span>Ghost</span>
+              </span>
+            </span>
+          </a>
+          <details class="feed-account-menu">
+            <summary aria-label="Account options">•••</summary>
+            <div class="feed-account-menu-panel">
+              <a href="/profile">Profile</a>
+              <button id="social-logout" type="button">Log out</button>
+            </div>
+          </details>
+        </div>
+      </aside>
+
+      <slot />
+
+      <aside class="feed-sidebar feed-sidebar-right" aria-label="Community highlights">
+        <form
+          id="global-search-form"
+          class="social-nav-search"
+          action="/search"
+          role="search"
+          data-active={isActivePage("search") ? "true" : undefined}
+        >
+          <label class="visually-hidden" for="global-search-input">Search people, posts, and hashtags</label>
+          <input
+            id="global-search-input"
+            name="q"
+            type="search"
+            maxlength="100"
+            placeholder="Search"
+            autocomplete="off"
+            value={Astro.url.pathname === "/search" ? Astro.url.searchParams.get("q") ?? "" : ""}
+          />
+          <button type="submit" aria-label="Search">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="m13 13 4 4"></path></svg>
+          </button>
+        </form>
+        <section class="feed-aside-card feed-widget">
+          <div class="feed-widget-heading">
+            <h2>Trends for you</h2>
+          </div>
+          <ol id="feed-trending-tags" class="feed-trending-tags" aria-live="polite">
+            <li class="feed-widget-empty">Explore topics and hashtags from the community.</li>
+          </ol>
+          <a class="feed-widget-more" href="/explore">Show more</a>
+        </section>
+        <section class="feed-aside-card feed-widget">
+          <div class="feed-widget-heading">
+            <h2>Who to follow</h2>
+          </div>
+          <div id="feed-follow-suggestions" class="feed-follow-suggestions" aria-live="polite">
+            <p class="feed-widget-empty">Find people through Search and Explore.</p>
+          </div>
+          <a class="feed-widget-more" href="/search">Show more</a>
+        </section>
+        <section class="feed-aside-card feed-widget">
+          <div class="feed-widget-heading"><h2>Upcoming events</h2></div>
+          <div id="feed-upcoming-events" class="feed-upcoming-events" aria-live="polite">
+            <p class="feed-widget-empty">Discover events happening in your community.</p>
+          </div>
+          <a class="feed-widget-more" href="/events">Show more</a>
+        </section>
+        <p class="feed-sidebar-footer">iConi Social · A community in the making</p>
+      </aside>
+    </div>
+    <SiteFooter />
+    <nav class="feed-bottom-nav" aria-label="Mobile navigation">
+      <a href="/social" aria-current={isActivePage("feed") ? "page" : undefined}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10a1 1 0 0 1-1 1h-5.3v-6.5h-4.4V21H4.5a1 1 0 0 1-1-1z" /></svg>
+        <span>Home</span>
+      </a>
+      <a href="/search" aria-current={isActivePage("search") ? "page" : undefined}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
+        <span>Search</span>
+      </a>
+      <a href="/groups" aria-current={isActivePage("groups") ? "page" : undefined}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5S9.6 5.8 12 3.5Z" /></svg>
+        <span>Spaces</span>
+      </a>
+      <a href="/notifications" aria-current={isActivePage("notifications") ? "page" : undefined}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4" /></svg>
+        <span>Notifications</span>
+      </a>
+      <a href="/messages" aria-current={isActivePage("messages") ? "page" : undefined}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4H12a8 8 0 0 1 8 7.5Z" /></svg>
+        <span>Messages</span>
+      </a>
+    </nav>
+    <span id="social-live-status" class="social-live-status" role="status" aria-live="polite" hidden></span>
+    <div id="xp-level-toast" class="xp-level-toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+    <ErrorBoundary />
     <PwaControls />
+    <AccountProtection />
+    <Onboarding />
   </body>
 </html>
 
 <script>
+  import { ensureProfileForUser } from "../lib/profile";
   import { supabase } from "../lib/supabase";
+  import { subscribeWithRetry } from "../lib/realtime";
+  import { getXpProgress } from "../lib/xp";
+  import { setAvatarElement } from "../lib/avatar";
 
   const badge = document.querySelector<HTMLSpanElement>("#profile-request-badge");
   const notificationBadge = document.querySelector<HTMLSpanElement>("#notification-count-badge");
   const messageBadge = document.querySelector<HTMLSpanElement>("#message-count-badge");
   const liveStatus = document.querySelector<HTMLSpanElement>("#social-live-status");
+  const xpLevelToast = document.querySelector<HTMLDivElement>("#xp-level-toast");
+  const accountXp = document.querySelector<HTMLElement>("#feed-account-xp");
+  const accountXpBar = document.querySelector<HTMLElement>("#feed-account-xp-bar");
+  const accountXpFill = document.querySelector<HTMLElement>("#feed-account-xp-fill");
   const adminReportsLink = document.querySelector<HTMLAnchorElement>("#admin-reports-link");
   const adminAuditLink = document.querySelector<HTMLAnchorElement>("#admin-audit-link");
   const adminVerifyLink = document.querySelector<HTMLAnchorElement>("#admin-verify-link");
+  const adminAIUsageLink = document.querySelector<HTMLAnchorElement>("#admin-ai-usage-link");
+  const adminHealthLink = document.querySelector<HTMLAnchorElement>("#admin-health-link");
+  const feedAdminTools = document.querySelector<HTMLElement>("#feed-admin-tools");
+  const leftSidebar = document.querySelector<HTMLElement>("#feed-sidebar-left");
+  const mobileMenuButton = document.querySelector<HTMLButtonElement>("#feed-mobile-menu-button");
+  const mobileMenuCloseButton = document.querySelector<HTMLButtonElement>("#feed-mobile-drawer-close");
+  const mobileMenuBackdrop = document.querySelector<HTMLButtonElement>("#feed-mobile-menu-backdrop");
+  const accountName = document.querySelector<HTMLElement>("#feed-account-name");
+  const accountHandle = document.querySelector<HTMLElement>("#feed-account-handle");
+  const accountAvatars = Array.from(document.querySelectorAll<HTMLElement>(".feed-account-avatar"));
+  const logoutButtons = Array.from(document.querySelectorAll<HTMLButtonElement>(
+    "#social-logout",
+  ));
   let messageFeaturesAvailable = false;
+  let refreshAccountForUser: (() => Promise<void>) | undefined;
 
   if (
-    !badge || !notificationBadge || !messageBadge || !liveStatus ||
-    !adminReportsLink || !adminAuditLink || !adminVerifyLink
+    !badge || !notificationBadge || !messageBadge || !liveStatus || !xpLevelToast ||
+    !accountXp || !accountXpBar || !accountXpFill ||
+    !adminReportsLink || !adminAuditLink || !adminVerifyLink || !adminAIUsageLink || !adminHealthLink ||
+    !leftSidebar || !mobileMenuButton || !mobileMenuCloseButton || !mobileMenuBackdrop ||
+    !accountName || !accountHandle || accountAvatars.length === 0
   ) {
     throw new Error("The iConi live-update controls could not be initialized.");
   }
@@ -136,14 +378,193 @@ const { title, description, showFeedToggle = false, activePage = "feed" } = Astr
     liveStatus.textContent = text;
     liveStatus.hidden = !text;
   };
+  let accountLevel: number | null = null;
+  let levelToastTimer: number | undefined;
+  const updateAccountXp = (xpPoints: number, storedLevel: number) => {
+    if (!Number.isSafeInteger(xpPoints) || xpPoints < 0 || !Number.isSafeInteger(storedLevel) || storedLevel < 1) {
+      throw new Error("Your XP progress returned invalid data.");
+    }
+    const progress = getXpProgress(xpPoints);
+    if (progress.level !== storedLevel) {
+      throw new Error("Your XP total and level are out of sync.");
+    }
+    const previousLevel = accountLevel;
+    accountLevel = storedLevel;
+    accountXp.textContent = `Level ${storedLevel} · ${xpPoints.toLocaleString()} XP`;
+    const progressValue = Math.round(progress.progressPercent);
+    accountXpBar.setAttribute("aria-valuenow", String(progressValue));
+    accountXpBar.setAttribute(
+      "aria-valuetext",
+      `${xpPoints} XP, level ${storedLevel}; ${progress.nextLevelFloor - xpPoints} XP to level ${storedLevel + 1}`,
+    );
+    accountXpFill.style.width = `${progress.progressPercent}%`;
+    if (previousLevel !== null && storedLevel > previousLevel) {
+      xpLevelToast.textContent = `You leveled up to Level ${storedLevel}! 🎉`;
+      xpLevelToast.hidden = false;
+      if (levelToastTimer !== undefined) window.clearTimeout(levelToastTimer);
+      levelToastTimer = window.setTimeout(() => {
+        xpLevelToast.hidden = true;
+      }, 6_000);
+    }
+  };
+
+  const setMobileMenuOpen = (open: boolean) => {
+    leftSidebar.dataset.mobileOpen = String(open);
+    mobileMenuButton.setAttribute("aria-expanded", String(open));
+    mobileMenuButton.setAttribute("aria-label", open ? "Close navigation menu" : "Open navigation menu");
+    mobileMenuBackdrop.hidden = !open;
+    document.body.classList.toggle("feed-mobile-menu-open", open);
+    if (open) {
+      leftSidebar.querySelector<HTMLElement>(".feed-sidebar-nav a")?.focus();
+    } else {
+      mobileMenuButton.focus();
+    }
+  };
+  mobileMenuButton.addEventListener("click", () => {
+    setMobileMenuOpen(leftSidebar.dataset.mobileOpen !== "true");
+  });
+  mobileMenuCloseButton.addEventListener("click", () => setMobileMenuOpen(false));
+  mobileMenuBackdrop.addEventListener("click", () => setMobileMenuOpen(false));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && leftSidebar.dataset.mobileOpen === "true") {
+      setMobileMenuOpen(false);
+    }
+  });
+
+  const setAccountAvatar = (name: string, url: string | null) => {
+    for (const avatar of accountAvatars) {
+      setAvatarElement(avatar, name, url);
+    }
+  };
+  window.addEventListener("iconi:avatar-updated", (event) => {
+    if (!(event instanceof CustomEvent) || typeof event.detail !== "object" || event.detail === null) return;
+    const detail = event.detail as { name?: unknown; avatarUrl?: unknown };
+    if (typeof detail.name !== "string" || typeof detail.avatarUrl !== "string") return;
+    accountName.textContent = detail.name;
+    setAccountAvatar(detail.name, detail.avatarUrl);
+  });
+  const refreshProfileDetails = () => {
+    void refreshAccountForUser?.().catch((error: unknown) => {
+      console.error("Could not refresh sidebar profile details:", error);
+      setLiveStatus("Your account details could not be refreshed.");
+    });
+  };
+  window.addEventListener("iconi:profile-updated", refreshProfileDetails);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshProfileDetails();
+  });
+
+  const globalSearchForm = document.querySelector<HTMLFormElement>("#global-search-form");
+  const globalSearchInput = document.querySelector<HTMLInputElement>("#global-search-input");
+  if (globalSearchForm && globalSearchInput) {
+    let searchDebounce: number | undefined;
+    globalSearchForm.addEventListener("submit", () => {
+      if (searchDebounce !== undefined) window.clearTimeout(searchDebounce);
+    });
+    globalSearchInput.addEventListener("input", () => {
+      if (searchDebounce !== undefined) window.clearTimeout(searchDebounce);
+      if (window.location.pathname === "/search") return;
+      const query = globalSearchInput.value.trim();
+      if (query.length < 2) return;
+      searchDebounce = window.setTimeout(() => {
+        if (globalSearchInput.value.trim() !== query) return;
+        window.location.assign(`/search?q=${encodeURIComponent(query)}`);
+      }, 300);
+    });
+  }
 
   const client = supabase;
+  logoutButtons.forEach((button) => {
+    button.addEventListener("click", async () => {
+      if (!client) {
+        setLiveStatus("Logout is unavailable because Supabase is not configured.");
+        return;
+      }
+      logoutButtons.forEach((logoutButton) => {
+        logoutButton.disabled = true;
+      });
+      try {
+        const { error } = await client.auth.signOut();
+        if (error) throw error;
+        window.location.assign("/login");
+      } catch (error) {
+        console.error("Could not log out:", error);
+        setLiveStatus(`Could not log out: ${error instanceof Error ? error.message : "Please try again."}`);
+        logoutButtons.forEach((logoutButton) => {
+          logoutButton.disabled = false;
+        });
+      }
+    });
+  });
+
   if (client) {
     const initializeRequestBadge = async () => {
       const { data: sessionData, error: sessionError } = await client.auth.getSession();
       if (sessionError) throw sessionError;
-      const user = sessionData.session?.user;
+      const sessionUser = sessionData.session?.user;
+      if (!sessionUser) return;
+      const { data: userData, error: userError } = await client.auth.getUser();
+      if (userError) throw userError;
+      const user = userData.user;
       if (!user) return;
+      if (user.id !== sessionUser.id) throw new Error("The active account changed while loading.");
+      await ensureProfileForUser(user);
+
+      const metadataName = typeof user.user_metadata.full_name === "string" && user.user_metadata.full_name.trim()
+        ? user.user_metadata.full_name.trim()
+        : typeof user.user_metadata.name === "string" && user.user_metadata.name.trim()
+          ? user.user_metadata.name.trim()
+          : user.email?.split("@")[0] || "You";
+      accountName.textContent = metadataName;
+      accountHandle.textContent = user.email ? `@${user.email.split("@")[0]}` : "@member";
+      setAccountAvatar(metadataName, null);
+
+      const refreshAccount = async () => {
+        const { data: profile, error } = await client
+          .from("profiles")
+          .select("full_name, username, avatar_url, xp_points, level")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (error) throw error;
+        if (
+          !profile
+          || typeof profile.xp_points !== "number"
+          || typeof profile.level !== "number"
+        ) {
+          throw new Error("Your XP progress could not be loaded.");
+        }
+        updateAccountXp(profile.xp_points, profile.level);
+        const displayName = typeof profile?.full_name === "string" && profile.full_name.trim()
+          ? profile.full_name.trim()
+          : metadataName;
+        const username = typeof profile?.username === "string" && profile.username.trim()
+          ? profile.username.trim()
+          : user.email?.split("@")[0] ?? "member";
+        accountName.textContent = displayName;
+        accountHandle.textContent = `@${username}`;
+        let avatarUrl: string | null = null;
+        if (typeof profile?.avatar_url === "string" && profile.avatar_url) {
+          try {
+            const parsedAvatarUrl = new URL(profile.avatar_url, window.location.origin);
+            if (parsedAvatarUrl.protocol === "https:" || parsedAvatarUrl.origin === window.location.origin) {
+              avatarUrl = parsedAvatarUrl.href;
+            }
+          } catch {
+            avatarUrl = null;
+          }
+        }
+        setAccountAvatar(displayName, avatarUrl);
+      };
+      refreshAccountForUser = refreshAccount;
+      client.auth.onAuthStateChange((event, updatedSession) => {
+        if (event === "USER_UPDATED" && updatedSession?.user.id === user.id) {
+          window.setTimeout(refreshProfileDetails, 0);
+        }
+      });
+      await refreshAccount().catch((error: unknown) => {
+        console.error("Could not load sidebar account details:", error);
+        setLiveStatus("Your account details could not be loaded.");
+      });
 
       const refreshBadge = async () => {
         const { count, error } = await client
@@ -214,6 +635,9 @@ const { title, description, showFeedToggle = false, activePage = "feed" } = Astr
         adminReportsLink.hidden = isAdmin !== true;
         adminAuditLink.hidden = isAdmin !== true;
         adminVerifyLink.hidden = isAdmin !== true;
+        adminAIUsageLink.hidden = isAdmin !== true;
+        adminHealthLink.hidden = isAdmin !== true;
+        if (feedAdminTools) feedAdminTools.hidden = isAdmin !== true;
       };
 
       await Promise.all([refreshBadge(), refreshNotificationBadge(), refreshAdminLink()]);
@@ -221,64 +645,87 @@ const { title, description, showFeedToggle = false, activePage = "feed" } = Astr
         console.error("Could not refresh the unread-message badge:", error);
         setLiveStatus("Live message updates are unavailable. Refresh to check again.");
       });
-      const channel = client
-        .channel(`profile-request-badge:${user.id}`)
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "social_connections",
-            filter: `followee_id=eq.${user.id}`,
-          },
-          () => {
-            void refreshBadge().catch((error: unknown) => {
-              console.error("Could not refresh the follow-request badge:", error);
-              setLiveStatus("Live request updates are unavailable. Refresh to check again.");
-            });
-          },
-        )
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "notifications",
-            filter: `recipient_id=eq.${user.id}`,
-          },
-          () => {
-            void refreshNotificationBadge().catch((error: unknown) => {
-              console.error("Could not refresh the notification badge:", error);
-              setLiveStatus("Live notification updates are unavailable. Refresh to check again.");
-            });
-          },
-        );
+      subscribeWithRetry(
+        `profile-request-badge:${user.id}`,
+        (channel) => {
+          channel
+            .on(
+              "postgres_changes",
+              {
+                event: "*",
+                schema: "public",
+                table: "social_connections",
+                filter: `followee_id=eq.${user.id}`,
+              },
+              () => {
+                void refreshBadge().catch((error: unknown) => {
+                  console.error("Could not refresh the follow-request badge:", error);
+                  setLiveStatus("Live request updates could not refresh.");
+                });
+              },
+            )
+            .on(
+              "postgres_changes",
+              {
+                event: "*",
+                schema: "public",
+                table: "notifications",
+                filter: `recipient_id=eq.${user.id}`,
+              },
+              () => {
+                void refreshNotificationBadge().catch((error: unknown) => {
+                  console.error("Could not refresh the notification badge:", error);
+                  setLiveStatus("Live notification updates could not refresh.");
+                });
+              },
+            );
+          channel.on(
+            "postgres_changes",
+            {
+              event: "INSERT",
+              schema: "public",
+              table: "xp_awards",
+              filter: `user_id=eq.${user.id}`,
+            },
+            () => {
+              void refreshAccount().catch((error: unknown) => {
+                console.error("Could not refresh sidebar XP progress:", error);
+                setLiveStatus("Your XP progress could not be refreshed.");
+              });
+            },
+          );
 
-      if (messageFeaturesAvailable) {
-        channel.on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "direct_messages" },
-          () => {
-            void refreshMessageBadge().catch((error: unknown) => {
-              console.error("Could not refresh the unread-message badge:", error);
-              setLiveStatus("Live message updates are unavailable. Refresh to check again.");
-            });
-          },
-        );
-      }
-
-      channel.subscribe((status, error) => {
-          if (status === "SUBSCRIBED") {
-            if (messageFeaturesAvailable) setLiveStatus("");
-          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-            console.error("Follow-request Realtime subscription failed:", error);
-            setLiveStatus("Live request updates are unavailable. Refresh to check again.");
+          if (messageFeaturesAvailable) {
+            channel.on(
+              "postgres_changes",
+              { event: "*", schema: "public", table: "direct_messages" },
+              () => {
+                void refreshMessageBadge().catch((error: unknown) => {
+                  console.error("Could not refresh the unread-message badge:", error);
+                  setLiveStatus("Live message badge could not refresh.");
+                });
+              },
+            );
           }
-        });
-
-      window.addEventListener("pagehide", () => {
-        void client.removeChannel(channel);
-      }, { once: true });
+        },
+        {
+          onStatus: (status) => {
+            if (status === "SUBSCRIBED") {
+              if (messageFeaturesAvailable) setLiveStatus("");
+            } else if (status === "OFFLINE") {
+              setLiveStatus("You’re offline. Live updates will reconnect when your network is back.");
+            } else if (status === "RETRYING") {
+              setLiveStatus("Reconnecting to live updates…");
+            } else if (
+              status === "CHANNEL_ERROR"
+              || status === "TIMED_OUT"
+              || status === "CLOSED"
+            ) {
+              setLiveStatus("Live updates disconnected. Reconnecting automatically.");
+            }
+          },
+        },
+      );
     };
 
     void initializeRequestBadge().catch((error: unknown) => {

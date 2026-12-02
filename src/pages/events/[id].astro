@@ -102,6 +102,7 @@ if (!id) throw new Error("An event URL is required.");
 
 <script>
   import { edgeFunctionMessage, rateLimitMessage } from "../../lib/edge-function";
+  import { subscribeWithRetry, type RealtimeSubscription } from "../../lib/realtime";
   import { supabase } from "../../lib/supabase";
 
   type RsvpStatus = "going" | "interested" | "not_going";
@@ -207,7 +208,7 @@ if (!id) throw new Error("An event URL is required.");
   let eventRow: EventRow | null = null;
   let access: EventAccess = { can_manage: false, my_status: null };
   let userIsSignedIn = false;
-  let eventChannel: ReturnType<NonNullable<typeof supabase>["channel"]> | null = null;
+  let eventSubscription: RealtimeSubscription | null = null;
   let refreshCountsTimer = 0;
   let pollCountsTimer = 0;
 
@@ -411,8 +412,8 @@ if (!id) throw new Error("An event URL is required.");
         access.my_status = value;
         renderRsvpActions();
         await loadCountsAndAttendees();
-        if (eventChannel) {
-          const sendStatus = await eventChannel.send({
+        if (eventSubscription?.channel) {
+          const sendStatus = await eventSubscription.channel.send({
             type: "broadcast",
             event: "rsvp_changed",
             payload: {},
@@ -609,23 +610,38 @@ if (!id) throw new Error("An event URL is required.");
     content.hidden = false;
     setStatus(status, "");
     await loadCountsAndAttendees();
-    if (!eventChannel) {
-      eventChannel = supabase.channel(`event-rsvp-${eventId}`, {
-        config: { broadcast: { self: false } },
-      }).on("broadcast", { event: "rsvp_changed" }, () => {
-        window.clearTimeout(refreshCountsTimer);
-        refreshCountsTimer = window.setTimeout(() => {
-          void loadCountsAndAttendees().catch((error: unknown) => {
-            console.error("Could not refresh event RSVP data:", error);
+    if (!eventSubscription) {
+      eventSubscription = subscribeWithRetry(
+        `event-rsvp-${eventId}`,
+        (channel) => {
+          channel.on("broadcast", { event: "rsvp_changed" }, () => {
+            window.clearTimeout(refreshCountsTimer);
+            refreshCountsTimer = window.setTimeout(() => {
+              void loadCountsAndAttendees().catch((error: unknown) => {
+                console.error("Could not refresh event RSVP data:", error);
+              });
+            }, 200);
           });
-        }, 200);
-      });
-      eventChannel.subscribe((channelStatus: string) => {
-        if (channelStatus === "CHANNEL_ERROR" || channelStatus === "TIMED_OUT") {
-          console.error("Event RSVP live updates are unavailable:", channelStatus);
-          liveLabel.textContent = "Counts refresh periodically";
-        }
-      });
+        },
+        {
+          channelOptions: { config: { broadcast: { self: false } } },
+          onStatus: (channelStatus) => {
+            if (channelStatus === "SUBSCRIBED") {
+              liveLabel.textContent = "Live RSVP counts";
+            } else if (channelStatus === "OFFLINE") {
+              liveLabel.textContent = "Offline — counts will reconnect automatically";
+            } else if (channelStatus === "RETRYING") {
+              liveLabel.textContent = "Reconnecting live RSVP counts…";
+            } else if (
+              channelStatus === "CHANNEL_ERROR"
+              || channelStatus === "TIMED_OUT"
+              || channelStatus === "CLOSED"
+            ) {
+              liveLabel.textContent = "Reconnecting live RSVP counts…";
+            }
+          },
+        },
+      );
       pollCountsTimer = window.setInterval(() => {
         void loadCountsAndAttendees().catch((error: unknown) => {
           console.error("Could not refresh event RSVP data:", error);
@@ -725,7 +741,6 @@ if (!id) throw new Error("An event URL is required.");
   window.addEventListener("pagehide", () => {
     window.clearTimeout(refreshCountsTimer);
     window.clearInterval(pollCountsTimer);
-    if (eventChannel) void eventChannel.unsubscribe();
   }, { once: true });
 </script>
 
@@ -743,7 +758,7 @@ if (!id) throw new Error("An event URL is required.");
   .event-host-avatar { display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center; overflow: hidden; border-radius: 12px; background: #eef0ff; color: #4b59d9; font: 800 13px "Bricolage Grotesque", sans-serif; }
   .event-host-avatar img, .event-attendee-avatar img { width: 100%; height: 100%; object-fit: cover; }
   .event-host-copy { display: grid; gap: 3px; }
-  .event-host-copy small { color: #9297a5; font-size: 7px; }
+  .event-host-copy small { color: #626879; font-size: 7px; }
   .event-host-copy a, .event-host-copy strong { color: #3d4356; font-size: 9px; font-weight: 800; }
   .event-detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; align-items: start; gap: 15px; margin-top: 15px; }
   .event-detail-grid[hidden] { display: none; }
@@ -751,7 +766,7 @@ if (!id) throw new Error("An event URL is required.");
   .event-description { margin: 0; color: #707688; font-size: 10px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
   .event-datetime { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 17px; padding-top: 13px; border-top: 1px solid #eef0f4; }
   .event-datetime > div { display: grid; gap: 5px; }
-  .event-datetime span { color: #9297a5; font-size: 8px; font-weight: 800; }
+  .event-datetime span { color: #626879; font-size: 8px; font-weight: 800; }
   .event-datetime time { color: #43495c; font-size: 9px; line-height: 1.5; }
   .event-rsvp-heading, .event-attendees-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .event-rsvp-heading .feed-card-heading, .event-attendees-heading .feed-card-heading { margin-bottom: 10px; }
@@ -760,13 +775,13 @@ if (!id) throw new Error("An event URL is required.");
   .event-rsvp-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #eef0f4; }
   .event-rsvp-counts > div { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border-radius: 9px; background: #f8f9fc; }
   .event-rsvp-counts strong { color: #30364a; font: 700 17px "Bricolage Grotesque", sans-serif; }
-  .event-rsvp-counts span { color: #858b9a; font-size: 7px; font-weight: 800; }
+  .event-rsvp-counts span { color: #626879; font-size: 7px; font-weight: 800; }
   .event-attendees-list { display: grid; gap: 7px; }
   .event-attendee-row { display: flex; min-width: 0; align-items: center; gap: 8px; padding: 8px; border: 1px solid #eef0f4; border-radius: 9px; }
   .event-attendee-avatar { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; overflow: hidden; border-radius: 11px; background: #eef0ff; color: #4b59d9; font: 800 11px "Bricolage Grotesque", sans-serif; }
   .event-attendee-identity { display: grid; min-width: 0; flex: 1 1 auto; gap: 3px; }
   .event-attendee-identity strong { overflow: hidden; color: #3a4052; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
-  .event-attendee-identity small { color: #9297a5; font-size: 7px; }
+  .event-attendee-identity small { color: #626879; font-size: 7px; }
   .event-attendee-rsvp { color: #71788b; font-size: 7px; font-weight: 800; text-transform: capitalize; }
   .event-discussion-form, .event-edit-form { display: grid; gap: 9px; margin-bottom: 13px; }
   .event-discussion-form input, .event-discussion-form textarea, .event-edit-form input, .event-edit-form textarea { width: 100%; min-height: 38px; padding: 9px 10px; border: 1px solid #e1e3ea; border-radius: 8px; background: white; color: #171a2c; font-size: 9px; }

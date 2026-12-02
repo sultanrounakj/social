@@ -1,0 +1,28 @@
+---
+interface Props {
+  pageClass?: string;
+}
+
+const { pageClass = "" } = Astro.props;
+const links = [
+  { label: "Account", href: "/settings/account" },
+  { label: "Profile", href: "/settings/profile" },
+  { label: "Privacy", href: "/settings/privacy" },
+  { label: "Notifications", href: "/settings/notifications" },
+  { label: "Security", href: "/settings/security" },
+  { label: "Resumes", href: "/settings/resume" },
+];
+const classes = ["social-main", "settings-dashboard", pageClass].filter(Boolean).join(" ");
+---
+
+<div class={classes}>
+  <nav class="settings-section-nav" aria-label="Settings sections">
+    <h2>Settings</h2>
+    {links.map(({ label, href }) => (
+      <a href={href} aria-current={Astro.url.pathname === href ? "page" : undefined}>{label}</a>
+    ))}
+  </nav>
+  <div class="settings-dashboard-content">
+    <slot />
+  </div>
+</div>

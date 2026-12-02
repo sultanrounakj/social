@@ -1,0 +1,93 @@
+---
+import SocialLayout from "../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="iConi Arcade"
+  description="A preview of the iConi Arcade, with community challenges and lightweight games coming soon."
+  activePage="arcade"
+>
+  <main class="social-main arcade-main">
+    <header class="arcade-page-heading">
+      <p class="social-kicker">Play, together</p>
+      <h1 id="arcade-heading">iConi Arcade</h1>
+      <p>Small, thoughtful ways to take a break and connect with the community.</p>
+    </header>
+
+    <section class="feed-card arcade-coming-soon" aria-labelledby="arcade-coming-heading">
+      <span class="arcade-coming-label">Coming soon</span>
+      <h2 id="arcade-coming-heading">A little more play is on its way.</h2>
+      <p>Community challenges and friendly games are in the works. Your profile achievements will live here too.</p>
+    </section>
+
+    <section class="feed-card arcade-game-card" aria-labelledby="arcade-game-heading">
+      <div class="arcade-game-heading">
+        <div>
+          <p class="social-kicker">Quick break</p>
+          <h2 id="arcade-game-heading">Tap Sprint</h2>
+        </div>
+        <span class="arcade-game-duration">10 seconds</span>
+      </div>
+      <p>See how many taps you can fit into a short sprint. This mini-game is just for fun and does not change your XP.</p>
+      <div class="arcade-game-controls">
+        <button id="arcade-start" class="primary-button" type="button">Start sprint</button>
+        <button id="arcade-tap" class="arcade-tap-button" type="button" disabled>Tap</button>
+      </div>
+      <div class="arcade-game-result">
+        <strong id="arcade-score">0</strong>
+        <span>taps</span>
+        <span id="arcade-time-left" class="arcade-time-left">Ready when you are</span>
+      </div>
+      <p id="arcade-game-status" class="arcade-game-status" role="status" aria-live="polite">
+        Press Start sprint when you’re ready.
+      </p>
+    </section>
+  </main>
+</SocialLayout>
+
+<script>
+  const startButton = document.querySelector<HTMLButtonElement>("#arcade-start");
+  const tapButton = document.querySelector<HTMLButtonElement>("#arcade-tap");
+  const scoreLabel = document.querySelector<HTMLElement>("#arcade-score");
+  const timeLabel = document.querySelector<HTMLElement>("#arcade-time-left");
+  const statusLabel = document.querySelector<HTMLParagraphElement>("#arcade-game-status");
+
+  if (!startButton || !tapButton || !scoreLabel || !timeLabel || !statusLabel) {
+    throw new Error("The Arcade mini-game could not be initialized.");
+  }
+
+  let score = 0;
+  let timer: number | undefined;
+  startButton.addEventListener("click", () => {
+    if (timer !== undefined) window.clearInterval(timer);
+    score = 0;
+    scoreLabel.textContent = "0";
+    let remainingSeconds = 10;
+    timeLabel.textContent = `${remainingSeconds} seconds left`;
+    statusLabel.textContent = "Sprint started. Tap as quickly as you like.";
+    startButton.disabled = true;
+    tapButton.disabled = false;
+    tapButton.focus();
+
+    timer = window.setInterval(() => {
+      remainingSeconds -= 1;
+      if (remainingSeconds <= 0) {
+        if (timer !== undefined) window.clearInterval(timer);
+        timer = undefined;
+        timeLabel.textContent = "Sprint complete";
+        statusLabel.textContent = `Sprint complete. You tapped ${score} ${score === 1 ? "time" : "times"}.`;
+        startButton.disabled = false;
+        tapButton.disabled = true;
+        startButton.focus();
+        return;
+      }
+      timeLabel.textContent = `${remainingSeconds} seconds left`;
+    }, 1_000);
+  });
+
+  tapButton.addEventListener("click", () => {
+    if (tapButton.disabled) return;
+    score += 1;
+    scoreLabel.textContent = String(score);
+  });
+</script>

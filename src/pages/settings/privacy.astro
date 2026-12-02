@@ -1,5 +1,6 @@
 ---
 import SocialLayout from "../../layouts/SocialLayout.astro";
+import SettingsDashboard from "../../components/SettingsDashboard.astro";
 ---
 
 <SocialLayout
@@ -7,7 +8,8 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
   description="Choose which iConi members can see posts shared with Close Friends."
   activePage="privacy-settings"
 >
-  <main class="social-main">
+  <SettingsDashboard>
+    <main class="settings-page-content">
     <section class="social-intro" aria-labelledby="close-friends-heading">
       <p class="social-kicker">Your privacy</p>
       <h1 id="close-friends-heading">Close Friends.</h1>
@@ -15,6 +17,48 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
     </section>
 
     <p id="close-friends-status" class="feed-status" role="status" aria-live="polite"></p>
+
+    <section class="feed-card privacy-controls-card" aria-labelledby="privacy-controls-heading">
+      <h2 id="privacy-controls-heading" class="feed-card-heading">Privacy controls</h2>
+      <p class="profile-help">
+        Ghost Mode keeps your story views out of other members’ viewer lists. Post view tracking is not enabled.
+      </p>
+      <form id="privacy-controls-form" class="privacy-control-fields">
+        <label class="ghost-mode-control" for="ghost-mode-toggle">
+          <input id="ghost-mode-toggle" name="ghost_mode" type="checkbox" />
+          <span><strong>Ghost Mode</strong><br />Browse stories without adding your account to their viewer lists.</span>
+        </label>
+        <label for="panic-pin">Set or update Panic PIN
+          <input
+            id="panic-pin"
+            name="panic_pin"
+            type="password"
+            inputmode="numeric"
+            autocomplete="new-password"
+            pattern="[0-9]{6,12}"
+            minlength="6"
+            maxlength="12"
+            placeholder="6–12 digits"
+          />
+        </label>
+        <label for="panic-pin-confirm">Confirm Panic PIN
+          <input
+            id="panic-pin-confirm"
+            name="panic_pin_confirm"
+            type="password"
+            inputmode="numeric"
+            autocomplete="new-password"
+            pattern="[0-9]{6,12}"
+            minlength="6"
+            maxlength="12"
+            placeholder="Repeat the PIN"
+          />
+        </label>
+        <p id="panic-pin-state" class="profile-help" role="status" aria-live="polite">Checking Panic PIN status…</p>
+        <button id="privacy-controls-submit" class="primary-button" type="submit">Save privacy settings</button>
+        <p id="privacy-controls-status" class="feed-status" role="status" aria-live="polite" hidden></p>
+      </form>
+    </section>
 
     <div class="profile-grid">
       <section class="feed-card" aria-labelledby="close-friends-list-heading">
@@ -38,7 +82,8 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
         </div>
       </section>
     </div>
-  </main>
+    </main>
+  </SettingsDashboard>
 </SocialLayout>
 
 <script>
@@ -66,7 +111,19 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
   const searchButton = document.querySelector<HTMLButtonElement>("#close-friends-search-button");
   const results = document.querySelector<HTMLDivElement>("#close-friends-results");
   const logoutButton = document.querySelector<HTMLButtonElement>("#social-logout");
-  if (!status || !list || !form || !searchInput || !searchButton || !results || !logoutButton) {
+  const privacyForm = document.querySelector<HTMLFormElement>("#privacy-controls-form");
+  const ghostModeToggle = document.querySelector<HTMLInputElement>("#ghost-mode-toggle");
+  const panicPinInput = document.querySelector<HTMLInputElement>("#panic-pin");
+  const panicPinConfirmInput = document.querySelector<HTMLInputElement>("#panic-pin-confirm");
+  const panicPinState = document.querySelector<HTMLParagraphElement>("#panic-pin-state");
+  const privacySubmit = document.querySelector<HTMLButtonElement>("#privacy-controls-submit");
+  const privacyStatus = document.querySelector<HTMLParagraphElement>("#privacy-controls-status");
+  const ghostModeIndicator = document.querySelector<HTMLElement>("#ghost-mode-indicator");
+  if (
+    !status || !list || !form || !searchInput || !searchButton || !results || !logoutButton ||
+    !privacyForm || !ghostModeToggle || !panicPinInput || !panicPinConfirmInput ||
+    !panicPinState || !privacySubmit || !privacyStatus
+  ) {
     throw new Error("Close Friends settings could not be initialized.");
   }
 
@@ -78,6 +135,11 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
     status.textContent = message;
     status.dataset.kind = kind;
     status.hidden = !message;
+  };
+  const setPrivacyStatus = (message: string, kind: "info" | "error" | "success" = "info") => {
+    privacyStatus.textContent = message;
+    privacyStatus.dataset.kind = kind;
+    privacyStatus.hidden = !message;
   };
 
   const isSearchProfile = (value: unknown): value is SearchProfile => {
@@ -182,6 +244,74 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
     renderSearchResults();
   };
 
+  const loadPrivacySettings = async () => {
+    if (!supabase) throw new Error("Supabase is not configured for this build.");
+    const { data, error } = await supabase.rpc("get_my_privacy_status");
+    if (error) throw error;
+    if (
+      typeof data !== "object"
+      || data === null
+      || Array.isArray(data)
+      || typeof data.ghost_mode !== "boolean"
+      || typeof data.is_panicked !== "boolean"
+      || typeof data.has_panic_pin !== "boolean"
+    ) {
+      throw new Error("Privacy settings returned data in an unexpected format.");
+    }
+    ghostModeToggle.checked = data.ghost_mode;
+    if (ghostModeIndicator) ghostModeIndicator.hidden = !data.ghost_mode;
+    panicPinState.textContent = data.has_panic_pin
+      ? "A Panic PIN is set. Saving a new PIN replaces it."
+      : "No Panic PIN is set yet.";
+  };
+
+  privacyForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!supabase) return;
+    const pin = panicPinInput.value;
+    if (pin && pin !== panicPinConfirmInput.value) {
+      panicPinConfirmInput.setCustomValidity("The PIN entries do not match.");
+      panicPinConfirmInput.reportValidity();
+      panicPinConfirmInput.setCustomValidity("");
+      return;
+    }
+    if (pin && !/^\d{6,12}$/.test(pin)) {
+      panicPinInput.setCustomValidity("Use a PIN with 6 to 12 digits.");
+      panicPinInput.reportValidity();
+      panicPinInput.setCustomValidity("");
+      return;
+    }
+
+    privacySubmit.disabled = true;
+    setPrivacyStatus("");
+    const payload: { ghost_mode: boolean; panic_pin?: string } = {
+      ghost_mode: ghostModeToggle.checked,
+    };
+    if (pin) payload.panic_pin = pin;
+
+    void supabase.functions.invoke("social-write", {
+      body: { action: "update_privacy_settings", payload },
+    }).then(async ({ data, error }) => {
+      if (error) {
+        const message = await edgeFunctionMessage(error);
+        throw new Error(message ?? "Privacy settings could not be saved.");
+      }
+      if (typeof data !== "object" || data === null || !("ok" in data) || data.ok !== true) {
+        throw new Error("Privacy settings returned an unexpected response.");
+      }
+      if (ghostModeIndicator) ghostModeIndicator.hidden = !ghostModeToggle.checked;
+      panicPinInput.value = "";
+      panicPinConfirmInput.value = "";
+      panicPinState.textContent = pin ? "Your Panic PIN is set." : panicPinState.textContent;
+      setPrivacyStatus("Privacy settings saved.", "success");
+    }).catch((error: unknown) => {
+      console.error("Could not save privacy settings:", error);
+      setPrivacyStatus(error instanceof Error ? error.message : "Privacy settings could not be saved.", "error");
+    }).finally(() => {
+      privacySubmit.disabled = false;
+    });
+  });
+
   const changeFriend = async (friendId: string, add: boolean, button: HTMLButtonElement) => {
     if (!supabase) return;
     button.disabled = true;
@@ -196,7 +326,10 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
         const message = await edgeFunctionMessage(error);
         throw new Error(message ?? "That Close Friends change could not be saved.");
       }
-      await loadFriends();
+      await Promise.all([
+        loadFriends(),
+        loadPrivacySettings(),
+      ]);
       setStatus(add ? "Added to Close Friends." : "Removed from Close Friends.", "success");
     } catch (error) {
       console.error("Could not update Close Friends:", error);

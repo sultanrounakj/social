@@ -1,0 +1,409 @@
+<section
+  id="panic-lock-screen"
+  class="panic-lock-screen"
+  role="alertdialog"
+  aria-modal="true"
+  aria-labelledby="panic-lock-title"
+  aria-describedby="panic-lock-description"
+>
+  <div class="panic-lock-card">
+    <svg class="panic-lock-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3 20 6v5.5c0 4.7-3.1 7.8-8 9.5-4.9-1.7-8-4.8-8-9.5V6l8-3Z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+    <p class="panic-lock-eyebrow">iConi account protection</p>
+    <h1 id="panic-lock-title">Checking account security…</h1>
+    <p id="panic-lock-description">Please wait while we verify your account status.</p>
+    <form id="panic-unlock-form" class="panic-lock-form" hidden>
+      <label for="panic-unlock-pin">Account PIN</label>
+      <input
+        id="panic-unlock-pin"
+        name="pin"
+        type="password"
+        inputmode="numeric"
+        autocomplete="current-password"
+        pattern="[0-9]{6,12}"
+        minlength="6"
+        maxlength="12"
+        required
+      />
+      <button id="panic-unlock-submit" type="submit">Unlock account</button>
+    </form>
+    <p id="panic-lock-status" class="panic-lock-status" role="status" aria-live="polite"></p>
+    <button id="panic-lock-retry" class="panic-lock-retry" type="button" hidden>Retry</button>
+  </div>
+</section>
+
+<dialog id="panic-lock-dialog" class="panic-lock-dialog" aria-labelledby="panic-dialog-title">
+  <div class="panic-lock-dialog-card">
+    <p class="panic-lock-eyebrow">Quick protection</p>
+    <h2 id="panic-dialog-title">Lock your account</h2>
+    <p>Enter your Panic PIN to immediately cover the app with the account lock screen.</p>
+    <form id="panic-lock-form" class="panic-lock-form" hidden>
+      <label for="panic-lock-pin">Panic PIN</label>
+      <input
+        id="panic-lock-pin"
+        name="pin"
+        type="password"
+        inputmode="numeric"
+        autocomplete="current-password"
+        pattern="[0-9]{6,12}"
+        minlength="6"
+        maxlength="12"
+        required
+      />
+      <p id="panic-dialog-status" class="panic-lock-status" role="status" aria-live="polite"></p>
+      <button id="panic-lock-submit" type="submit">Lock account</button>
+    </form>
+    <p id="panic-no-pin" class="panic-lock-status" hidden>
+      Set a Panic PIN in Privacy settings before using this shortcut.
+    </p>
+    <a id="panic-pin-settings-link" class="panic-pin-settings-link" href="/settings/privacy" hidden>
+      Set a Panic PIN
+    </a>
+    <button id="panic-dialog-close" class="panic-dialog-close" type="button">Cancel</button>
+  </div>
+</dialog>
+
+<style is:global>
+  body.privacy-check-pending { overflow: hidden; }
+  body.privacy-check-pending > :not(#panic-lock-screen) { visibility: hidden; }
+  .panic-lock-screen {
+    position: fixed;
+    z-index: 30000;
+    inset: 0;
+    display: grid;
+    overflow-y: auto;
+    place-items: center;
+    padding: 24px;
+    background: #050608;
+    color: #f8fafc;
+    font-family: Inter, "Plus Jakarta Sans", sans-serif;
+  }
+  .panic-lock-screen[hidden] { display: none !important; }
+  .panic-lock-card,
+  .panic-lock-dialog-card {
+    display: grid;
+    width: min(100%, 400px);
+    gap: 14px;
+    padding: 28px;
+    border: 1px solid #ffffff20;
+    border-radius: 24px;
+    background: #111318;
+    box-shadow: 0 24px 80px #0009;
+  }
+  .panic-lock-icon { width: 42px; height: 42px; fill: none; stroke: #93c5fd; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+  .panic-lock-eyebrow { margin: 0; color: #93c5fd; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+  .panic-lock-card h1,
+  .panic-lock-dialog-card h2 { margin: 0; color: #fff; font-size: 23px; letter-spacing: -.03em; }
+  .panic-lock-card > p:not(.panic-lock-eyebrow),
+  .panic-lock-dialog-card > p:not(.panic-lock-eyebrow) { margin: 0; color: #a7afbd; font-size: 14px; line-height: 1.55; }
+  .panic-lock-form { display: grid; gap: 10px; }
+  .panic-lock-form[hidden],
+  .panic-lock-status[hidden],
+  .panic-lock-retry[hidden],
+  .panic-no-pin[hidden],
+  .panic-pin-settings-link[hidden] { display: none !important; }
+  .panic-lock-form label { color: #e5e7eb; font-size: 13px; font-weight: 700; }
+  .panic-lock-form input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 14px;
+    border: 1px solid #444b57;
+    border-radius: 12px;
+    background: #1b1e25;
+    color: white;
+    font-size: 18px;
+    letter-spacing: .22em;
+  }
+  .panic-lock-form input:focus { border-color: #60a5fa; outline: 3px solid #2563eb40; }
+  .panic-lock-form button,
+  .panic-lock-retry {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: #2563eb;
+    color: white;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 800;
+  }
+  .panic-lock-form button:disabled,
+  .panic-lock-retry:disabled { cursor: wait; opacity: .65; }
+  .panic-lock-status { margin: 0; color: #fca5a5; font-size: 13px; line-height: 1.5; }
+  .panic-lock-retry { width: fit-content; }
+  .panic-lock-dialog {
+    width: min(440px, calc(100% - 24px));
+    max-width: none;
+    padding: 0;
+    border: 1px solid #ffffff20;
+    border-radius: 24px;
+    background: transparent;
+    color: white;
+  }
+  .panic-lock-dialog::backdrop { background: #030712c9; backdrop-filter: blur(8px); }
+  .panic-lock-dialog-card { width: 100%; }
+  .panic-lock-dialog-card > p:not(.panic-lock-eyebrow) { margin: 0; color: #a7afbd; font-size: 13px; line-height: 1.55; }
+  .panic-pin-settings-link { color: #93c5fd; font-size: 13px; font-weight: 700; text-decoration: underline; }
+  .panic-dialog-close { min-height: 40px; border: 1px solid #414754; border-radius: 999px; background: transparent; color: #e5e7eb; cursor: pointer; font-weight: 700; }
+  .panic-lock-button {
+    display: inline-flex;
+    width: fit-content;
+    min-height: 38px;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0 10px 12px;
+    padding: 0 13px;
+    border: 1px solid #fecaca;
+    border-radius: 999px;
+    background: #fff7f7;
+    color: #b42318;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .panic-lock-button:hover { background: #fee2e2; }
+  .panic-lock-button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+  .ghost-mode-indicator { display: inline-flex; width: fit-content; align-items: center; gap: 4px; margin-top: 4px; padding: 3px 7px; border-radius: 999px; background: #eef2ff; color: #4f46e5; font-size: 10px; font-weight: 800; }
+  .ghost-mode-indicator svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+  .ghost-mode-indicator[hidden] { display: none !important; }
+  .privacy-control-fields label.ghost-mode-control { display: flex; align-items: flex-start; gap: 10px; color: #334155; font-size: 14px; line-height: 1.5; }
+  .ghost-mode-control input { width: 18px; height: 18px; flex: 0 0 auto; margin: 2px 0 0; accent-color: #2563eb; }
+  .privacy-control-fields { display: grid; gap: 12px; }
+  .privacy-control-fields label { display: grid; gap: 6px; color: #334155; font-size: 13px; font-weight: 700; }
+  .privacy-control-fields input:not([type="checkbox"]) { min-height: 44px; padding: 0 12px; border: 1px solid #dbe2ea; border-radius: 10px; background: #f8fafc; color: #0f172a; font-size: 14px; }
+  .privacy-control-fields input:focus { border-color: #2563eb; outline: 3px solid #2563eb20; }
+  .privacy-controls-card .primary-button { justify-self: end; }
+  @media (max-width: 480px) {
+    .panic-lock-card,
+    .panic-lock-dialog-card { padding: 22px; border-radius: 20px; }
+    .panic-lock-card h1,
+    .panic-lock-dialog-card h2 { font-size: 20px; }
+  }
+</style>
+
+<script>
+  import { edgeFunctionMessage } from "../lib/edge-function";
+  import { supabase } from "../lib/supabase";
+
+  interface PrivacyStatus {
+    ghost_mode: boolean;
+    is_panicked: boolean;
+    has_panic_pin: boolean;
+  }
+
+  const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value);
+  const isPrivacyStatus = (value: unknown): value is PrivacyStatus =>
+    isRecord(value)
+    && typeof value.ghost_mode === "boolean"
+    && typeof value.is_panicked === "boolean"
+    && typeof value.has_panic_pin === "boolean";
+
+  const lockScreen = document.querySelector<HTMLElement>("#panic-lock-screen");
+  const lockTitle = document.querySelector<HTMLHeadingElement>("#panic-lock-title");
+  const lockDescription = document.querySelector<HTMLParagraphElement>("#panic-lock-description");
+  const lockForm = document.querySelector<HTMLFormElement>("#panic-unlock-form");
+  const unlockPin = document.querySelector<HTMLInputElement>("#panic-unlock-pin");
+  const unlockSubmit = document.querySelector<HTMLButtonElement>("#panic-unlock-submit");
+  const lockStatus = document.querySelector<HTMLParagraphElement>("#panic-lock-status");
+  const retryButton = document.querySelector<HTMLButtonElement>("#panic-lock-retry");
+  const ghostIndicator = document.querySelector<HTMLElement>("#ghost-mode-indicator");
+  const panicButton = document.querySelector<HTMLButtonElement>("#panic-lock-button");
+  const panicDialog = document.querySelector<HTMLDialogElement>("#panic-lock-dialog");
+  const panicForm = document.querySelector<HTMLFormElement>("#panic-lock-form");
+  const panicPin = document.querySelector<HTMLInputElement>("#panic-lock-pin");
+  const panicSubmit = document.querySelector<HTMLButtonElement>("#panic-lock-submit");
+  const panicStatus = document.querySelector<HTMLParagraphElement>("#panic-dialog-status");
+  const noPanicPin = document.querySelector<HTMLParagraphElement>("#panic-no-pin");
+  const pinSettingsLink = document.querySelector<HTMLAnchorElement>("#panic-pin-settings-link");
+  const panicDialogClose = document.querySelector<HTMLButtonElement>("#panic-dialog-close");
+  const client = supabase;
+  const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
+  const unlockPage = currentPath === "/unlock";
+  const publicWithoutSession = new Set([
+    "/",
+    "/privacy",
+    "/signup",
+    "/forgot-password",
+    "/reset-password",
+    "/auth/reset",
+  ]);
+  let hasPanicPin = false;
+
+  if (
+    !lockScreen || !lockTitle || !lockDescription || !lockForm || !unlockPin ||
+    !unlockSubmit || !lockStatus || !retryButton
+  ) {
+    throw new Error("Account protection could not be initialized.");
+  }
+
+  const setStatus = (element: HTMLElement, message: string) => {
+    element.textContent = message;
+    element.hidden = !message;
+  };
+
+  const setBodyInert = (inert: boolean) => {
+    for (const child of Array.from(document.body.children)) {
+      if (child instanceof HTMLElement && child !== lockScreen) child.inert = inert;
+    }
+  };
+
+  const showLockedScreen = () => {
+    if (panicDialog?.open) panicDialog.close();
+    document.body.classList.add("privacy-check-pending");
+    lockScreen.hidden = false;
+    lockTitle.textContent = "Account Locked";
+    lockDescription.textContent = "Enter your Panic PIN to unlock your account.";
+    lockForm.hidden = false;
+    retryButton.hidden = true;
+    setStatus(lockStatus, "");
+    setBodyInert(true);
+    window.setTimeout(() => unlockPin.focus(), 0);
+  };
+
+  const hideLockedScreen = () => {
+    lockScreen.hidden = true;
+    document.body.classList.remove("privacy-check-pending");
+    setBodyInert(false);
+  };
+
+  const showSecurityError = (error: unknown) => {
+    console.error("Could not verify account protection:", error);
+    lockScreen.hidden = false;
+    document.body.classList.add("privacy-check-pending");
+    lockTitle.textContent = "Account security unavailable";
+    lockDescription.textContent = "We couldn’t verify your account status. Retry before continuing.";
+    lockForm.hidden = true;
+    retryButton.hidden = false;
+    setStatus(lockStatus, "");
+    setBodyInert(true);
+  };
+
+  const invokePanicAction = async (action: "panic_lock" | "panic_unlock", pin: string) => {
+    if (!client) throw new Error("Account protection is unavailable until Supabase is configured.");
+    const { data, error } = await client.functions.invoke("social-write", {
+      body: { action, payload: { pin } },
+    });
+    if (error) {
+      const message = await edgeFunctionMessage(error);
+      throw new Error(message ?? `The account could not be ${action === "panic_lock" ? "locked" : "unlocked"}.`);
+    }
+    if (!isRecord(data) || data.ok !== true) {
+      throw new Error("Account protection returned an unexpected response.");
+    }
+  };
+
+  const checkPrivacyStatus = async () => {
+    if (!client) {
+      if (publicWithoutSession.has(currentPath)) {
+        hideLockedScreen();
+        return;
+      }
+      throw new Error("Account security is unavailable until Supabase is configured.");
+    }
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      if (publicWithoutSession.has(currentPath)) {
+        hideLockedScreen();
+        return;
+      }
+      window.location.assign(`/login?next=${encodeURIComponent(unlockPage ? "/unlock" : window.location.pathname)}`);
+      return;
+    }
+
+    const { data, error } = await client.rpc("get_my_privacy_status");
+    if (error) throw error;
+    if (!isPrivacyStatus(data)) {
+      throw new Error("Account security returned invalid status data.");
+    }
+    hasPanicPin = data.has_panic_pin;
+    if (ghostIndicator) ghostIndicator.hidden = !data.ghost_mode;
+
+    if (panicForm && panicPin && panicSubmit && noPanicPin && pinSettingsLink) {
+      panicForm.hidden = !hasPanicPin;
+      noPanicPin.hidden = hasPanicPin;
+      pinSettingsLink.hidden = hasPanicPin;
+      panicPin.required = hasPanicPin;
+    }
+
+    if (data.is_panicked) {
+      showLockedScreen();
+      return;
+    }
+    if (unlockPage) {
+      window.location.replace("/social");
+      return;
+    }
+    hideLockedScreen();
+  };
+
+  lockForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!unlockPin.reportValidity()) return;
+    const pin = unlockPin.value;
+    unlockSubmit.disabled = true;
+    setStatus(lockStatus, "");
+    void invokePanicAction("panic_unlock", pin)
+      .then(() => {
+        unlockPin.value = "";
+        hideLockedScreen();
+        if (unlockPage) window.location.replace("/social");
+      })
+      .catch((error: unknown) => {
+        console.error("Could not unlock account:", error);
+        setStatus(lockStatus, error instanceof Error ? error.message : "The account could not be unlocked.");
+        unlockPin.select();
+      })
+      .finally(() => {
+        unlockSubmit.disabled = false;
+      });
+  });
+
+  retryButton.addEventListener("click", () => {
+    retryButton.disabled = true;
+    void checkPrivacyStatus()
+      .catch(showSecurityError)
+      .finally(() => {
+        retryButton.disabled = false;
+      });
+  });
+
+  if (panicButton && panicDialog && panicForm && panicPin && panicSubmit && panicStatus && panicDialogClose) {
+    panicButton.addEventListener("click", () => {
+      panicForm.hidden = !hasPanicPin;
+      if (noPanicPin) noPanicPin.hidden = hasPanicPin;
+      if (pinSettingsLink) pinSettingsLink.hidden = hasPanicPin;
+      setStatus(panicStatus, "");
+      panicPin.value = "";
+      panicDialog.showModal();
+      if (hasPanicPin) panicPin.focus();
+      else pinSettingsLink?.focus();
+    });
+
+    panicDialogClose.addEventListener("click", () => panicDialog.close());
+    panicForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!panicPin.reportValidity()) return;
+      panicSubmit.disabled = true;
+      setStatus(panicStatus, "");
+      void invokePanicAction("panic_lock", panicPin.value)
+        .then(() => {
+          panicPin.value = "";
+          showLockedScreen();
+        })
+        .catch((error: unknown) => {
+          console.error("Could not lock account:", error);
+          setStatus(panicStatus, error instanceof Error ? error.message : "The account could not be locked.");
+          panicPin.select();
+        })
+        .finally(() => {
+          panicSubmit.disabled = false;
+        });
+    });
+  }
+
+  void checkPrivacyStatus().catch(showSecurityError);
+</script>

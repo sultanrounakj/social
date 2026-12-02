@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { checkRateLimit, retryAfterSeconds } from "../_shared/rate-limit.ts";
+import { reportEdgeError, type EdgeErrorContext } from "../_shared/sentry.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -47,28 +48,35 @@ const postImagesFromPayload = (
   images: unknown,
   legacyImagePath: unknown,
   userId: string,
-): { image_path: string; order_index: number }[] | null => {
+): { image_path: string; order_index: number; alt_text: string }[] | null => {
   if (images === undefined) {
     if (legacyImagePath === undefined) return [];
     return isOwnedPostImagePath(legacyImagePath, userId)
-      ? [{ image_path: legacyImagePath, order_index: 0 }]
+      ? [{ image_path: legacyImagePath, order_index: 0, alt_text: "Post image" }]
       : null;
   }
   if (legacyImagePath !== undefined || !Array.isArray(images) || images.length > 10) return null;
 
-  const normalized: { image_path: string; order_index: number }[] = [];
+  const normalized: { image_path: string; order_index: number; alt_text: string }[] = [];
   const paths = new Set<string>();
   for (const [index, value] of images.entries()) {
     if (
       !isRecord(value)
       || !isOwnedPostImagePath(value.image_path, userId)
       || value.order_index !== index
+      || (value.alt_text !== undefined && typeof value.alt_text !== "string")
       || paths.has(value.image_path)
     ) {
       return null;
     }
+    const altText = typeof value.alt_text === "string" ? value.alt_text.trim() : "Post image";
+    if (altText.length > 500) return null;
     paths.add(value.image_path);
-    normalized.push({ image_path: value.image_path, order_index: index });
+    normalized.push({
+      image_path: value.image_path,
+      order_index: index,
+      alt_text: altText || "Post image",
+    });
   }
   return normalized;
 };
@@ -153,6 +161,20 @@ const isHttpsUrl = (value: string) => {
     return false;
   }
 };
+const isOwnedAvatarUrl = (value: string, userId: string, supabaseUrl: string) => {
+  try {
+    const parsedUrl = new URL(value);
+    const configuredOrigin = new URL(supabaseUrl).origin;
+    return parsedUrl.origin === configuredOrigin
+      && parsedUrl.username === ""
+      && parsedUrl.password === ""
+      && parsedUrl.pathname === `/storage/v1/object/public/avatars/${userId}/avatar.webp`
+      && parsedUrl.hash === ""
+      && (parsedUrl.search === "" || /^\?v=\d+$/.test(parsedUrl.search));
+  } catch {
+    return false;
+  }
+};
 
 const postStatuses = ["published", "draft", "scheduled"] as const;
 type PostStatus = (typeof postStatuses)[number];
@@ -176,14 +198,81 @@ const scheduledAtFor = (status: PostStatus, value: unknown): string | null | und
 const reactionTypes = ["like", "love", "celebrate", "support", "insightful"] as const;
 const isReactionType = (value: unknown): value is (typeof reactionTypes)[number] =>
   typeof value === "string" && reactionTypes.some((type) => type === value);
+const panicPinIterations = 210_000;
+const isPanicPin = (value: unknown): value is string =>
+  typeof value === "string" && /^\d{6,12}$/.test(value);
+const toBase64 = (bytes: Uint8Array) => {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+};
+const fromBase64 = (value: string): Uint8Array | null => {
+  try {
+    return Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
+  } catch {
+    return null;
+  }
+};
+const derivePanicPin = async (pin: string, salt: Uint8Array, iterations: number) => {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({
+    name: "PBKDF2",
+    hash: "SHA-256",
+    salt,
+    iterations,
+  }, key, 256);
+  return new Uint8Array(bits);
+};
+const hashPanicPin = async (pin: string) => {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const hash = await derivePanicPin(pin, salt, panicPinIterations);
+  return `pbkdf2-sha256$${panicPinIterations}$${toBase64(salt)}$${toBase64(hash)}`;
+};
+const verifyPanicPin = async (pin: string, storedHash: string) => {
+  const [algorithm, iterationValue, saltValue, hashValue, extra] = storedHash.split("$");
+  const iterations = Number(iterationValue);
+  const salt = fromBase64(saltValue ?? "");
+  const expectedHash = fromBase64(hashValue ?? "");
+  if (
+    algorithm !== "pbkdf2-sha256"
+    || extra !== undefined
+    || !Number.isInteger(iterations)
+    || iterations < 100_000
+    || iterations > 1_000_000
+    || !salt
+    || salt.length !== 16
+    || !expectedHash
+    || expectedHash.length !== 32
+  ) {
+    return false;
+  }
+  const actualHash = await derivePanicPin(pin, salt, iterations);
+  let mismatch = 0;
+  for (let index = 0; index < expectedHash.length; index += 1) {
+    mismatch |= actualHash[index] ^ expectedHash[index];
+  }
+  return mismatch === 0;
+};
 const storyMediaExtensions: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
 };
+const directMessageMediaExtensions: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+};
 const isFile = (value: unknown): value is File => value instanceof File;
+const isVaultPin = (value: unknown): value is string =>
+  typeof value === "string" && /^\d{4}$/.test(value);
 
-Deno.serve(async (request) => {
+const handleSocialWrite = async (
+  request: Request,
+  monitoringContext: EdgeErrorContext,
+): Promise<Response> => {
   if (request.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -210,6 +299,7 @@ Deno.serve(async (request) => {
   if (userError || !userData.user) {
     return jsonResponse(401, { message: "Your session is invalid. Please sign in again." });
   }
+  monitoringContext.userId = userData.user.id;
 
   let body: unknown;
   if (request.headers.get("content-type")?.toLowerCase().startsWith("multipart/form-data")) {
@@ -257,6 +347,24 @@ Deno.serve(async (request) => {
           cover: formData.get("cover"),
         },
       };
+    } else if (action === "send_message") {
+      body = {
+        action,
+        payload: {
+          conversation_id: formData.get("conversation_id"),
+          body: formData.get("body"),
+          is_vanish_mode: formData.get("is_vanish_mode") === "true",
+          media: formData.get("media"),
+        },
+      };
+    } else if (action === "send_vault_media") {
+      body = {
+        action,
+        payload: {
+          conversation_id: formData.get("conversation_id"),
+          media: formData.get("media"),
+        },
+      };
     } else {
       return jsonResponse(400, { message: "Invalid social action." });
     }
@@ -270,6 +378,7 @@ Deno.serve(async (request) => {
   if (!isRecord(body) || typeof body.action !== "string" || !isRecord(body.payload)) {
     return jsonResponse(400, { message: "Invalid social action." });
   }
+  monitoringContext.action = body.action;
   const payload = body.payload;
   let result: { error: { code?: string; message: string } | null };
   const retryAfter = retryAfterSeconds(3600);
@@ -317,6 +426,52 @@ Deno.serve(async (request) => {
     return jsonResponse(429, { message: `You’ve reached the limit for ${action}. Please try again later.` },
       retryAfterSeconds(windowSeconds));
   };
+  const authorizeConversation = async (
+    conversationId: string,
+    intent: "read" | "send",
+  ): Promise<{ receiverId: string } | { response: Response }> => {
+    const accessRpc = intent === "send" ? "can_send_social_message" : "can_access_social_conversation";
+    const accessParams = intent === "send"
+      ? { target_conversation_id: conversationId }
+      : { target_conversation_id: conversationId };
+    const [{ data: allowed, error: accessError }, { data: conversation, error: conversationError }] =
+      await Promise.all([
+        userClient.rpc(accessRpc, accessParams),
+        userClient.from("direct_conversations")
+          .select("user_one_id,user_two_id")
+          .eq("id", conversationId)
+          .maybeSingle(),
+      ]);
+    if (accessError || conversationError) {
+      console.error(`Could not verify ${intent} access to the conversation:`, accessError ?? conversationError);
+      return { response: jsonResponse(503, { message: "This conversation is temporarily unavailable." }) };
+    }
+    if (allowed !== true || !conversation) {
+      return { response: jsonResponse(403, { message: "You cannot access this conversation." }) };
+    }
+    const receiverId = conversation.user_one_id === userData.user.id
+      ? conversation.user_two_id
+      : conversation.user_one_id;
+    return { receiverId };
+  };
+
+  let ghostModeEnabled = false;
+  if (body.action !== "panic_unlock") {
+    const { data: privacyStatus, error: privacyStatusError } = await userClient.rpc("get_my_privacy_status");
+    if (
+      privacyStatusError
+      || !isRecord(privacyStatus)
+      || typeof privacyStatus.is_panicked !== "boolean"
+      || typeof privacyStatus.ghost_mode !== "boolean"
+    ) {
+      console.error("Could not verify the account's panic status:", privacyStatusError);
+      return jsonResponse(503, { message: "Account protection is temporarily unavailable." });
+    }
+    if (privacyStatus.is_panicked) {
+      return jsonResponse(423, { message: "Your account is locked. Enter your Panic PIN to continue." });
+    }
+    ghostModeEnabled = privacyStatus.ghost_mode;
+  }
 
   const isJobManager = async (
     adminClient: ReturnType<typeof createClient>,
@@ -525,6 +680,498 @@ Deno.serve(async (request) => {
   };
 
   switch (body.action) {
+    case "update_avatar": {
+      if (
+        Object.keys(payload).length !== 1
+        || !isText(payload.avatar_url, 2048)
+        || !isOwnedAvatarUrl(payload.avatar_url, userData.user.id, supabaseUrl)
+      ) {
+        return jsonResponse(400, { message: "Upload your avatar image before saving it." });
+      }
+
+      const adminClient = createAdminClient();
+      if (!adminClient) {
+        console.error("Avatar updates are missing the service-role configuration.");
+        return jsonResponse(503, { message: "Your profile picture cannot be updated right now." });
+      }
+      const rateLimitError = await takeRateLimit(
+        adminClient,
+        `user:${userData.user.id}:avatar-updates`,
+        5,
+        86400,
+        "daily avatar updates",
+      );
+      if (rateLimitError) return rateLimitError;
+
+      const { data, error } = await adminClient.from("profiles")
+        .update({ avatar_url: payload.avatar_url })
+        .eq("id", userData.user.id)
+        .select("id")
+        .maybeSingle();
+      if (error) {
+        console.error("Could not save the profile picture:", error);
+        return jsonResponse(500, { message: "Your profile picture could not be saved." });
+      }
+      if (!data) return jsonResponse(404, { message: "Your account profile was not found." });
+      return jsonResponse(200, { ok: true, avatar_url: payload.avatar_url });
+    }
+    case "onboarding_status": {
+      if (Object.keys(payload).length > 0) {
+        return jsonResponse(400, { message: "Invalid onboarding status request." });
+      }
+      const adminClient = createAdminClient();
+      if (!adminClient) {
+        console.error("Onboarding is missing the service-role configuration.");
+        return jsonResponse(503, { message: "Onboarding is temporarily unavailable." });
+      }
+      const { data: profile, error } = await adminClient.from("profiles")
+        .select("has_completed_onboarding,panic_pin,vault_pin_hash")
+        .eq("id", userData.user.id)
+        .maybeSingle();
+      if (error) {
+        console.error("Could not check onboarding status:", error);
+        return jsonResponse(503, { message: "Onboarding status could not be loaded." });
+      }
+      if (!profile) return jsonResponse(404, { message: "Your account profile was not found." });
+      return jsonResponse(200, {
+        has_completed_onboarding: profile.has_completed_onboarding === true,
+        has_panic_pin: typeof profile.panic_pin === "string",
+        has_vault_pin: typeof profile.vault_pin_hash === "string",
+      });
+    }
+    case "complete_onboarding": {
+      const allowedKeys = new Set([
+        "panic_pin",
+        "panic_pin_confirm",
+        "vault_pin",
+        "vault_pin_confirm",
+      ]);
+      if (Object.keys(payload).some((key) => !allowedKeys.has(key))) {
+        return jsonResponse(400, { message: "Invalid onboarding details." });
+      }
+
+      const panicPin = payload.panic_pin === "" ? undefined : payload.panic_pin;
+      const panicPinConfirm = payload.panic_pin_confirm === "" ? undefined : payload.panic_pin_confirm;
+      const vaultPin = payload.vault_pin === "" ? undefined : payload.vault_pin;
+      const vaultPinConfirm = payload.vault_pin_confirm === "" ? undefined : payload.vault_pin_confirm;
+      if (
+        (panicPin !== undefined && !isPanicPin(panicPin))
+        || (panicPinConfirm !== undefined && !isPanicPin(panicPinConfirm))
+        || (panicPin !== undefined && panicPinConfirm !== panicPin)
+        || (panicPin === undefined && panicPinConfirm !== undefined)
+        || (vaultPin !== undefined && !isVaultPin(vaultPin))
+        || (vaultPinConfirm !== undefined && !isVaultPin(vaultPinConfirm))
+        || (vaultPin !== undefined && vaultPinConfirm !== vaultPin)
+        || (vaultPin === undefined && vaultPinConfirm !== undefined)
+      ) {
+        return jsonResponse(400, {
+          message: "Enter matching Panic and Vault PINs, or leave either option blank.",
+        });
+      }
+
+      const adminClient = createAdminClient();
+      if (!adminClient) {
+        console.error("Onboarding is missing the service-role configuration.");
+        return jsonResponse(503, { message: "Onboarding is temporarily unavailable." });
+      }
+      const rateLimitError = await takeRateLimit(
+        adminClient,
+        `user:${userData.user.id}:complete-onboarding`,
+        5,
+        3600,
+        "onboarding updates",
+      );
+      if (rateLimitError) return rateLimitError;
+
+      const pinSetupRequested = typeof panicPin === "string" || typeof vaultPin === "string";
+      try {
+        const changes: {
+          has_completed_onboarding: boolean;
+          panic_pin?: string;
+          vault_pin_hash?: string;
+        } = { has_completed_onboarding: true };
+        if (typeof panicPin === "string") changes.panic_pin = await hashPanicPin(panicPin);
+        if (typeof vaultPin === "string") changes.vault_pin_hash = await hashPanicPin(vaultPin);
+        const { data, error } = await adminClient.from("profiles")
+          .update(changes)
+          .eq("id", userData.user.id)
+          .select("id")
+          .maybeSingle();
+        if (error) {
+          console.error("Could not save onboarding settings:", error);
+          return jsonResponse(500, {
+            message: pinSetupRequested
+              ? "Failed to save PIN. Please try again."
+              : "Onboarding could not be saved. Please try again.",
+          });
+        }
+        if (!data) return jsonResponse(404, { message: "Your account profile was not found." });
+        return jsonResponse(200, {
+          ok: true,
+          has_completed_onboarding: true,
+          has_panic_pin: typeof panicPin === "string" || undefined,
+          has_vault_pin: typeof vaultPin === "string" || undefined,
+        });
+      } catch (error) {
+        console.error("Could not save onboarding settings:", error);
+        return jsonResponse(500, {
+          message: pinSetupRequested
+            ? "Failed to save PIN. Please try again."
+            : "Onboarding could not be saved. Please try again.",
+        });
+      }
+    }
+    case "update_privacy_settings": {
+      const hasGhostMode = Object.prototype.hasOwnProperty.call(payload, "ghost_mode");
+      const hasPin = Object.prototype.hasOwnProperty.call(payload, "panic_pin");
+      if (
+        (!hasGhostMode && !hasPin)
+        || Object.keys(payload).some((key) => key !== "ghost_mode" && key !== "panic_pin")
+        || (hasGhostMode && typeof payload.ghost_mode !== "boolean")
+        || (hasPin && !isPanicPin(payload.panic_pin))
+      ) {
+        return jsonResponse(400, { message: "Choose valid Ghost Mode or Panic PIN settings." });
+      }
+
+      const adminClient = createAdminClient();
+      if (!adminClient) {
+        console.error("Privacy settings are missing the service-role configuration.");
+        return jsonResponse(503, { message: "Privacy settings are temporarily unavailable." });
+      }
+      const rateLimitError = await takeRateLimit(
+        adminClient,
+        `user:${userData.user.id}:update_privacy_settings`,
+        10,
+        3600,
+        "privacy settings updates",
+      );
+      if (rateLimitError) return rateLimitError;
+
+      const changes: { ghost_mode?: boolean; panic_pin?: string } = {};
+      if (typeof payload.ghost_mode === "boolean") changes.ghost_mode = payload.ghost_mode;
+      if (typeof payload.panic_pin === "string" && isPanicPin(payload.panic_pin)) {
+        changes.panic_pin = await hashPanicPin(payload.panic_pin);
+      }
+      const { data, error } = await adminClient.from("profiles")
+        .update(changes)
+        .eq("id", userData.user.id)
+        .select("id")
+        .maybeSingle();
+      if (error) {
+        console.error("Could not save privacy settings:", error);
+        return jsonResponse(500, { message: "Privacy settings could not be saved." });
+      }
+      if (!data) return jsonResponse(404, { message: "Your account profile was not found." });
+      return jsonResponse(200, { ok: true, has_panic_pin: hasPin });
+    }
+    case "vault_status": {
+      const adminClient = createAdminClient();
+      if (!adminClient) {
+        console.error("Secret Vault is missing the service-role configuration.");
+        return jsonResponse(503, { message: "Secret Vault is temporarily unavailable." });
+      }
+      const { data: profile, error } = await adminClient.from("profiles")
+        .select("vault_pin_hash")
+        .eq("id", userData.user.id)
+        .maybeSingle();
+      if (error) {
+        console.error("Could not check Secret Vault setup:", error);
+        return jsonResponse(503, { message: "Secret Vault is temporarily unavailable." });
+      }
+      if (!profile) return jsonResponse(404, { message: "Your account profile was not found." });
+      return jsonResponse(200, { has_pin: typeof profile.vault_pin_hash === "string" });
+    }
+    case "set_vault_pin": {
+      if (!isVaultPin(payload.pin) || Object.keys(payload).some((key) => key !== "pin")) {
+        return jsonResponse(400, { message: "Choose a four-digit Vault PIN." });
+      }
+      const adminClient = createAdminClient();
+      if (!adminClient) {
+        console.error("Secret Vault is missing the service-role configuration.");
+        return jsonResponse(503, { message: "Secret Vault is temporarily unavailable." });
+      }
+      const rateLimitError = await takeRateLimit(
+        adminClient,
+        `user:${userData.user.id}:vault-pin`,
+        5,
+        3600,
+        "Vault PIN updates",
+      );
+      if (rateLimitError) return rateLimitError;
+      const { data, error } = await adminClient.from("profiles")
+        .update({ vault_pin_hash: await hashPanicPin(payload.pin) })
+        .eq("id", userData.user.id)
+        .select("id")
+        .maybeSingle();
+      if (error) {
+        console.error("Could not save the Vault PIN:", error);
+        return jsonResponse(500, { message: "The Vault PIN could not be saved." });
+      }
+      if (!data) return jsonResponse(404, { message: "Your account profile was not found." });
+      return jsonResponse(200, { ok: true });
+    }
+    case "unlock_vault": {
+      if (!isVaultPin(payload.pin)) {
+        return jsonResponse(400, { message: "Enter your four-digit Vault PIN." });
+      }
+      const adminClient = createAdminClient();
+      if (!adminClient) {
+        console.error("Secret Vault is missing the service-role configuration.");
+        return jsonResponse(503, { message: "Secret Vault is temporarily unavailable." });
+      }
+      const rateLimitError = await takeRateLimit(
+        adminClient,
+        `user:${userData.user.id}:vault-unlock`,
+        5,
+        900,
+        "Vault PIN attempts",
+      );
+      if (rateLimitError) return rateLimitError;
+      const { data: profile, error: profileError } = await adminClient.from("profiles")
+        .select("vault_pin_hash")
+        .eq("id", userData.user.id)
+        .maybeSingle();
+      if (profileError) {
+        console.error("Could not verify the Vault PIN:", profileError);
+        return jsonResponse(503, { message: "Secret Vault is temporarily unavailable." });
+      }
+      if (!profile) return jsonResponse(404, { message: "Your account profile was not found." });
+      if (typeof profile.vault_pin_hash !== "string") {
+        return jsonResponse(409, { message: "Set a Vault PIN before opening Secret Vault." });
+      }
+      if (!await verifyPanicPin(payload.pin, profile.vault_pin_hash)) {
+        return jsonResponse(401, { message: "The Vault PIN is incorrect." });
+      }
+
+      const { data: vaultMessages, error: messagesError } = await adminClient.from("vault_messages")
+        .select("id,sender_id,created_at,media_url,media_type")
+        .eq("receiver_id", userData.user.id)
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (messagesError) {
+        console.error("Could not load Secret Vault media:", messagesError);
+        return jsonResponse(500, { message: "Secret Vault media could not be loaded." });
+      }
+
+      const media = [];
+      for (const message of vaultMessages ?? []) {
+        const { data: signed, error } = await adminClient.storage.from("vault-media")
+          .createSignedUrl(message.media_url, 60);
+        if (error || !signed?.signedUrl) {
+          console.error("Could not create a short-lived Secret Vault URL:", error);
+          return jsonResponse(500, { message: "Secret Vault media could not be opened." });
+        }
+        media.push({
+          id: message.id,
+          sender_id: message.sender_id,
+          created_at: message.created_at,
+          media_type: message.media_type,
+          signed_url: signed.signedUrl,
+        });
+      }
+      return jsonResponse(200, { media });
+    }
+    case "send_vault_media": {
+      const media = payload.media;
+      const mediaExtension = isFile(media) ? directMessageMediaExtensions[media.type] : undefined;
+      if (
+        !isUuid(payload.conversation_id)
+        || !isFile(media)
+        || !mediaExtension
+        || media.size < 1
+        || media.size > 20 * 1024 * 1024
+      ) {
+        return jsonResponse(400, { message: "Choose an image or video under 20 MB to send to Secret Vault." });
+      }
+      const access = await authorizeConversation(payload.conversation_id, "send");
+      if ("response" in access) return access.response;
+
+      const adminClient = createAdminClient();
+      if (!adminClient) {
+        console.error("Secret Vault is missing the service-role configuration.");
+        return jsonResponse(503, { message: "Secret Vault is temporarily unavailable." });
+      }
+      const objectPath = `${userData.user.id}/vault/${access.receiverId}/${crypto.randomUUID()}.${mediaExtension}`;
+      const { error: uploadError } = await adminClient.storage.from("vault-media")
+        .upload(objectPath, media, { contentType: media.type, upsert: false });
+      if (uploadError) {
+        console.error("Could not upload Secret Vault media:", uploadError);
+        return jsonResponse(500, { message: "The media could not be uploaded to Secret Vault." });
+      }
+      const { error: insertError } = await adminClient.from("vault_messages").insert({
+        sender_id: userData.user.id,
+        receiver_id: access.receiverId,
+        media_url: objectPath,
+        media_type: media.type,
+      });
+      if (insertError) {
+        console.error("Could not save the Secret Vault message:", insertError);
+        const { error: cleanupError } = await adminClient.storage.from("vault-media").remove([objectPath]);
+        if (cleanupError) console.error("Could not remove the failed Secret Vault upload:", cleanupError);
+        return jsonResponse(500, { message: "The media could not be saved to Secret Vault." });
+      }
+      return jsonResponse(200, { ok: true });
+    }
+    case "sign_dm_media":
+    case "open_vanish_media": {
+      if (!isUuid(payload.message_id)) {
+        return jsonResponse(400, { message: "Choose a valid message." });
+      }
+      const adminClient = createAdminClient();
+      if (!adminClient) {
+        console.error("Private message media is missing the service-role configuration.");
+        return jsonResponse(503, { message: "Private media is temporarily unavailable." });
+      }
+      const { data: message, error: messageError } = await adminClient.from("direct_messages")
+        .select("id,conversation_id,sender_id,media_path,media_type,is_vanish_mode,vanish_viewed_at")
+        .eq("id", payload.message_id)
+        .maybeSingle();
+      if (messageError) {
+        console.error("Could not verify private message media:", messageError);
+        return jsonResponse(503, { message: "Private media is temporarily unavailable." });
+      }
+      if (!message?.media_path || !message.media_type) {
+        return jsonResponse(404, { message: "This message has no attached media." });
+      }
+      const access = await authorizeConversation(message.conversation_id, "read");
+      if ("response" in access) return access.response;
+      const isRecipient = message.sender_id !== userData.user.id;
+      const openingVanish = body.action === "open_vanish_media";
+      if (
+        (message.is_vanish_mode && isRecipient !== openingVanish)
+        || (!message.is_vanish_mode && openingVanish)
+      ) {
+        return jsonResponse(403, { message: "This private media cannot be opened this way." });
+      }
+
+      if (openingVanish) {
+        if (message.vanish_viewed_at) {
+          return jsonResponse(410, { message: "This vanish-mode media has already expired." });
+        }
+        const { data: signed, error: signError } = await adminClient.storage.from("vault-media")
+          .createSignedUrl(message.media_path, 15);
+        if (signError || !signed?.signedUrl) {
+          console.error("Could not create a vanish-mode media URL:", signError);
+          return jsonResponse(500, { message: "This vanish-mode media could not be opened." });
+        }
+        const { data: updated, error: updateError } = await adminClient.from("direct_messages")
+          .update({ vanish_viewed_at: new Date().toISOString() })
+          .eq("id", message.id)
+          .is("vanish_viewed_at", null)
+          .select("id")
+          .maybeSingle();
+        if (updateError) {
+          console.error("Could not mark vanish-mode media as opened:", updateError);
+          return jsonResponse(500, { message: "This vanish-mode media could not be opened." });
+        }
+        if (!updated) return jsonResponse(410, { message: "This vanish-mode media has already expired." });
+        return jsonResponse(200, { signed_url: signed.signedUrl, expires_in: 10 });
+      }
+
+      const pathPrefix = `${message.sender_id}/dm/${message.conversation_id}/`;
+      if (!message.media_path.startsWith(pathPrefix)) {
+        return jsonResponse(404, { message: "This message has no attached media." });
+      }
+      const { data: signed, error: signError } = await adminClient.storage.from("vault-media")
+        .createSignedUrl(message.media_path, 60);
+      if (signError || !signed?.signedUrl) {
+        console.error("Could not create a private message media URL:", signError);
+        return jsonResponse(500, { message: "Private media could not be opened." });
+      }
+      return jsonResponse(200, { signed_url: signed.signedUrl, expires_in: 60 });
+    }
+    case "report_vanish_screenshot": {
+      if (!isUuid(payload.message_id)) {
+        return jsonResponse(400, { message: "Choose a valid vanish-mode message." });
+      }
+      const adminClient = createAdminClient();
+      if (!adminClient) {
+        console.error("Screenshot alerts are missing the service-role configuration.");
+        return jsonResponse(503, { message: "Screenshot alerts are temporarily unavailable." });
+      }
+      const rateLimitError = await takeRateLimit(
+        adminClient,
+        `user:${userData.user.id}:vanish-screenshot-alerts`,
+        30,
+        3600,
+        "screenshot alerts",
+      );
+      if (rateLimitError) return rateLimitError;
+      const { data: message, error: messageError } = await adminClient.from("direct_messages")
+        .select("id,conversation_id,sender_id,is_vanish_mode,vanish_viewed_at")
+        .eq("id", payload.message_id)
+        .maybeSingle();
+      if (messageError) {
+        console.error("Could not verify the vanish-mode screenshot alert:", messageError);
+        return jsonResponse(503, { message: "Screenshot alerts are temporarily unavailable." });
+      }
+      if (!message || !message.is_vanish_mode || !message.vanish_viewed_at || message.sender_id === userData.user.id) {
+        return jsonResponse(403, { message: "This message is not eligible for a screenshot alert." });
+      }
+      const access = await authorizeConversation(message.conversation_id, "read");
+      if ("response" in access) return access.response;
+      const { error: notificationError } = await adminClient.from("notifications").upsert({
+        recipient_id: message.sender_id,
+        actor_id: userData.user.id,
+        type: "screenshot_alert",
+        direct_message_id: message.id,
+      }, { onConflict: "recipient_id,direct_message_id,type", ignoreDuplicates: true });
+      if (notificationError) {
+        console.error("Could not create the vanish-mode screenshot notification:", notificationError);
+        return jsonResponse(500, { message: "The screenshot alert could not be sent." });
+      }
+      return jsonResponse(200, { ok: true });
+    }
+    case "panic_lock":
+    case "panic_unlock": {
+      const unlocking = body.action === "panic_unlock";
+      if (!isPanicPin(payload.pin)) {
+        return jsonResponse(400, { message: "Enter a PIN with 6 to 12 digits." });
+      }
+
+      const adminClient = createAdminClient();
+      if (!adminClient) {
+        console.error("Account protection is missing the service-role configuration.");
+        return jsonResponse(503, { message: "Account protection is temporarily unavailable." });
+      }
+      const rateLimitError = await takeRateLimit(
+        adminClient,
+        `user:${userData.user.id}:${body.action}`,
+        5,
+        900,
+        unlocking ? "Panic PIN attempts" : "Panic lock attempts",
+      );
+      if (rateLimitError) return rateLimitError;
+
+      const { data: profile, error: profileError } = await adminClient.from("profiles")
+        .select("panic_pin")
+        .eq("id", userData.user.id)
+        .maybeSingle();
+      if (profileError) {
+        console.error("Could not verify the Panic PIN:", profileError);
+        return jsonResponse(503, { message: "Account protection is temporarily unavailable." });
+      }
+      if (!profile) return jsonResponse(404, { message: "Your account profile was not found." });
+      if (typeof profile.panic_pin !== "string") {
+        return jsonResponse(409, { message: "Set a Panic PIN in Privacy settings first." });
+      }
+      if (!await verifyPanicPin(payload.pin, profile.panic_pin)) {
+        return jsonResponse(401, { message: "The Panic PIN is incorrect." });
+      }
+
+      const locked = !unlocking;
+      const { data, error } = await adminClient.from("profiles")
+        .update({ is_panicked: locked })
+        .eq("id", userData.user.id)
+        .select("id")
+        .maybeSingle();
+      if (error) {
+        console.error(`Could not ${unlocking ? "unlock" : "lock"} the account:`, error);
+        return jsonResponse(500, { message: `The account could not be ${unlocking ? "unlocked" : "locked"}.` });
+      }
+      if (!data) return jsonResponse(404, { message: "Your account profile was not found." });
+      return jsonResponse(200, { ok: true, is_panicked: locked });
+    }
     case "send_recommendation": {
       if (
         !isUuid(payload.to_user_id)
@@ -2750,6 +3397,7 @@ Deno.serve(async (request) => {
           post_id: postId,
           image_path: image.image_path,
           order_index: image.order_index,
+          alt_text: image.alt_text,
         })),
         { onConflict: "post_id,order_index" },
       );
@@ -3238,6 +3886,9 @@ Deno.serve(async (request) => {
         return jsonResponse(404, { message: "This story is no longer available." });
       }
       if (story.user_id === userData.user.id) {
+        return jsonResponse(200, { ok: true, recorded: false });
+      }
+      if (ghostModeEnabled) {
         return jsonResponse(200, { ok: true, recorded: false });
       }
 
@@ -3809,14 +4460,52 @@ Deno.serve(async (request) => {
       break;
     }
     case "send_message": {
-      if (typeof payload.conversation_id !== "string" || !isText(payload.body, 2000)) {
+      const bodyText = typeof payload.body === "string" ? payload.body.trim() : "";
+      const hasMedia = payload.media !== undefined && payload.media !== null && payload.media !== "";
+      const media = hasMedia && isFile(payload.media) ? payload.media : null;
+      const mediaExtension = media ? directMessageMediaExtensions[media.type] : undefined;
+      const isVanishMode = payload.is_vanish_mode === true;
+      if (
+        !isUuid(payload.conversation_id)
+        || (typeof payload.body !== "string" && payload.body !== undefined)
+        || bodyText.length > 2000
+        || (!bodyText && !media)
+        || (hasMedia && (!media || !mediaExtension || media.size < 1 || media.size > 20 * 1024 * 1024))
+        || (payload.is_vanish_mode !== undefined && typeof payload.is_vanish_mode !== "boolean")
+      ) {
         return jsonResponse(400, { message: "Invalid message details." });
       }
-      result = await userClient.from("direct_messages").insert({
+      const access = await authorizeConversation(payload.conversation_id, "send");
+      if ("response" in access) return access.response;
+      const adminClient = createAdminClient();
+      if (!adminClient) {
+        console.error("Direct messages are missing the service-role configuration.");
+        return jsonResponse(503, { message: "Messages are temporarily unavailable." });
+      }
+
+      let mediaPath: string | null = null;
+      if (media && mediaExtension) {
+        mediaPath = `${userData.user.id}/dm/${payload.conversation_id}/${crypto.randomUUID()}.${mediaExtension}`;
+        const { error: uploadError } = await adminClient.storage.from("vault-media")
+          .upload(mediaPath, media, { contentType: media.type, upsert: false });
+        if (uploadError) {
+          console.error("Could not upload direct message media:", uploadError);
+          return jsonResponse(500, { message: "The message media could not be uploaded." });
+        }
+      }
+
+      result = await adminClient.from("direct_messages").insert({
         conversation_id: payload.conversation_id,
         sender_id: userData.user.id,
-        body: payload.body.trim(),
+        body: bodyText || (media?.type.startsWith("video/") ? "Video" : "Photo"),
+        is_vanish_mode: isVanishMode,
+        media_path: mediaPath,
+        media_type: media?.type ?? null,
       });
+      if (result.error && mediaPath) {
+        const { error: cleanupError } = await adminClient.storage.from("vault-media").remove([mediaPath]);
+        if (cleanupError) console.error("Could not remove the failed direct message upload:", cleanupError);
+      }
       break;
     }
     case "report_post": {
@@ -3889,4 +4578,26 @@ Deno.serve(async (request) => {
   }
 
   return jsonResponse(200, { ok: true });
+};
+
+Deno.serve(async (request) => {
+  const monitoringContext: EdgeErrorContext = {
+    functionName: "social-write",
+    action: "unknown",
+    userId: null,
+  };
+  try {
+    const response = await handleSocialWrite(request, monitoringContext);
+    if (response.status >= 500) {
+      await reportEdgeError(
+        new Error(`Social write returned HTTP ${response.status}.`),
+        monitoringContext,
+        response.status,
+      );
+    }
+    return response;
+  } catch (error) {
+    await reportEdgeError(error, monitoringContext, 500);
+    return jsonResponse(500, { message: "This action is temporarily unavailable." });
+  }
 });

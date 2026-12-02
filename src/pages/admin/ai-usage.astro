@@ -1,0 +1,304 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="AI usage"
+  description="Review daily AI Mates usage and estimated provider costs."
+  activePage="admin"
+>
+  <main class="social-main">
+    <section class="social-intro" aria-labelledby="ai-usage-heading">
+      <p class="social-kicker">iConi administration</p>
+      <h1 id="ai-usage-heading">AI usage.</h1>
+      <p>Monitor AI Mates messages, token consumption, and estimated costs.</p>
+    </section>
+    <p id="ai-usage-status" class="feed-status" role="status" aria-live="polite">
+      Checking administrator access…
+    </p>
+    <section id="ai-usage-panel" class="feed-card admin-ai-usage-panel" aria-label="AI Mates usage report" hidden>
+      <label class="admin-ai-usage-period" for="ai-usage-days">
+        Reporting period
+        <select id="ai-usage-days">
+          <option value="7">Last 7 days</option>
+          <option value="30">Last 30 days</option>
+          <option value="90">Last 90 days</option>
+        </select>
+      </label>
+      <div class="admin-ai-usage-metrics" aria-label="Period totals">
+        <article><span>Successful messages</span><strong id="ai-usage-messages">0</strong></article>
+        <article><span>Input tokens</span><strong id="ai-usage-input-tokens">0</strong></article>
+        <article><span>Output tokens</span><strong id="ai-usage-output-tokens">0</strong></article>
+        <article><span>Estimated cost (USD)</span><strong id="ai-usage-cost">$0.0000</strong></article>
+      </div>
+      <p class="admin-ai-usage-note">
+        Cost estimates use planning rates of $0.59/$0.79 per million Groq input/output tokens and
+        $0.10/$0.40 per million Gemini input/output tokens. Provider pricing may differ.
+      </p>
+      <section aria-labelledby="ai-usage-daily-heading">
+        <h2 id="ai-usage-daily-heading" class="feed-card-heading">Daily usage by provider</h2>
+        <div id="ai-usage-daily" class="admin-ai-usage-table-wrap"></div>
+      </section>
+      <section aria-labelledby="ai-usage-users-heading">
+        <h2 id="ai-usage-users-heading" class="feed-card-heading">Top users</h2>
+        <div id="ai-usage-users" class="admin-ai-usage-table-wrap"></div>
+      </section>
+    </section>
+  </main>
+</SocialLayout>
+
+<script>
+  import { supabase } from "../../lib/supabase";
+
+  interface DailyUsage {
+    usage_date: string;
+    provider: "groq" | "gemini";
+    tokens_in: number;
+    tokens_out: number;
+    message_count: number;
+    estimated_cost_usd: number;
+  }
+
+  interface TopUser {
+    user_id: string;
+    display_name: string;
+    username: string | null;
+    message_count: number;
+    tokens_in: number;
+    tokens_out: number;
+  }
+
+  const status = document.querySelector<HTMLParagraphElement>("#ai-usage-status");
+  const panel = document.querySelector<HTMLElement>("#ai-usage-panel");
+  const daysSelect = document.querySelector<HTMLSelectElement>("#ai-usage-days");
+  const messageTotal = document.querySelector<HTMLElement>("#ai-usage-messages");
+  const inputTotal = document.querySelector<HTMLElement>("#ai-usage-input-tokens");
+  const outputTotal = document.querySelector<HTMLElement>("#ai-usage-output-tokens");
+  const costTotal = document.querySelector<HTMLElement>("#ai-usage-cost");
+  const dailyTable = document.querySelector<HTMLDivElement>("#ai-usage-daily");
+  const usersTable = document.querySelector<HTMLDivElement>("#ai-usage-users");
+
+  if (!status || !panel || !daysSelect || !messageTotal || !inputTotal || !outputTotal || !costTotal || !dailyTable || !usersTable) {
+    throw new Error("The AI usage dashboard could not be initialized.");
+  }
+
+  const numberFormat = new Intl.NumberFormat("en-IN");
+  let isAdmin = false;
+  let isLoading = false;
+
+  const setStatus = (message: string, isError = false) => {
+    status.textContent = message;
+    status.dataset.kind = isError ? "error" : "success";
+    status.hidden = !message;
+  };
+
+  const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null;
+
+  const nonNegativeNumber = (value: unknown): number | null => {
+    const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+  };
+
+  const parseDailyUsage = (value: unknown): DailyUsage | null => {
+    if (!isRecord(value)
+      || typeof value.usage_date !== "string"
+      || !/^\d{4}-\d{2}-\d{2}$/.test(value.usage_date)
+      || (value.provider !== "groq" && value.provider !== "gemini")
+    ) return null;
+    const tokensIn = nonNegativeNumber(value.tokens_in);
+    const tokensOut = nonNegativeNumber(value.tokens_out);
+    const messageCount = nonNegativeNumber(value.message_count);
+    const estimatedCost = nonNegativeNumber(value.estimated_cost_usd);
+    if (tokensIn === null || tokensOut === null || messageCount === null || estimatedCost === null) return null;
+    return {
+      usage_date: value.usage_date,
+      provider: value.provider,
+      tokens_in: tokensIn,
+      tokens_out: tokensOut,
+      message_count: messageCount,
+      estimated_cost_usd: estimatedCost,
+    };
+  };
+
+  const parseTopUser = (value: unknown): TopUser | null => {
+    if (!isRecord(value)
+      || typeof value.user_id !== "string"
+      || typeof value.display_name !== "string"
+      || (typeof value.username !== "string" && value.username !== null)
+    ) return null;
+    const messageCount = nonNegativeNumber(value.message_count);
+    const tokensIn = nonNegativeNumber(value.tokens_in);
+    const tokensOut = nonNegativeNumber(value.tokens_out);
+    if (messageCount === null || tokensIn === null || tokensOut === null) return null;
+    return {
+      user_id: value.user_id,
+      display_name: value.display_name,
+      username: value.username,
+      message_count: messageCount,
+      tokens_in: tokensIn,
+      tokens_out: tokensOut,
+    };
+  };
+
+  const tableWithEmptyState = (headers: string[], emptyMessage: string) => {
+    const wrapper = document.createElement("div");
+    if (!headers.length) {
+      const empty = document.createElement("p");
+      empty.className = "feed-empty";
+      empty.textContent = emptyMessage;
+      wrapper.append(empty);
+      return wrapper;
+    }
+
+    const table = document.createElement("table");
+    table.className = "admin-verification-table admin-ai-usage-table";
+    const head = document.createElement("thead");
+    const headerRow = document.createElement("tr");
+    for (const header of headers) {
+      const cell = document.createElement("th");
+      cell.scope = "col";
+      cell.textContent = header;
+      headerRow.append(cell);
+    }
+    head.append(headerRow);
+    table.append(head, document.createElement("tbody"));
+    wrapper.append(table);
+    return wrapper;
+  };
+
+  const formatDate = (value: string) => new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(new Date(`${value}T00:00:00Z`));
+
+  const renderDailyUsage = (rows: DailyUsage[]) => {
+    const wrapper = tableWithEmptyState(
+      rows.length ? ["Date", "Provider", "Messages", "Input tokens", "Output tokens", "Est. USD"] : [],
+      "No AI Mates usage in this period.",
+    );
+    const body = wrapper.querySelector("tbody");
+    if (body) {
+      for (const row of rows) {
+        const tableRow = document.createElement("tr");
+        const values = [
+          formatDate(row.usage_date),
+          row.provider === "groq" ? "Groq" : "Google Gemini",
+          numberFormat.format(row.message_count),
+          numberFormat.format(row.tokens_in),
+          numberFormat.format(row.tokens_out),
+          `$${row.estimated_cost_usd.toFixed(4)}`,
+        ];
+        for (const value of values) {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          tableRow.append(cell);
+        }
+        body.append(tableRow);
+      }
+    }
+    dailyTable.replaceChildren(wrapper);
+  };
+
+  const renderTopUsers = (rows: TopUser[]) => {
+    const wrapper = tableWithEmptyState(
+      rows.length ? ["User", "Messages", "Input tokens", "Output tokens"] : [],
+      "No users have used AI Mates in this period.",
+    );
+    const body = wrapper.querySelector("tbody");
+    if (body) {
+      for (const row of rows) {
+        const tableRow = document.createElement("tr");
+        const userCell = document.createElement("td");
+        const identity = document.createElement("strong");
+        identity.textContent = row.display_name;
+        const username = document.createElement("span");
+        username.className = "admin-ai-usage-username";
+        username.textContent = row.username ? `@${row.username}` : row.user_id;
+        userCell.append(identity, username);
+        tableRow.append(userCell);
+        for (const value of [row.message_count, row.tokens_in, row.tokens_out]) {
+          const cell = document.createElement("td");
+          cell.textContent = numberFormat.format(value);
+          tableRow.append(cell);
+        }
+        body.append(tableRow);
+      }
+    }
+    usersTable.replaceChildren(wrapper);
+  };
+
+  const loadUsage = async () => {
+    if (!supabase || !isAdmin || isLoading) return;
+    isLoading = true;
+    setStatus("Loading AI usage…");
+    try {
+      const days = Number(daysSelect.value);
+      const [dailyResult, usersResult] = await Promise.all([
+        supabase.rpc("admin_ai_usage_daily", { p_days: days }),
+        supabase.rpc("admin_ai_usage_top_users", { p_days: days }),
+      ]);
+      if (dailyResult.error) throw dailyResult.error;
+      if (usersResult.error) throw usersResult.error;
+      if (!Array.isArray(dailyResult.data) || !Array.isArray(usersResult.data)) {
+        throw new Error("AI usage returned unexpected data.");
+      }
+      const dailyRows = dailyResult.data.map(parseDailyUsage);
+      const userRows = usersResult.data.map(parseTopUser);
+      if (dailyRows.some((row) => row === null) || userRows.some((row) => row === null)) {
+        throw new Error("AI usage returned an invalid report row.");
+      }
+      const validDailyRows = dailyRows.filter((row): row is DailyUsage => row !== null);
+      const validUserRows = userRows.filter((row): row is TopUser => row !== null);
+      const totals = validDailyRows.reduce((result, row) => ({
+        messages: result.messages + row.message_count,
+        input: result.input + row.tokens_in,
+        output: result.output + row.tokens_out,
+        cost: result.cost + row.estimated_cost_usd,
+      }), { messages: 0, input: 0, output: 0, cost: 0 });
+
+      messageTotal.textContent = numberFormat.format(totals.messages);
+      inputTotal.textContent = numberFormat.format(totals.input);
+      outputTotal.textContent = numberFormat.format(totals.output);
+      costTotal.textContent = `$${totals.cost.toFixed(4)}`;
+      renderDailyUsage(validDailyRows);
+      renderTopUsers(validUserRows);
+      setStatus(`Usage loaded for the last ${days} days.`);
+    } finally {
+      isLoading = false;
+    }
+  };
+
+  const initialize = async () => {
+    if (!supabase) throw new Error("Supabase is not configured.");
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      window.location.replace("/login?next=%2Fadmin%2Fai-usage");
+      return;
+    }
+
+    const { data: adminResult, error: adminError } = await supabase.rpc("is_admin");
+    if (adminError) throw adminError;
+    if (adminResult !== true) {
+      setStatus("Administrator access is required to view AI usage.", true);
+      return;
+    }
+
+    isAdmin = true;
+    panel.hidden = false;
+    await loadUsage();
+  };
+
+  daysSelect.addEventListener("change", () => {
+    void loadUsage().catch((error: unknown) => {
+      console.error("Could not load AI usage:", error);
+      setStatus(error instanceof Error ? error.message : "Could not load AI usage.", true);
+    });
+  });
+
+  void initialize().catch((error: unknown) => {
+    console.error("Could not initialize AI usage dashboard:", error);
+    setStatus(error instanceof Error ? error.message : "Could not load AI usage.", true);
+  });
+</script>

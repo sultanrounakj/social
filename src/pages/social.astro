@@ -5,17 +5,22 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 <SocialLayout
   title="Your social feed"
   description="Your iConi Social community feed."
-  showFeedToggle
 >
-  <main class="social-main">
-    <section class="social-intro" aria-labelledby="feed-heading">
-      <p class="social-kicker">Your iConi space</p>
-      <h1 id="feed-heading">Your feed.</h1>
-      <p id="feed-greeting">Ideas, updates and conversations from your community.</p>
-    </section>
-
-    <div class="social-grid">
-      <section class="feed-column" aria-label="Community feed">
+  <main class="social-main feed-main">
+    <section class="feed-column" aria-label="Community feed">
+        <header class="feed-home-header">
+          <div class="feed-home-title-row">
+            <h1 id="feed-heading">Home</h1>
+            <a class="feed-home-star" href="/settings/notifications" aria-label="Timeline preferences">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg>
+            </a>
+          </div>
+          <p id="feed-greeting" class="visually-hidden">Ideas, updates and conversations from your community.</p>
+          <nav id="feed-type-toggle" class="feed-type-toggle feed-page-type-toggle" aria-label="Choose feed timeline">
+            <button type="button" data-feed-type="all" aria-pressed="true">For you</button>
+            <button type="button" data-feed-type="social" aria-pressed="false">Following</button>
+          </nav>
+        </header>
         <section class="stories-section" aria-labelledby="stories-heading">
           <div class="stories-heading">
             <h2 id="stories-heading">Stories</h2>
@@ -26,40 +31,50 @@ import SocialLayout from "../layouts/SocialLayout.astro";
           </div>
         </section>
 
-        <section class="feed-card" aria-labelledby="compose-heading">
-          <h2 id="compose-heading" class="feed-card-heading">Share something with your community</h2>
+        <section class="feed-card feed-composer" aria-labelledby="compose-heading">
+          <h2 id="compose-heading" class="visually-hidden">Create a post</h2>
           <form id="post-form" class="post-form" novalidate>
-            <label id="post-identity-field" class="post-identity-field" for="post-identity" hidden>
-              Post as
-              <select id="post-identity" aria-label="Post as">
-                <option value="">Your personal profile</option>
-              </select>
-            </label>
-            <p id="page-posting-note" class="form-help page-posting-note" hidden>Page posts are public text updates and use your existing 10 posts per hour limit.</p>
-            <div class="post-form-row">
-              <input name="title" type="text" maxlength="140" placeholder="Give your post a title" aria-label="Post title" required />
-              <select name="category" aria-label="Post category" required>
-                <option value="Building">Building</option>
-                <option value="Design">Design</option>
-                <option value="Community">Community</option>
-                <option value="Learning">Learning</option>
-                <option value="Campus">Campus</option>
-                <option value="Career">Career</option>
-                <option value="Industry">Industry</option>
-                <option value="Question">Question</option>
-              </select>
-            </div>
-            <div class="social-autocomplete">
-              <textarea
-                id="post-excerpt"
-                name="excerpt"
-                maxlength="420"
-                placeholder="What’s on your mind? (optional)"
-                aria-label="Post text"
-                aria-autocomplete="list"
-                aria-controls="composer-suggestions"
-              ></textarea>
-              <div id="composer-suggestions" class="social-suggestions" role="listbox" aria-label="Post suggestions" hidden></div>
+            <div class="feed-composer-entry">
+              <span id="feed-composer-avatar" class="feed-composer-avatar" aria-hidden="true">i</span>
+              <div class="feed-composer-fields">
+                <div class="social-autocomplete">
+                  <textarea
+                    id="post-excerpt"
+                    name="excerpt"
+                    maxlength="420"
+                    placeholder="What is happening?!"
+                    aria-label="What is happening?"
+                    aria-autocomplete="list"
+                    aria-controls="composer-suggestions"
+                  ></textarea>
+                  <div id="composer-suggestions" class="social-suggestions" role="listbox" aria-label="Post suggestions" hidden></div>
+                </div>
+                <details id="composer-advanced" class="composer-advanced">
+                  <summary>Advanced</summary>
+                  <div class="composer-advanced-fields">
+                    <label id="post-identity-field" class="post-identity-field" for="post-identity" hidden>
+                      Post as
+                      <select id="post-identity" aria-label="Post as">
+                        <option value="">Your personal profile</option>
+                      </select>
+                    </label>
+                    <p id="page-posting-note" class="form-help page-posting-note" hidden>Page posts are public text updates and use your existing 10 posts per hour limit.</p>
+                    <div class="post-form-row">
+                      <input name="title" type="text" maxlength="140" placeholder="Post title" aria-label="Post title" required />
+                      <select name="category" aria-label="Post category" required>
+                        <option value="Building">Building</option>
+                        <option value="Design">Design</option>
+                        <option value="Community">Community</option>
+                        <option value="Learning">Learning</option>
+                        <option value="Campus">Campus</option>
+                        <option value="Career">Career</option>
+                        <option value="Industry">Industry</option>
+                        <option value="Question">Question</option>
+                      </select>
+                    </div>
+                  </div>
+                </details>
+              </div>
             </div>
             <div id="thread-composers" class="thread-composers" aria-label="Additional thread posts" hidden></div>
             <template id="thread-composer-template">
@@ -138,8 +153,25 @@ import SocialLayout from "../layouts/SocialLayout.astro";
               Schedule for
               <input id="post-scheduled-at" name="scheduled_at" type="datetime-local" />
             </label>
+            <div class="composer-tools" aria-label="Add to your post">
+              <button id="composer-media-toggle" class="composer-tool" type="button" aria-expanded="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3" /><circle cx="8.5" cy="9" r="1.5" /><path d="m4 17 5-5 3 3 3-4 5 6" /></svg>
+                <span>Photo/Video</span>
+              </button>
+              <button id="post-add-poll" class="composer-tool" type="button" aria-expanded="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9m7 10V5m7 14v-7" /><path d="M3 19.5h18" /></svg>
+                <span>Poll</span>
+              </button>
+              <button id="composer-schedule-toggle" class="composer-tool" type="button" aria-expanded="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M7.5 3.5v3m9-3v3M4 9h16m-8 3v3l2 1" /></svg>
+                <span>Schedule</span>
+              </button>
+              <a class="composer-tool" href="/write">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h10l5.5 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 2.5 19V6A1.5 1.5 0 0 1 4 4.5Z" /><path d="M14 4.5V10h5.5M6.5 14h11m-11 3h8" /></svg>
+                <span>Article</span>
+              </a>
+            </div>
             <div class="post-form-actions">
-              <p class="form-help">Keep it kind. Drafts are private; published posts follow your audience settings.</p>
               <label id="post-audience-field" class="post-audience-field" for="post-audience">
                 Audience
                 <select id="post-audience" aria-label="Post audience">
@@ -149,40 +181,67 @@ import SocialLayout from "../layouts/SocialLayout.astro";
                   <option value="private">Private</option>
                 </select>
               </label>
-              <button id="post-submit" class="primary-button" type="submit">Share post</button>
+              <button id="post-submit" class="primary-button" type="submit" hidden>Publish</button>
               <button id="post-add-thread" class="secondary-button" type="button" aria-expanded="false">＋ Add to Thread</button>
-              <button id="post-add-poll" class="secondary-button" type="button" aria-expanded="false">Add Poll</button>
               <button id="post-save-draft" class="secondary-button" type="button">Save as Draft</button>
-              <button id="post-schedule" class="secondary-button" type="button">Schedule</button>
+              <button id="post-schedule" class="secondary-button" type="button" hidden>Schedule post</button>
             </div>
           </form>
         </section>
+        <section class="feed-summary-tool" aria-label="AI feed summary">
+          <button
+            id="feed-summary-button"
+            class="feed-summary-button"
+            type="button"
+            aria-controls="feed-summary-card"
+            aria-expanded="false"
+            aria-busy="false"
+          >
+            <span id="feed-summary-button-label">✨ Catch me up</span>
+            <span id="feed-summary-spinner" class="feed-summary-spinner" aria-hidden="true" hidden></span>
+          </button>
+          <section id="feed-summary-card" class="feed-summary-card" aria-labelledby="feed-summary-heading" hidden>
+            <header class="feed-summary-card-header">
+              <span class="feed-summary-card-icon" aria-hidden="true">✦</span>
+              <div>
+                <h2 id="feed-summary-heading">Your feed, in a nutshell</h2>
+                <p>AI catch-up from recent posts</p>
+              </div>
+              <button id="feed-summary-close" class="feed-summary-close" type="button" aria-label="Close feed summary">×</button>
+            </header>
+            <div id="feed-summary-content" class="feed-summary-content" aria-live="polite" aria-busy="false"></div>
+            <a class="feed-summary-read-more" href="#feed-list">Read full posts <span aria-hidden="true">→</span></a>
+          </section>
+        </section>
         <p class="drafts-shortcut"><a href="/drafts">View your drafts and scheduled posts</a></p>
 
-        <form id="feed-filter-form" class="feed-filter-form" role="search">
-          <label class="visually-hidden" for="feed-search-title">Search post titles</label>
-          <input
-            id="feed-search-title"
-            name="title"
-            type="search"
-            maxlength="80"
-            placeholder="Search post titles"
-            aria-label="Search post titles"
-          />
-          <select id="feed-filter-category" name="category" aria-label="Filter by category">
-            <option value="">All categories</option>
-            <option value="Building">Building</option>
-            <option value="Design">Design</option>
-            <option value="Community">Community</option>
-            <option value="Learning">Learning</option>
-            <option value="Campus">Campus</option>
-            <option value="Career">Career</option>
-            <option value="Industry">Industry</option>
-            <option value="Question">Question</option>
-          </select>
-          <button class="primary-button" type="submit">Search</button>
-          <button id="feed-filter-clear" class="secondary-button" type="button">Clear</button>
-        </form>
+        <details class="feed-filter-details">
+          <summary>Filter feed</summary>
+          <form id="feed-filter-form" class="feed-filter-form" role="search">
+            <label class="visually-hidden" for="feed-search-title">Search post titles</label>
+            <input
+              id="feed-search-title"
+              name="title"
+              type="search"
+              maxlength="80"
+              placeholder="Search post titles"
+              aria-label="Search post titles"
+            />
+            <select id="feed-filter-category" name="category" aria-label="Filter by category">
+              <option value="">All categories</option>
+              <option value="Building">Building</option>
+              <option value="Design">Design</option>
+              <option value="Community">Community</option>
+              <option value="Learning">Learning</option>
+              <option value="Campus">Campus</option>
+              <option value="Career">Career</option>
+              <option value="Industry">Industry</option>
+              <option value="Question">Question</option>
+            </select>
+            <button class="primary-button" type="submit">Search</button>
+            <button id="feed-filter-clear" class="secondary-button" type="button">Clear</button>
+          </form>
+        </details>
 
         <div id="feed-status" class="feed-status" role="status" aria-live="polite">Checking your sign-in…</div>
         <p id="feed-live-status" class="live-update-note" role="status" aria-live="polite"></p>
@@ -236,19 +295,9 @@ import SocialLayout from "../layouts/SocialLayout.astro";
             </div>
           </form>
         </dialog>
-      </section>
-
-      <aside class="feed-aside" aria-label="About this feed">
-        <section class="feed-aside-card">
-          <h2>A space for every side.</h2>
-          <p>Share what you’re making, learning or thinking about. Find your people a conversation at a time.</p>
-        </section>
-        <section class="feed-aside-card">
-          <div class="feed-aside-note"><span aria-hidden="true">✳</span><span>Your feed mixes posts, articles, and open jobs available to your signed-in account.</span></div>
-        </section>
-      </aside>
-    </div>
+    </section>
   </main>
+
 </SocialLayout>
 
 <script>
@@ -260,6 +309,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     POST_IMAGE_EXTENSIONS,
     POST_IMAGE_MAX_BYTES,
   } from "../lib/post-images";
+  import { optimizeImage } from "../lib/image-optimization";
   import { createPostCarousel, type PostCarouselSlide } from "../lib/post-carousel";
   import {
     inspectVideoAndMakeThumbnail,
@@ -279,6 +329,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   } from "../lib/edge-function";
   import { showBookmarkToast } from "../lib/bookmark-toast";
   import { supabase } from "../lib/supabase";
+  import { subscribeWithRetry } from "../lib/realtime";
   import {
     createVerifiedBadge,
     loadVerifiedPageIds,
@@ -289,6 +340,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     attachSocialAutocomplete,
     loadVisibleMentionUsernames,
   } from "../lib/social-text";
+  import { createAvatarElement, setAvatarElement } from "../lib/avatar";
 
   interface FeedPost {
     feed_entry_type: "post";
@@ -331,11 +383,18 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   type FeedEntry = FeedPost | ProfessionalFeedEntry;
   type FeedType = "all" | "professional" | "social";
 
+  interface FeedSummaryResult {
+    summary: string;
+    provider: "groq" | "gemini" | null;
+    posts_count: number;
+  }
+
   interface PostImageMedia {
     post_id: string;
     image_path: string;
     order_index: number;
     moderation_status: "ok" | "flagged" | "hidden";
+    alt_text: string;
   }
 
   interface FeedThreadInfo {
@@ -358,9 +417,38 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     avatar_url: string | null;
   }
 
+  interface SuggestedProfile {
+    user_id: string;
+    display_name: string;
+    handle: string | null;
+    avatar_url: string | null;
+    is_private: boolean;
+    request_status: string | null;
+    direction: string | null;
+  }
+
+  interface VisibleProfileHandle {
+    user_id: string;
+    handle: string;
+  }
+
+  interface TrendingHashtag {
+    tag: string;
+    usage_count: number;
+  }
+
+  interface FeedEvent {
+    id: string;
+    title: string;
+    location: string | null;
+    is_online: boolean;
+    start_at: string;
+  }
+
   interface FeedComment {
     id: string;
     author_name: string;
+    avatar_url: string | null;
     body: string;
     created_at: string;
   }
@@ -456,9 +544,20 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   const status = document.querySelector<HTMLDivElement>("#feed-status");
   const retryButton = document.querySelector<HTMLButtonElement>("#feed-retry");
   const feedList = document.querySelector<HTMLDivElement>("#feed-list");
+  const feedSummaryButton = document.querySelector<HTMLButtonElement>("#feed-summary-button");
+  const feedSummaryButtonLabel = document.querySelector<HTMLSpanElement>("#feed-summary-button-label");
+  const feedSummarySpinner = document.querySelector<HTMLSpanElement>("#feed-summary-spinner");
+  const feedSummaryCard = document.querySelector<HTMLElement>("#feed-summary-card");
+  const feedSummaryContent = document.querySelector<HTMLDivElement>("#feed-summary-content");
+  const feedSummaryCloseButton = document.querySelector<HTMLButtonElement>("#feed-summary-close");
   const loadMoreButton = document.querySelector<HTMLButtonElement>("#feed-load-more");
   const feedTypeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("#feed-type-toggle [data-feed-type]"));
   const postForm = document.querySelector<HTMLFormElement>("#post-form");
+  const postTitleInput = postForm?.querySelector<HTMLInputElement>("input[name='title']");
+  const composerAvatar = document.querySelector<HTMLSpanElement>("#feed-composer-avatar");
+  const sidebarPostButton = document.querySelector<HTMLButtonElement>("#feed-sidebar-post");
+  const mediaToggleButton = document.querySelector<HTMLButtonElement>("#composer-media-toggle");
+  const scheduleToggleButton = document.querySelector<HTMLButtonElement>("#composer-schedule-toggle");
   const postIdentityField = document.querySelector<HTMLLabelElement>("#post-identity-field");
   const postIdentitySelect = document.querySelector<HTMLSelectElement>("#post-identity");
   const pagePostingNote = document.querySelector<HTMLParagraphElement>("#page-posting-note");
@@ -496,7 +595,6 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   const videoUploadProgress = document.querySelector<HTMLDivElement>("#post-video-upload-progress");
   const videoUploadProgressBar = document.querySelector<HTMLProgressElement>("#post-video-progress");
   const videoUploadProgressLabel = document.querySelector<HTMLOutputElement>("#post-video-progress-label");
-  const logoutButton = document.querySelector<HTMLButtonElement>("#social-logout");
   const greeting = document.querySelector<HTMLParagraphElement>("#feed-greeting");
   const liveStatus = document.querySelector<HTMLParagraphElement>("#feed-live-status");
   const quoteDialog = document.querySelector<HTMLDialogElement>("#quote-dialog");
@@ -506,6 +604,9 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   const quoteSubmitButton = document.querySelector<HTMLButtonElement>("#quote-submit");
   const quoteCancelButton = document.querySelector<HTMLButtonElement>("#quote-cancel");
   const storiesList = document.querySelector<HTMLDivElement>("#stories-list");
+  const trendingTagsList = document.querySelector<HTMLOListElement>("#feed-trending-tags");
+  const followSuggestionsList = document.querySelector<HTMLDivElement>("#feed-follow-suggestions");
+  const upcomingEventsList = document.querySelector<HTMLDivElement>("#feed-upcoming-events");
   const storyCreateOpenButton = document.querySelector<HTMLButtonElement>("#story-create-open");
   const storyCreateDialog = document.querySelector<HTMLDialogElement>("#story-create-dialog");
   const storyCreateForm = document.querySelector<HTMLFormElement>("#story-create-form");
@@ -529,8 +630,12 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   const storyViewerNextButton = document.querySelector<HTMLButtonElement>("#story-viewer-next");
 
   if (
-    !status || !retryButton || !feedList || !loadMoreButton || feedTypeButtons.length !== 3 ||
-    !postForm || !postIdentityField || !postIdentitySelect ||
+    !status || !retryButton || !feedList || !feedSummaryButton || !feedSummaryButtonLabel ||
+    !feedSummarySpinner || !feedSummaryCard || !feedSummaryContent || !feedSummaryCloseButton ||
+    !loadMoreButton || feedTypeButtons.length !== 2 ||
+    !postForm || !postTitleInput || !composerAvatar || !sidebarPostButton ||
+    !mediaToggleButton || !scheduleToggleButton || !trendingTagsList ||
+    !followSuggestionsList || !upcomingEventsList || !postIdentityField || !postIdentitySelect ||
     !pagePostingNote || !postAudienceField || !postAudienceSelect || !postImageControls ||
     !threadComposerList || !threadComposerTemplate || !addThreadButton ||
     !postScheduleField || !feedFilterForm || !feedSearchInput ||
@@ -540,7 +645,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     !composerSuggestions || !imageInput || !imagePreview || !imagePreviewList ||
     !videoInput || !videoPreview || !videoPreviewImage ||
     !videoPreviewDetails || !videoRemoveButton || !videoUploadProgress || !videoUploadProgressBar ||
-    !videoUploadProgressLabel || !logoutButton || !greeting || !liveStatus ||
+    !videoUploadProgressLabel || !greeting || !liveStatus ||
     !quoteDialog || !quoteForm || !quoteTextInput || !quoteSourcePreview || !quoteSubmitButton ||
     !quoteCancelButton || !storiesList || !storyCreateOpenButton || !storyCreateDialog ||
     !storyCreateForm || !storyMediaInput || !storyCaptionInput || !storyCreatePreviewImage ||
@@ -563,12 +668,16 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   let verifiedProfileIds = new Set<string>();
   let verifiedPageIds = new Set<string>();
   let postPageIds = new Map<string, string>();
+  let postAuthorHandles = new Map<string, string>();
   let currentPostVideos = new Map<string, FeedVideo>();
   let currentPostImages = new Map<string, PostImageMedia[]>();
   let currentThreadInfo = new Map<string, FeedThreadInfo>();
   let currentPostAudiences = new Map<string, PostAudience>();
   let currentPolls = new Map<string, PollResult>();
   let pollAdded = false;
+  let mediaExpanded = false;
+  let scheduleExpanded = false;
+  let generatedComposerTitle = "";
   let selectedVideo: SelectedVideo | null = null;
   let quoteSourcePost: FeedPost | null = null;
   let currentInteractions = new Map<string, PostInteraction>();
@@ -599,6 +708,8 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   let hoveredPostId: string | null = null;
   let reportsAvailable = true;
   let selectedPostImages: File[] = [];
+  let selectedPostImageAltTexts: string[] = [];
+  let imageOptimizationSequence = 0;
   const selectedImagePreviewUrls = new Set<string>();
   const postImageObjectUrls = new Set<string>();
 
@@ -606,6 +717,34 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     status.textContent = text;
     status.dataset.kind = kind;
     status.hidden = !text;
+  };
+
+  const updateGeneratedComposerTitle = () => {
+    const firstLine = postExcerptInput.value.trim().split(/\r?\n/, 1)[0]?.slice(0, 140) ?? "";
+    const fallbackTitle = firstLine
+      || (selectedPostImages.length || imageInput.files?.length ? "Photo update" : "")
+      || (selectedVideo || videoInput.files?.length ? "Video update" : "")
+      || (pollAdded ? "Quick poll" : "");
+    if (!postTitleInput.value.trim() || postTitleInput.value === generatedComposerTitle) {
+      postTitleInput.value = fallbackTitle;
+      generatedComposerTitle = fallbackTitle;
+    }
+  };
+
+  const hasComposerContent = () => Boolean(
+    postTitleInput.value.trim()
+    || postExcerptInput.value.trim()
+    || selectedPostImages.length
+    || imageInput.files?.length
+    || selectedVideo
+    || videoInput.files?.length
+    || pollAdded
+    || threadComposerList.childElementCount,
+  );
+
+  const focusComposer = () => {
+    postExcerptInput.scrollIntoView({ behavior: "smooth", block: "center" });
+    postExcerptInput.focus({ preventScroll: true });
   };
 
   const isManagedPage = (value: unknown): value is ManagedPage => {
@@ -617,9 +756,203 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       && (typeof row.avatar_url === "string" || row.avatar_url === null);
   };
 
+  const isSuggestedProfile = (value: unknown): value is SuggestedProfile => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.user_id === "string"
+      && typeof row.display_name === "string"
+      && (typeof row.handle === "string" || row.handle === null)
+      && (typeof row.avatar_url === "string" || row.avatar_url === null)
+      && typeof row.is_private === "boolean"
+      && (typeof row.request_status === "string" || row.request_status === null)
+      && (typeof row.direction === "string" || row.direction === null);
+  };
+
+  const isTrendingHashtag = (value: unknown): value is TrendingHashtag => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.tag === "string"
+      && typeof row.usage_count === "number"
+      && Number.isFinite(row.usage_count);
+  };
+
+  const isFeedEvent = (value: unknown): value is FeedEvent => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.id === "string"
+      && typeof row.title === "string"
+      && (typeof row.location === "string" || row.location === null)
+      && typeof row.is_online === "boolean"
+      && typeof row.start_at === "string"
+      && Number.isFinite(Date.parse(row.start_at));
+  };
+
+  const isVisibleProfileHandle = (value: unknown): value is VisibleProfileHandle => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.user_id === "string" && typeof row.handle === "string";
+  };
+
+  const loadFeedWidgets = async () => {
+    const client = supabase;
+    const viewer = currentUser;
+    if (!client || !viewer) return;
+
+    const loadTrends = async () => {
+      try {
+        const { data, error } = await client.rpc("get_trending_hashtags", {
+          p_viewer_id: viewer.id,
+          p_limit: 5,
+        });
+        if (error) throw error;
+        if (!Array.isArray(data) || !data.every(isTrendingHashtag)) {
+          throw new Error("Trending topics returned data in an unexpected format.");
+        }
+        trendingTagsList.replaceChildren();
+        if (data.length === 0) {
+          const item = document.createElement("li");
+          item.className = "feed-widget-empty";
+          item.textContent = "No trending topics yet.";
+          trendingTagsList.append(item);
+          return;
+        }
+        for (const trend of data) {
+          const item = document.createElement("li");
+          const link = document.createElement("a");
+          link.href = `/search?q=${encodeURIComponent(`#${trend.tag}`)}`;
+          const category = document.createElement("span");
+          category.textContent = "Trending in India";
+          const tag = document.createElement("strong");
+          tag.textContent = `#${trend.tag}`;
+          const count = document.createElement("span");
+          count.textContent = `${trend.usage_count} ${trend.usage_count === 1 ? "post" : "posts"}`;
+          link.append(category, tag, count);
+          item.append(link);
+          trendingTagsList.append(item);
+        }
+      } catch (error) {
+        console.error("Could not load feed trends:", error);
+        trendingTagsList.replaceChildren();
+        const item = document.createElement("li");
+        item.className = "feed-widget-empty";
+        item.textContent = "Trends could not be loaded.";
+        trendingTagsList.append(item);
+      }
+    };
+
+    const loadSuggestions = async () => {
+      try {
+        const { data, error } = await client.rpc("search_social_profiles", { search_text: "an" });
+        if (error) throw error;
+        if (!Array.isArray(data) || !data.every(isSuggestedProfile)) {
+          throw new Error("Profile suggestions returned data in an unexpected format.");
+        }
+        const suggestions = data.filter((profile) => profile.request_status === null).slice(0, 3);
+        followSuggestionsList.replaceChildren();
+        if (suggestions.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "feed-widget-empty";
+          empty.textContent = "No new people to suggest right now.";
+          followSuggestionsList.append(empty);
+          return;
+        }
+        for (const profile of suggestions) {
+          const item = document.createElement("article");
+          item.className = "feed-follow-suggestion";
+          const avatar = createAvatarElement(profile.display_name, profile.avatar_url, "feed-follow-avatar");
+          const details = document.createElement("a");
+          details.className = "feed-follow-details";
+          details.href = `/member/${encodeURIComponent(profile.handle ?? profile.user_id)}`;
+          const name = document.createElement("strong");
+          name.textContent = profile.display_name;
+          const handle = document.createElement("span");
+          handle.textContent = profile.handle ? `@${profile.handle}` : "iConi member";
+          details.append(name, handle);
+          const follow = document.createElement("button");
+          follow.type = "button";
+          follow.className = "feed-follow-button";
+          follow.textContent = "Follow";
+          follow.setAttribute("aria-label", `Follow ${profile.display_name}`);
+          follow.addEventListener("click", async () => {
+            follow.disabled = true;
+            try {
+              const { data: result, error: followError } = await client.rpc(
+                "follow_social_user",
+                { target_user_id: profile.user_id },
+              );
+              if (followError) throw followError;
+              follow.textContent = result === "pending" ? "Requested" : "Following";
+            } catch (error) {
+              console.error("Could not follow suggested profile:", error);
+              follow.disabled = false;
+              setStatus(`Could not follow ${profile.display_name}: ${errorMessage(error)}`, "error");
+            }
+          });
+          item.append(avatar, details, follow);
+          followSuggestionsList.append(item);
+        }
+      } catch (error) {
+        console.error("Could not load follow suggestions:", error);
+        followSuggestionsList.replaceChildren();
+        const empty = document.createElement("p");
+        empty.className = "feed-widget-empty";
+        empty.textContent = "People to follow could not be loaded.";
+        followSuggestionsList.append(empty);
+      }
+    };
+
+    const loadUpcomingEvents = async () => {
+      try {
+        const { data, error } = await client
+          .from("events")
+          .select("id,title,location,is_online,start_at")
+          .gte("start_at", new Date().toISOString())
+          .order("start_at", { ascending: true })
+          .limit(3);
+        if (error) throw error;
+        if (!Array.isArray(data) || !data.every(isFeedEvent)) {
+          throw new Error("Upcoming events returned data in an unexpected format.");
+        }
+        upcomingEventsList.replaceChildren();
+        if (data.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "feed-widget-empty";
+          empty.textContent = "No upcoming events.";
+          upcomingEventsList.append(empty);
+          return;
+        }
+        const dateFormatter = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
+        for (const event of data) {
+          const link = document.createElement("a");
+          link.className = "feed-upcoming-event";
+          link.href = `/events/${encodeURIComponent(event.id)}`;
+          const title = document.createElement("strong");
+          title.textContent = event.title;
+          const meta = document.createElement("span");
+          meta.textContent = `${dateFormatter.format(new Date(event.start_at))} · ${
+            event.is_online ? "Online" : event.location ?? "In person"
+          }`;
+          link.append(title, meta);
+          upcomingEventsList.append(link);
+        }
+      } catch (error) {
+        console.error("Could not load upcoming events:", error);
+        upcomingEventsList.replaceChildren();
+        const empty = document.createElement("p");
+        empty.className = "feed-widget-empty";
+        empty.textContent = "Events could not be loaded.";
+        upcomingEventsList.append(empty);
+      }
+    };
+
+    await Promise.all([loadTrends(), loadSuggestions(), loadUpcomingEvents()]);
+  };
+
   const updatePageComposerMode = () => {
+    updateGeneratedComposerTitle();
     const pageId = postIdentitySelect.value;
     const hasThread = threadComposerList.childElementCount > 0;
+    const hasContent = hasComposerContent();
     if (
       pageId
       && (
@@ -636,17 +969,26 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     const asPage = Boolean(postIdentitySelect.value);
     const isThread = threadComposerList.childElementCount > 0;
     threadComposerList.hidden = !isThread;
-    addThreadButton.hidden = asPage || pollAdded || selectedPostImages.length > 0 || selectedVideo !== null;
+    addThreadButton.hidden = asPage || pollAdded || selectedPostImages.length > 0 || selectedVideo !== null || !hasContent;
     addThreadButton.setAttribute("aria-expanded", String(isThread));
     addThreadButton.disabled = isThread && threadComposerList.childElementCount >= 9;
-    postImageControls.hidden = asPage || pollAdded || isThread;
-    postScheduleField.hidden = asPage || pollAdded;
+    mediaToggleButton.hidden = asPage || pollAdded || isThread;
+    mediaToggleButton.setAttribute("aria-expanded", String(mediaExpanded && !asPage && !pollAdded && !isThread));
+    postImageControls.hidden = asPage || pollAdded || isThread || !mediaExpanded;
+    scheduleToggleButton.hidden = asPage || pollAdded;
+    scheduleToggleButton.setAttribute("aria-expanded", String(scheduleExpanded && !asPage && !pollAdded));
+    postScheduleField.hidden = asPage || pollAdded || !scheduleExpanded;
     postAudienceField.hidden = asPage;
     addPollButton.hidden = asPage || isThread;
-    saveDraftButton.hidden = asPage || pollAdded;
-    schedulePostButton.hidden = asPage || pollAdded;
+    postButton.hidden = !hasContent;
+    saveDraftButton.hidden = asPage || pollAdded || !hasContent;
+    schedulePostButton.hidden = true;
     pagePostingNote.hidden = !asPage;
-    postButton.textContent = asPage ? "Publish as Page" : isThread ? "Publish Thread" : "Share post";
+    postButton.textContent = asPage
+      ? "Post as Page"
+      : isThread
+        ? "Post thread"
+        : scheduledAtInput.value ? "Schedule" : "Post";
   };
 
   const appendThreadComposer = () => {
@@ -725,6 +1067,108 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     return "Something went wrong. Please try again.";
   };
 
+  const isFeedSummaryResult = (value: unknown): value is FeedSummaryResult => {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+    const result = value as Record<string, unknown>;
+    return typeof result.summary === "string"
+      && result.summary.trim().length > 0
+      && result.summary.length <= 1_500
+      && (result.provider === "groq" || result.provider === "gemini" || result.provider === null)
+      && typeof result.posts_count === "number"
+      && Number.isInteger(result.posts_count)
+      && result.posts_count >= 0
+      && result.posts_count <= 10;
+  };
+
+  const showSummaryError = (message: string) => {
+    const error = document.createElement("p");
+    error.className = "feed-summary-error";
+    error.textContent = message;
+    feedSummaryContent.replaceChildren(error);
+    feedSummaryContent.dataset.state = "error";
+  };
+
+  const renderFeedSummary = ({ summary, posts_count: postsCount }: FeedSummaryResult) => {
+    feedSummaryContent.replaceChildren();
+    delete feedSummaryContent.dataset.state;
+    if (postsCount === 0) {
+      const empty = document.createElement("p");
+      empty.className = "feed-summary-empty";
+      empty.textContent = summary;
+      feedSummaryContent.append(empty);
+      return;
+    }
+
+    const items = summary.split(/\r?\n/)
+      .map((line) => line.trim().replace(/^(?:[-*•]|\d+[.)])\s*/, ""))
+      .filter(Boolean)
+      .slice(0, 3);
+    const list = document.createElement("ul");
+    list.className = "feed-summary-bullets";
+    for (const item of items.length ? items : [summary]) {
+      const bullet = document.createElement("li");
+      bullet.textContent = item;
+      list.append(bullet);
+    }
+    feedSummaryContent.append(list);
+  };
+
+  const summarizeFeed = async () => {
+    if (!supabase || !currentUser) {
+      feedSummaryCard.hidden = false;
+      feedSummaryButton.setAttribute("aria-expanded", "true");
+      showSummaryError("Sign in to generate a feed summary.");
+      return;
+    }
+    feedSummaryCard.hidden = false;
+    feedSummaryButton.setAttribute("aria-expanded", "true");
+    feedSummaryButton.setAttribute("aria-busy", "true");
+    feedSummaryButton.disabled = true;
+    feedSummaryButtonLabel.textContent = "Catching you up…";
+    feedSummarySpinner.hidden = false;
+    feedSummaryCloseButton.disabled = true;
+    feedSummaryContent.dataset.state = "loading";
+    feedSummaryContent.setAttribute("aria-busy", "true");
+    const loading = document.createElement("p");
+    loading.className = "feed-summary-loading";
+    loading.textContent = "Gathering recent posts and preparing your recap…";
+    feedSummaryContent.replaceChildren(loading);
+
+    try {
+      const { data, error } = await supabase.functions.invoke<FeedSummaryResult>("summarize-feed", {
+        body: { feed_type: feedType },
+      });
+      if (error) {
+        const backendMessage = await edgeFunctionMessage(error);
+        throw new Error(backendMessage ?? errorMessage(error));
+      }
+      if (!isFeedSummaryResult(data)) {
+        throw new Error("The feed summary returned an unexpected response. Please retry.");
+      }
+      renderFeedSummary(data);
+    } catch (error) {
+      console.error("Could not summarize the feed:", error);
+      showSummaryError(errorMessage(error));
+    } finally {
+      feedSummaryButton.disabled = false;
+      feedSummaryButton.setAttribute("aria-busy", "false");
+      feedSummaryButtonLabel.textContent = "✨ Catch me up";
+      feedSummarySpinner.hidden = true;
+      feedSummaryCloseButton.disabled = false;
+      feedSummaryContent.setAttribute("aria-busy", "false");
+    }
+  };
+
+  feedSummaryButton.addEventListener("click", () => void summarizeFeed());
+  feedSummaryCloseButton.addEventListener("click", () => {
+    if (feedSummaryButton.disabled) return;
+    feedSummaryCard.hidden = true;
+    feedSummaryButton.setAttribute("aria-expanded", "false");
+    feedSummaryContent.replaceChildren();
+    delete feedSummaryContent.dataset.state;
+    feedSummaryButton.focus();
+  });
+
   const isMissingImagePathError = (error: { code: string; message: string }) =>
     (error.code === "42703" || error.code === "PGRST204")
     && error.message.includes("image_path");
@@ -763,12 +1207,12 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
     const { error: carouselSchemaError } = await supabase
       .from("post_images")
-      .select("order_index")
+      .select("alt_text")
       .limit(0);
     if (carouselSchemaError) {
       if (
         (carouselSchemaError.code === "42703" || carouselSchemaError.code === "PGRST204")
-        && carouselSchemaError.message.includes("order_index")
+        && carouselSchemaError.message.includes("alt_text")
       ) {
         imageSchemaAvailable = false;
         return false;
@@ -823,6 +1267,8 @@ import SocialLayout from "../layouts/SocialLayout.astro";
           if (nextIndex < 0 || nextIndex >= selectedPostImages.length) return;
           [selectedPostImages[index], selectedPostImages[nextIndex]] =
             [selectedPostImages[nextIndex], selectedPostImages[index]];
+          [selectedPostImageAltTexts[index], selectedPostImageAltTexts[nextIndex]] =
+            [selectedPostImageAltTexts[nextIndex] ?? "", selectedPostImageAltTexts[index] ?? ""];
           renderSelectedImagePreviews();
         });
         return button;
@@ -835,15 +1281,30 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       removeButton.setAttribute("aria-label", `Remove photo ${index + 1}`);
       removeButton.addEventListener("click", () => {
         selectedPostImages.splice(index, 1);
+        selectedPostImageAltTexts.splice(index, 1);
         renderSelectedImagePreviews();
       });
+
+      const altTextLabel = document.createElement("label");
+      altTextLabel.className = "post-image-alt-field";
+      altTextLabel.append(document.createTextNode(`Alternative text for photo ${index + 1}`));
+      const altTextInput = document.createElement("input");
+      altTextInput.type = "text";
+      altTextInput.maxLength = 500;
+      altTextInput.setAttribute("aria-required", "true");
+      altTextInput.value = selectedPostImageAltTexts[index] ?? "";
+      altTextInput.placeholder = "Describe what this photo shows";
+      altTextInput.addEventListener("input", () => {
+        selectedPostImageAltTexts[index] = altTextInput.value;
+      });
+      altTextLabel.append(altTextInput);
 
       controls.append(
         moveButton(-1, `Move photo ${index + 1} earlier`, "↑"),
         moveButton(1, `Move photo ${index + 1} later`, "↓"),
         removeButton,
       );
-      item.append(preview, details, controls);
+      item.append(preview, details, altTextLabel, controls);
       imagePreviewList.append(item);
     });
     imagePreview.hidden = selectedPostImages.length === 0;
@@ -851,7 +1312,9 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   };
 
   const clearSelectedImage = () => {
+    imageOptimizationSequence += 1;
     selectedPostImages = [];
+    selectedPostImageAltTexts = [];
     renderSelectedImagePreviews();
   };
 
@@ -868,6 +1331,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     videoUploadProgressBar.value = 0;
     videoUploadProgressBar.removeAttribute("value");
     videoUploadProgressLabel.textContent = "";
+    updatePageComposerMode();
   };
 
   const clearPostVideoObservers = () => {
@@ -1146,6 +1610,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       && Number.isInteger(image.order_index)
       && image.order_index >= 0
       && image.order_index <= 9
+      && typeof image.alt_text === "string"
       && (image.moderation_status === "ok"
         || image.moderation_status === "flagged"
         || image.moderation_status === "hidden");
@@ -1182,6 +1647,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     const comment = value as Record<string, unknown>;
     return typeof comment.id === "string"
       && typeof comment.author_name === "string"
+      && (typeof comment.avatar_url === "string" || comment.avatar_url === null)
       && typeof comment.body === "string"
       && typeof comment.created_at === "string";
   };
@@ -1276,6 +1742,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   const makeComment = (comment: FeedComment, postId: string) => {
     const item = document.createElement("article");
     item.className = "comment-item";
+    const avatar = createAvatarElement(comment.author_name, comment.avatar_url, "comment-avatar");
     const menu = document.createElement("details");
     menu.className = "comment-report-menu";
     const summary = document.createElement("summary");
@@ -1290,6 +1757,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     const reason = document.createElement("select");
     reason.name = "reason";
     reason.required = true;
+    reason.setAttribute("aria-label", "Comment report reason");
     ["spam", "harassment", "inappropriate", "false_information", "other"].forEach((value) => {
       const option = document.createElement("option");
       option.value = value;
@@ -1299,6 +1767,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     const details = document.createElement("textarea");
     details.maxLength = 400;
     details.placeholder = "Additional details (optional)";
+    details.setAttribute("aria-label", "Additional comment report details");
     const submit = document.createElement("button");
     submit.type = "button";
     submit.className = "primary-button";
@@ -1315,8 +1784,29 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     const body = document.createElement("p");
     body.className = "comment-body";
     appendSocialTextLinks(body, comment.body, visibleMentionUsernames);
-    item.append(author, body, menu);
+    item.append(avatar, author, body, menu);
     return item;
+  };
+
+  const makePostActionIcon = (pathData: string) => {
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icon.setAttribute("viewBox", "0 0 24 24");
+    icon.setAttribute("aria-hidden", "true");
+    icon.setAttribute("focusable", "false");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", pathData);
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", "1.8");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-linejoin", "round");
+    icon.append(path);
+    return icon;
+  };
+
+  const makePostActionLabel = (label: string, count?: number) => {
+    const text = document.createElement("span");
+    text.textContent = count === undefined ? label : `${label} ${count}`;
+    return text;
   };
 
   const makeReactionPicker = (postId: string, interaction: PostInteraction) => {
@@ -1332,34 +1822,13 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       "aria-label",
       interaction.my_reaction
         ? `You reacted ${reactionOptions.find(({ type }) => type === interaction.my_reaction)?.label}. ${interaction.reaction_count} reactions.`
-        : `React to this post. ${interaction.reaction_count} reactions.`,
+        : `Like this post. ${interaction.reaction_count} reactions.`,
     );
     trigger.title = currentUser?.email_confirmed_at ? "Choose a reaction." : "Verify email to react.";
 
-    const emojiStack = document.createElement("span");
-    emojiStack.className = "post-reaction-emojis";
-    emojiStack.setAttribute("aria-hidden", "true");
-    const rankedReactions = reactionOptions
-      .filter(({ type }) => interaction.reaction_counts[type] > 0)
-      .sort((left, right) =>
-        interaction.reaction_counts[right.type] - interaction.reaction_counts[left.type]
-      );
-    const selectedReaction = interaction.my_reaction
-      ? reactionOptions.find(({ type }) => type === interaction.my_reaction)
-      : undefined;
-    const popularReactions = selectedReaction
-      ? [selectedReaction, ...rankedReactions.filter(({ type }) => type !== selectedReaction.type)].slice(0, 2)
-      : rankedReactions.slice(0, 2);
-    for (const reaction of popularReactions.length ? popularReactions : [reactionOptions[0]]) {
-      const emoji = document.createElement("span");
-      emoji.className = "post-reaction-emoji";
-      emoji.textContent = reaction.emoji;
-      emojiStack.append(emoji);
-    }
-    const total = document.createElement("span");
-    total.className = "post-reaction-total";
-    total.textContent = interaction.reaction_count ? String(interaction.reaction_count) : "React";
-    trigger.append(emojiStack, total);
+    const heart = makePostActionIcon("M20.8 8.6c0 5.2-8.8 10.1-8.8 10.1S3.2 13.8 3.2 8.6A4.4 4.4 0 0 1 12 6.9a4.4 4.4 0 0 1 8.8 1.7Z");
+    heart.classList.add("post-like-icon");
+    trigger.append(heart, makePostActionLabel("Like", interaction.reaction_count));
 
     const menu = document.createElement("div");
     menu.className = "post-reaction-options";
@@ -1464,28 +1933,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
     const header = document.createElement("header");
     header.className = "post-header";
-    const avatar = document.createElement("span");
-    avatar.className = "post-avatar";
-    avatar.setAttribute("aria-hidden", "true");
-    let avatarUrl: string | null = null;
-    if (post.author_avatar_url) {
-      try {
-        const parsedAvatarUrl = new URL(post.author_avatar_url, window.location.origin);
-        if (parsedAvatarUrl.protocol === "https:" || parsedAvatarUrl.origin === window.location.origin) {
-          avatarUrl = parsedAvatarUrl.href;
-        }
-      } catch {
-        avatarUrl = null;
-      }
-    }
-    if (avatarUrl) {
-      const avatarImage = document.createElement("img");
-      avatarImage.src = avatarUrl;
-      avatarImage.alt = "";
-      avatar.append(avatarImage);
-    } else {
-      avatar.textContent = post.author_name.trim().charAt(0).toUpperCase() || "i";
-    }
+    const avatar = createAvatarElement(post.author_name, post.author_avatar_url, "post-avatar");
 
     const byline = document.createElement("div");
     byline.className = "post-byline";
@@ -1502,7 +1950,8 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     const meta = document.createElement("time");
     meta.className = "post-meta";
     meta.dateTime = post.created_at;
-    meta.textContent = formatDate(post.created_at);
+    const authorHandle = postPageIds.has(post.id) ? null : postAuthorHandles.get(post.author_id);
+    meta.textContent = `${authorHandle ? `@${authorHandle} · ` : ""}${formatDate(post.created_at)}`;
     byline.append(author, meta);
 
     const category = document.createElement("span");
@@ -1565,6 +2014,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
             image_path: post.image_path,
             order_index: 0,
             moderation_status: post.image_moderation_status,
+            alt_text: "Post image",
           }]
         : []);
     if (postImages.length) {
@@ -1583,7 +2033,8 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         image.className = postImage.moderation_status === "flagged"
           ? "post-image post-image-blurred"
           : "post-image";
-        image.alt = `Photo ${index + 1} of ${postImages.length} attached to ${post.title}`;
+        image.alt = postImage.alt_text.trim()
+          || `Photo ${index + 1} of ${postImages.length} attached to ${post.title}`;
         image.loading = "lazy";
         image.decoding = "async";
         image.hidden = true;
@@ -1692,7 +2143,10 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     repostMenu.className = "post-repost-menu";
     const repostSummary = document.createElement("summary");
     repostSummary.className = "post-action";
-    repostSummary.textContent = "⟳ Repost";
+    repostSummary.append(
+      makePostActionIcon("M7 7h12l-3-3m3 3-3 3M17 17H5l3 3m-3-3 3-3"),
+      makePostActionLabel("Repost"),
+    );
     repostSummary.setAttribute("aria-label", "Repost actions");
     const repostOptions = document.createElement("div");
     repostOptions.className = "post-repost-options";
@@ -1719,7 +2173,11 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     commentsButton.className = "post-action";
     commentsButton.type = "button";
     commentsButton.setAttribute("aria-expanded", "false");
-    commentsButton.textContent = `${interaction.comment_count} ${interaction.comment_count === 1 ? "reply" : "replies"}`;
+    commentsButton.setAttribute("aria-label", `Show ${interaction.comment_count} comments`);
+    commentsButton.append(
+      makePostActionIcon("M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4H12a8 8 0 0 1 8 7.5Z"),
+      makePostActionLabel("Comment", interaction.comment_count),
+    );
 
     const saveButton = document.createElement("button");
     saveButton.className = "post-action post-save-action";
@@ -1743,6 +2201,31 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       saveButton.title = "Apply the saved-posts SQL migration to enable bookmarks.";
     }
     saveButton.addEventListener("click", () => void toggleSavedPost(post.id));
+
+    const shareButton = document.createElement("button");
+    shareButton.className = "post-action";
+    shareButton.type = "button";
+    shareButton.setAttribute("aria-label", `Share ${post.title}`);
+    shareButton.append(
+      makePostActionIcon("M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"),
+      makePostActionLabel("Share"),
+    );
+    shareButton.addEventListener("click", async () => {
+      const url = new URL(`/social#post-${encodeURIComponent(post.id)}`, window.location.origin).href;
+      try {
+        if (navigator.share) {
+          await navigator.share({ title: post.title, text: post.excerpt || post.title, url });
+        } else if (navigator.clipboard) {
+          await navigator.clipboard.writeText(url);
+          setStatus("Post link copied.", "success");
+        } else {
+          throw new Error("Sharing is not supported by this browser.");
+        }
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        setStatus(`Could not share this post: ${errorMessage(error)}`, "error");
+      }
+    });
 
     const reportButton = document.createElement("button");
     reportButton.className = "post-action";
@@ -1842,9 +2325,9 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       deleteButton.addEventListener("click", () => {
         void deletePost(post, deleteButton);
       });
-      actions.append(reactionPicker, commentsButton, repostMenu, saveButton, editButton, deleteButton);
+      actions.append(commentsButton, repostMenu, reactionPicker, saveButton, shareButton, editButton, deleteButton);
     } else {
-      actions.append(reactionPicker, commentsButton, repostMenu, saveButton, reportButton);
+      actions.append(commentsButton, repostMenu, reactionPicker, saveButton, shareButton, reportButton);
     }
 
     const panel = document.createElement("section");
@@ -1994,6 +2477,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     item.className = "feed-post professional-feed-item";
     const header = document.createElement("header");
     header.className = "professional-feed-header";
+    const avatar = createAvatarElement(entry.author_name, entry.author_avatar_url, "post-avatar");
     const kind = document.createElement("span");
     kind.className = "professional-feed-kind";
     kind.textContent = entry.feed_entry_type === "article" ? "Article" : "Job opening";
@@ -2006,7 +2490,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     time.textContent = Number.isNaN(publishedAt.getTime())
       ? "Recently"
       : publishedAt.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
-    header.append(kind, author, time);
+    header.append(avatar, kind, author, time);
 
     const title = document.createElement("h2");
     title.className = "professional-feed-title";
@@ -2081,6 +2565,19 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     });
   };
 
+  const showFeedLoader = () => {
+    const loader = document.createElement("div");
+    loader.className = "feed-loading";
+    loader.setAttribute("role", "status");
+    const spinner = document.createElement("span");
+    spinner.className = "feed-loading-spinner";
+    spinner.setAttribute("aria-hidden", "true");
+    const label = document.createElement("span");
+    label.textContent = "Loading your feed…";
+    loader.append(spinner, label);
+    feedList.replaceChildren(loader);
+  };
+
   const loadFeed = async (announceLoading = true, append = false): Promise<boolean> => {
     const viewer = currentUser;
     if (!supabase || !viewer) return false;
@@ -2090,6 +2587,8 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     retryButton.hidden = true;
     loadMoreButton.disabled = true;
     if (!append) loadMoreButton.hidden = true;
+    feedList.setAttribute("aria-busy", "true");
+    if (!append && currentFeedEntries.length === 0) showFeedLoader();
     if (announceLoading) setStatus(append ? "Loading more updates…" : "Loading your feed…");
 
     try {
@@ -2139,6 +2638,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       const nextSavedPostIds = append ? new Set(savedPostIds) : new Set<string>();
       const nextReportedPostIds = append ? new Set(reportedPostIds) : new Set<string>();
       const nextPostPageIds = append ? new Map(postPageIds) : new Map<string, string>();
+      const nextPostAuthorHandles = append ? new Map(postAuthorHandles) : new Map<string, string>();
       const nextVerifiedProfileIds = append ? new Set(verifiedProfileIds) : new Set<string>();
       const nextVerifiedPageIds = append ? new Set(verifiedPageIds) : new Set<string>();
       if (posts.length) {
@@ -2154,13 +2654,29 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         postPageData.forEach((row) => {
           if (row.page_id) nextPostPageIds.set(row.id, row.page_id);
         });
+        const profileAuthorIds = [...new Set(
+          posts.filter((post) => !nextPostPageIds.has(post.id)).map((post) => post.author_id),
+        )];
         const [profileIds, pageIds] = await Promise.all([
-          loadVerifiedProfileIds(
-            supabase,
-            posts.filter((post) => !nextPostPageIds.has(post.id)).map((post) => post.author_id),
-          ),
+          loadVerifiedProfileIds(supabase, profileAuthorIds),
           loadVerifiedPageIds(supabase, [...nextPostPageIds.values()]),
         ]);
+        try {
+          const profileHandleResult = await supabase.rpc(
+            "get_visible_social_profile_handles",
+            { p_user_ids: profileAuthorIds },
+          );
+          if (profileHandleResult.error) throw profileHandleResult.error;
+          if (
+            !Array.isArray(profileHandleResult.data)
+            || !profileHandleResult.data.every(isVisibleProfileHandle)
+          ) {
+            throw new Error("Visible profile handles returned data in an unexpected format.");
+          }
+          profileHandleResult.data.forEach((row) => nextPostAuthorHandles.set(row.user_id, row.handle));
+        } catch (error) {
+          console.warn("Feed author handles are unavailable; continuing without them.", error);
+        }
         profileIds.forEach((id) => nextVerifiedProfileIds.add(id));
         pageIds.forEach((id) => nextVerifiedPageIds.add(id));
         const { data: threadRootData, error: threadRootError } = await supabase
@@ -2246,7 +2762,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         }
         const { data: imageData, error: imageError } = await supabase
           .from("post_images")
-          .select("post_id,image_path,order_index,moderation_status")
+          .select("post_id,image_path,order_index,moderation_status,alt_text")
           .in("post_id", postIds)
           .order("order_index", { ascending: true });
         if (imageError) throw imageError;
@@ -2352,6 +2868,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       currentFeedEntries = mergedFeedEntries;
       currentPosts = mergedPosts;
       postPageIds = nextPostPageIds;
+      postAuthorHandles = nextPostAuthorHandles;
       verifiedProfileIds = nextVerifiedProfileIds;
       verifiedPageIds = nextVerifiedPageIds;
       currentPostVideos = nextPostVideos;
@@ -2378,13 +2895,16 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       return true;
     } catch (error) {
       if (requestSequence !== feedLoadSequence) return false;
-      setStatus(`Could not load your feed: ${errorMessage(error)}`, "error");
+      console.error("Could not load social feed data:", error);
+      if (!append && currentFeedEntries.length === 0) feedList.replaceChildren();
+      setStatus("Failed to load feed. Please retry.", "error");
       retryButton.hidden = false;
       return false;
     } finally {
       if (requestSequence === feedLoadSequence) {
         feedLoading = false;
         loadMoreButton.disabled = false;
+        feedList.setAttribute("aria-busy", "false");
       }
     }
   };
@@ -2408,17 +2928,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       button.className = `story-avatar-button${unseen ? " story-unseen" : ""}`;
       button.setAttribute("aria-label", `${group.display_name}'s ${unseen ? "unseen" : "seen"} story`);
 
-      const avatar = document.createElement("span");
-      avatar.className = "story-avatar";
-      if (group.avatar_url) {
-        const image = document.createElement("img");
-        image.src = group.avatar_url;
-        image.alt = "";
-        image.loading = "lazy";
-        avatar.append(image);
-      } else {
-        avatar.textContent = group.display_name.trim().charAt(0).toLocaleUpperCase("en") || "?";
-      }
+      const avatar = createAvatarElement(group.display_name, group.avatar_url, "story-avatar");
 
       const name = document.createElement("span");
       name.className = "story-avatar-name";
@@ -2631,6 +3141,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
       if (story.media_type === "image") {
         storyViewerImage.src = data.signedUrl;
+        storyViewerImage.alt = `Story image shared by ${group.display_name}`;
         storyViewerImage.hidden = false;
       } else {
         storyViewerVideo.src = data.signedUrl;
@@ -2684,64 +3195,77 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   };
 
   const subscribeToFeedUpdates = (userId: string) => {
-    const client = supabase;
-    if (!client) return;
-    const channel = client
-      .channel(`social-feed:${userId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "posts" },
-        () => {
-          window.clearTimeout(feedRefreshTimer);
-          feedRefreshTimer = window.setTimeout(() => {
-            void loadFeed(false);
-          }, 250);
+    if (!supabase) return;
+    subscribeWithRetry(
+      `social-feed:${userId}`,
+      (channel) => {
+        channel
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "posts" },
+            () => {
+              window.clearTimeout(feedRefreshTimer);
+              feedRefreshTimer = window.setTimeout(() => {
+                void loadFeed(false);
+              }, 250);
+            },
+          )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "reposts" },
+            () => {
+              window.clearTimeout(feedRefreshTimer);
+              feedRefreshTimer = window.setTimeout(() => {
+                void loadFeed(false);
+              }, 150);
+            },
+          )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "reactions" },
+            () => {
+              window.clearTimeout(feedRefreshTimer);
+              feedRefreshTimer = window.setTimeout(() => {
+                void loadFeed(false);
+              }, 150);
+            },
+          )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "post_videos" },
+            () => {
+              window.clearTimeout(feedRefreshTimer);
+              feedRefreshTimer = window.setTimeout(() => {
+                void loadFeed(false);
+              }, 150);
+            },
+          );
+      },
+      {
+        onStatus: (subscriptionStatus) => {
+          if (subscriptionStatus === "SUBSCRIBED") {
+            liveStatus.textContent = "Live feed updates are on.";
+            liveStatus.dataset.kind = "success";
+          } else if (subscriptionStatus === "OFFLINE") {
+            liveStatus.textContent = "You’re offline. Feed updates will reconnect when your network is back.";
+            liveStatus.dataset.kind = "error";
+          } else if (subscriptionStatus === "RETRYING") {
+            liveStatus.textContent = "Reconnecting to live feed updates…";
+            liveStatus.dataset.kind = "error";
+          } else if (
+            subscriptionStatus === "CHANNEL_ERROR"
+            || subscriptionStatus === "TIMED_OUT"
+            || subscriptionStatus === "CLOSED"
+          ) {
+            liveStatus.textContent = "Live feed updates disconnected. Reconnecting automatically.";
+            liveStatus.dataset.kind = "error";
+          }
         },
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "reposts" },
-        () => {
-          window.clearTimeout(feedRefreshTimer);
-          feedRefreshTimer = window.setTimeout(() => {
-            void loadFeed(false);
-          }, 150);
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "reactions" },
-        () => {
-          window.clearTimeout(feedRefreshTimer);
-          feedRefreshTimer = window.setTimeout(() => {
-            void loadFeed(false);
-          }, 150);
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "post_videos" },
-        () => {
-          window.clearTimeout(feedRefreshTimer);
-          feedRefreshTimer = window.setTimeout(() => {
-            void loadFeed(false);
-          }, 150);
-        },
-      )
-      .subscribe((subscriptionStatus, error) => {
-        if (subscriptionStatus === "SUBSCRIBED") {
-          liveStatus.textContent = "Live feed updates are on.";
-          liveStatus.dataset.kind = "success";
-        } else if (subscriptionStatus === "CHANNEL_ERROR" || subscriptionStatus === "TIMED_OUT") {
-          console.error("Feed Realtime subscription failed:", error);
-          liveStatus.textContent = "Live feed updates are unavailable. Reload to check for new posts.";
-          liveStatus.dataset.kind = "error";
-        }
-      });
+      },
+    );
 
     window.addEventListener("pagehide", () => {
       window.clearTimeout(feedRefreshTimer);
-      void client.removeChannel(channel);
     }, { once: true });
   };
 
@@ -3229,7 +3753,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     storyTouchStartY = null;
   });
 
-  imageInput.addEventListener("change", () => {
+  imageInput.addEventListener("change", async () => {
     const files = Array.from(imageInput.files ?? []);
     if (!files.length) {
       clearSelectedImage();
@@ -3244,18 +3768,44 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
     if (files.some((file) =>
       file.size === 0
-      || file.size > POST_IMAGE_MAX_BYTES
       || !POST_IMAGE_EXTENSIONS[file.type]
     )) {
       clearSelectedImage();
-      setStatus("Choose JPEG, PNG or WebP photos under 5 MB each.", "error");
+      setStatus("Choose valid JPEG, PNG or WebP photos.", "error");
       return;
     }
 
     clearSelectedVideo();
-    selectedPostImages = files;
-    renderSelectedImagePreviews();
-    setStatus("", "success");
+    clearSelectedImage();
+    const sequence = ++imageOptimizationSequence;
+    setStatus("Optimizing photos for upload…");
+    try {
+      const optimizedFiles = await Promise.all(
+        files.map((file) => optimizeImage(file, 1280, 1280)),
+      );
+      if (sequence !== imageOptimizationSequence) return;
+      if (optimizedFiles.some((file) =>
+        file.size === 0
+        || file.size > POST_IMAGE_MAX_BYTES
+        || file.type !== "image/webp"
+        || !POST_IMAGE_EXTENSIONS[file.type]
+      )) {
+        throw new Error("An optimized photo exceeded the 5 MB upload limit.");
+      }
+      selectedPostImages = optimizedFiles;
+      selectedPostImageAltTexts = optimizedFiles.map(() => "");
+      renderSelectedImagePreviews();
+      const originalSize = files.reduce((total, file) => total + file.size, 0);
+      const optimizedSize = optimizedFiles.reduce((total, file) => total + file.size, 0);
+      setStatus(
+        `Photos optimized to WebP: ${(originalSize / (1024 * 1024)).toFixed(1)} MB → ${(optimizedSize / (1024 * 1024)).toFixed(1)} MB.`,
+        "success",
+      );
+    } catch (error) {
+      if (sequence !== imageOptimizationSequence) return;
+      clearSelectedImage();
+      setStatus(errorMessage(error), "error");
+    }
   });
   videoRemoveButton.addEventListener("click", () => clearSelectedVideo());
 
@@ -3292,6 +3842,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         `${formatVideoDuration(inspected.durationSeconds)} · ${(file.size / (1024 * 1024)).toFixed(1)} MB · ${inspected.width}×${inspected.height}`;
       videoPreview.hidden = false;
       videoUploadProgress.hidden = true;
+      updatePageComposerMode();
       setStatus("", "success");
     } catch (error) {
       if (sequence !== videoPreviewSequence) return;
@@ -3332,8 +3883,20 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     const category = String(formData.get("category") ?? "").trim();
     const excerpt = String(formData.get("excerpt") ?? "").trim();
     const selectedImagesForPost = [...selectedPostImages];
+    const imageAltTexts = selectedPostImageAltTexts.map((altText) => altText.trim());
     const pageId = postIdentitySelect.value;
     const audience = postAudienceSelect.value;
+    if (
+      selectedImagesForPost.length > 0
+      && (
+        imageAltTexts.length !== selectedImagesForPost.length
+        || imageAltTexts.some((altText) => !altText || altText.length > 500)
+      )
+    ) {
+      setStatus("Add alternative text for each photo before continuing.", "error");
+      imagePreviewList.querySelector<HTMLInputElement>("input")?.focus();
+      return;
+    }
     if (!isPostAudience(audience)) {
       setStatus("Choose a valid post audience.", "error");
       return;
@@ -3504,7 +4067,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         schedulePostButton.disabled = false;
         pollOptionInputs.forEach((input) => { input.disabled = false; });
         pollDurationSelect.disabled = false;
-        postButton.textContent = "Share post";
+        updatePageComposerMode();
       }
       return;
     }
@@ -3563,9 +4126,10 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     if (selectedImagesForPost.some((file) =>
       file.size === 0
       || file.size > POST_IMAGE_MAX_BYTES
+      || file.type !== "image/webp"
       || !POST_IMAGE_EXTENSIONS[file.type]
     )) {
-      setStatus("Choose JPEG, PNG or WebP photos under 5 MB each.", "error");
+      setStatus("Photos must be optimized WebP images under 5 MB each.", "error");
       return;
     }
     const videoToUpload = selectedVideo;
@@ -3709,7 +4273,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         postButton.disabled = false;
         saveDraftButton.disabled = false;
         schedulePostButton.disabled = false;
-        postButton.textContent = postStatus === "published" ? "Share post" : "Publish post";
+        postButton.textContent = postStatus === "published" ? "Post" : "Save post";
         videoInput.disabled = false;
         imageInput.disabled = false;
         videoRemoveButton.disabled = false;
@@ -3720,7 +4284,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       try {
         if (!await refreshImageSchemaAvailability()) {
           setStatus(
-            "The post carousel database setup is not visible in Supabase yet. Apply the carousel migration, then retry.",
+            "The post image database setup is not visible in Supabase yet. Apply the carousel and alt-text migrations, then retry.",
             "error",
           );
           return;
@@ -3740,14 +4304,17 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     try {
       if (selectedImagesForPost.length > 0) {
         const postId = crypto.randomUUID();
-        const images: { image_path: string; order_index: number }[] = [];
+        const images: { image_path: string; order_index: number; alt_text: string }[] = [];
         imageInput.disabled = true;
         imagePreviewList.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
           button.disabled = true;
         });
+        imagePreviewList.querySelectorAll<HTMLInputElement>("input").forEach((input) => {
+          input.disabled = true;
+        });
         for (const [index, file] of selectedImagesForPost.entries()) {
           const extension = POST_IMAGE_EXTENSIONS[file.type];
-          if (!extension) throw new Error("Choose JPEG, PNG or WebP photos.");
+          if (!extension) throw new Error("Photos must be optimized to WebP before upload.");
           const imagePath = `${currentUser.id}/${crypto.randomUUID()}.${extension}`;
           uploadedImagePaths.push(imagePath);
           postButton.textContent = `Uploading photo ${index + 1} of ${selectedImagesForPost.length}…`;
@@ -3755,7 +4322,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
             .from(POST_IMAGE_BUCKET)
             .upload(imagePath, file, { contentType: file.type, upsert: false });
           if (uploadError) throw uploadError;
-          images.push({ image_path: imagePath, order_index: index });
+          images.push({ image_path: imagePath, order_index: index, alt_text: imageAltTexts[index] });
         }
 
         postButton.textContent = postStatus === "published" ? "Sharing post…" : "Saving post…";
@@ -3826,7 +4393,10 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       imagePreviewList.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
         button.disabled = false;
       });
-      postButton.textContent = "Share post";
+      imagePreviewList.querySelectorAll<HTMLInputElement>("input").forEach((input) => {
+        input.disabled = false;
+      });
+      postButton.textContent = "Post";
     }
   };
 
@@ -3836,6 +4406,26 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     scheduledAtInput.min = minimum.toISOString().slice(0, 16);
   };
   setScheduleMinimum();
+  postForm.addEventListener("input", updatePageComposerMode);
+  postForm.addEventListener("change", updatePageComposerMode);
+  postForm.addEventListener("reset", () => {
+    mediaExpanded = false;
+    scheduleExpanded = false;
+    generatedComposerTitle = "";
+    queueMicrotask(updatePageComposerMode);
+  });
+  mediaToggleButton.addEventListener("click", () => {
+    mediaExpanded = !mediaExpanded;
+    updatePageComposerMode();
+    if (mediaExpanded) imageInput.focus();
+  });
+  scheduleToggleButton.addEventListener("click", () => {
+    scheduleExpanded = !scheduleExpanded;
+    if (scheduleExpanded) setScheduleMinimum();
+    updatePageComposerMode();
+    if (scheduleExpanded) scheduledAtInput.focus();
+  });
+  sidebarPostButton.addEventListener("click", focusComposer);
   postIdentitySelect.addEventListener("change", updatePageComposerMode);
   addPollButton.addEventListener("click", () => {
     if (pollAdded) {
@@ -3879,7 +4469,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   });
   postForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    void submitPost("published");
+    void submitPost(scheduledAtInput.value ? "scheduled" : "published");
   });
   saveDraftButton.addEventListener("click", () => void submitPost("draft"));
   schedulePostButton.addEventListener("click", () => {
@@ -3934,19 +4524,6 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     void loadFeed();
   });
 
-  logoutButton.addEventListener("click", async () => {
-    if (!supabase) return;
-    logoutButton.disabled = true;
-    try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
-      window.location.assign("/login");
-    } catch (error) {
-      setStatus(`Could not log out: ${errorMessage(error)}`, "error");
-      logoutButton.disabled = false;
-    }
-  });
-
   const client = supabase;
   if (!client) {
     setStatus("Supabase is not configured for this build. Add the project URL and public anon key, then rebuild.", "error");
@@ -3966,25 +4543,60 @@ import SocialLayout from "../layouts/SocialLayout.astro";
           window.location.replace("/login?next=%2Fsocial");
           return;
         }
-        currentUser = userData.user;
-        await ensureProfileForUser(currentUser);
-        try {
-          await loadManagedPages();
-        } catch (error) {
-          console.error("Could not load Pages for the composer:", error);
-          postIdentityField.hidden = true;
-          liveStatus.textContent = "Page posting could not be loaded. Refresh the feed to try again.";
-          liveStatus.dataset.kind = "error";
-        }
+        const user = userData.user;
+        currentUser = user;
+        await ensureProfileForUser(user);
 
-        const metadata = currentUser.user_metadata;
+        const metadata = user.user_metadata;
         const name = typeof metadata.display_name === "string" && metadata.display_name.trim()
           ? metadata.display_name.trim()
           : typeof metadata.full_name === "string" && metadata.full_name.trim()
             ? metadata.full_name.trim()
             : "there";
         greeting.textContent = `Welcome, ${name}. Ideas, updates and conversations from your community.`;
-        await Promise.all([loadFeed(), loadStories()]);
+
+        const loadComposerPages = async () => {
+          try {
+            await loadManagedPages();
+          } catch (error) {
+            console.error("Could not load Pages for the composer:", error);
+            postIdentityField.hidden = true;
+            liveStatus.textContent = "Page posting could not be loaded. Refresh the feed to try again.";
+            liveStatus.dataset.kind = "error";
+          }
+        };
+        const loadComposerAvatar = async () => {
+          const metadataName = typeof user.user_metadata.full_name === "string"
+            ? user.user_metadata.full_name
+            : typeof user.user_metadata.name === "string"
+              ? user.user_metadata.name
+              : "iConi member";
+          setAvatarElement(composerAvatar, metadataName, null);
+          const { data: composerProfile, error: composerProfileError } = await client
+            .from("profiles")
+            .select("full_name,avatar_url")
+            .eq("id", user.id)
+            .maybeSingle();
+          if (composerProfileError) {
+            console.error("Could not load the composer avatar:", composerProfileError);
+          } else {
+            setAvatarElement(
+              composerAvatar,
+              typeof composerProfile?.full_name === "string" && composerProfile.full_name.trim()
+                ? composerProfile.full_name
+                : metadataName,
+              typeof composerProfile?.avatar_url === "string" ? composerProfile.avatar_url : null,
+            );
+          }
+        };
+
+        await Promise.all([
+          loadFeed(),
+          loadStories(),
+          loadFeedWidgets(),
+          loadComposerPages(),
+          loadComposerAvatar(),
+        ]);
         storyRefreshTimer = window.setInterval(() => void loadStories(), 60_000);
         subscribeToFeedUpdates(currentUser.id);
       } catch (error) {

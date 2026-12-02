@@ -1,6 +1,9 @@
 ---
 import PwaHead from "../components/PwaHead.astro";
 import PwaControls from "../components/PwaControls.astro";
+import ErrorBoundary from "../components/ErrorBoundary.astro";
+import AccountProtection from "../components/AccountProtection.astro";
+import SiteFooter from "../components/SiteFooter.astro";
 
 interface Props {
   documentTitle: string;
@@ -10,6 +13,7 @@ interface Props {
 }
 
 const { documentTitle, eyebrow, heading, description } = Astro.props;
+const showAccountProtection = Astro.url.pathname !== "/login";
 ---
 
 <!doctype html>
@@ -29,7 +33,7 @@ const { documentTitle, eyebrow, heading, description } = Astro.props;
     <link rel="stylesheet" href="/account.css" />
     <title>{documentTitle} | iConi</title>
   </head>
-  <body>
+  <body class={showAccountProtection ? "privacy-check-pending" : undefined}>
     <main class="account-layout">
       <aside class="account-story">
         <a class="account-brand" href="/" aria-label="iConi home">
@@ -93,11 +97,11 @@ const { documentTitle, eyebrow, heading, description } = Astro.props;
           <p class="account-description">{description}</p>
           <slot />
         </div>
-        <footer class="account-footer">
-          <span>© {new Date().getFullYear()} iConi. All rights reserved.</span>
-        </footer>
       </section>
     </main>
+    <SiteFooter />
     <PwaControls />
+    <ErrorBoundary />
+    {showAccountProtection && <AccountProtection />}
   </body>
 </html>

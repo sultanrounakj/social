@@ -19,12 +19,20 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     <section class="messages-panel feed-card" aria-label="Direct messages">
       <aside class="conversation-sidebar" aria-label="Conversations">
         <div class="conversation-sidebar-heading">
+          <div class="conversation-sidebar-title">
+            <h2>Chats</h2>
+            <span id="conversation-count" class="conversation-count" aria-label="0 conversations">0</span>
+          </div>
           <div class="conversation-tabs" role="tablist" aria-label="Message categories">
             <button type="button" role="tab" aria-selected="true" data-conversation-category="inbox">Inbox</button>
             <button type="button" role="tab" aria-selected="false" data-conversation-category="requests">Requests</button>
+            <button id="secret-vault-tab" type="button" role="tab" aria-selected="false">Secret Vault</button>
           </div>
-          <span id="conversation-count" class="profile-count">0</span>
         </div>
+        <label class="conversation-search">
+          <span class="visually-hidden">Search conversations</span>
+          <input id="conversation-search" type="search" placeholder="Search conversations" autocomplete="off" />
+        </label>
         <div id="conversation-list" class="conversation-list">
           <p class="people-empty">Loading conversations…</p>
         </div>
@@ -47,12 +55,45 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         <p id="deleted-account-note" class="people-empty" hidden>This account has been deleted. You can no longer send messages.</p>
         <form id="message-form" class="message-form">
           <label class="visually-hidden" for="message-body">Write a message</label>
-          <textarea id="message-body" name="body" maxlength="2000" rows="2" placeholder="Write a message…" required></textarea>
+          <textarea id="message-body" name="body" maxlength="2000" rows="2" placeholder="Write a message…"></textarea>
+          <div class="message-attachment-controls">
+            <label class="message-file-picker" for="message-media">Add photo or video
+              <input id="message-media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" />
+            </label>
+            <label class="message-mode-toggle">
+              <input id="vanish-mode-toggle" type="checkbox" />
+              <span>Vanish Mode</span>
+            </label>
+            <label class="message-mode-toggle">
+              <input id="send-to-vault" type="checkbox" />
+              <span>Send media to Secret Vault</span>
+            </label>
+          </div>
+          <p class="form-help vanish-disclaimer">Vanish media can be opened once and disappears after 10 seconds. Screenshot alerts are best-effort; browsers cannot reliably detect every capture.</p>
           <div class="message-form-footer">
             <span class="form-help">Messages are private to the two people in this conversation.</span>
             <button id="send-message" class="primary-button" type="submit">Send</button>
           </div>
         </form>
+      </section>
+      <section id="vault-panel" class="vault-panel" aria-label="Secret Vault" hidden>
+        <header class="vault-header">
+          <span class="vault-lock-icon" aria-hidden="true">🔒</span>
+          <div>
+            <p class="vault-eyebrow">Private media</p>
+            <h2>Secret Vault</h2>
+            <p>Vault photos and videos are encrypted in transit and only opened with your PIN.</p>
+          </div>
+        </header>
+        <form id="vault-pin-form" class="vault-pin-form">
+          <label for="vault-pin">Four-digit Vault PIN</label>
+          <div class="vault-pin-row">
+            <input id="vault-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="one-time-code" required />
+            <button id="vault-pin-submit" class="primary-button" type="submit">Unlock vault</button>
+          </div>
+          <p id="vault-status" class="vault-status" role="status" aria-live="polite"></p>
+        </form>
+        <div id="vault-media-list" class="vault-media-list" aria-live="polite"></div>
       </section>
       <div id="chat-empty" class="chat-empty">
         <span class="chat-empty-icon" aria-hidden="true">✦</span>
@@ -67,16 +108,19 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 <script>
   import type { User } from "@supabase/supabase-js";
   import { supabase } from "../lib/supabase";
+  import { subscribeWithRetry } from "../lib/realtime";
   import {
     edgeFunctionMessage,
     edgeFunctionResponse,
     rateLimitMessage,
   } from "../lib/edge-function";
+  import { createAvatarElement, setAvatarElement } from "../lib/avatar";
 
   interface Conversation {
     conversation_id: string;
     other_user_id: string | null;
     display_name: string;
+    avatar_url: string | null;
     handle: string | null;
     last_message: string | null;
     last_message_at: string;
@@ -92,15 +136,36 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     created_at: string;
     read_at: string | null;
     moderator_removed?: boolean;
+    media_path?: string | null;
+    media_type?: string | null;
+    is_vanish_mode?: boolean;
+    vanish_viewed_at?: string | null;
+  }
+
+  interface VaultMedia {
+    id: string;
+    sender_id: string;
+    created_at: string;
+    media_type: string;
+    signed_url: string;
   }
 
   const status = document.querySelector<HTMLParagraphElement>("#messages-status");
   const liveStatus = document.querySelector<HTMLParagraphElement>("#messages-live-status");
   const conversationList = document.querySelector<HTMLDivElement>("#conversation-list");
+  const conversationSidebar = document.querySelector<HTMLElement>(".conversation-sidebar");
   const conversationCount = document.querySelector<HTMLSpanElement>("#conversation-count");
+  const conversationSearch = document.querySelector<HTMLInputElement>("#conversation-search");
   const conversationTabs = Array.from(document.querySelectorAll<HTMLButtonElement>(".conversation-tabs [data-conversation-category]"));
+  const vaultTab = document.querySelector<HTMLButtonElement>("#secret-vault-tab");
   const chatPanel = document.querySelector<HTMLElement>("#chat-panel");
   const chatEmpty = document.querySelector<HTMLDivElement>("#chat-empty");
+  const vaultPanel = document.querySelector<HTMLElement>("#vault-panel");
+  const vaultPinForm = document.querySelector<HTMLFormElement>("#vault-pin-form");
+  const vaultPinInput = document.querySelector<HTMLInputElement>("#vault-pin");
+  const vaultPinSubmit = document.querySelector<HTMLButtonElement>("#vault-pin-submit");
+  const vaultStatus = document.querySelector<HTMLParagraphElement>("#vault-status");
+  const vaultMediaList = document.querySelector<HTMLDivElement>("#vault-media-list");
   const chatAvatar = document.querySelector<HTMLSpanElement>("#chat-avatar");
   const chatName = document.querySelector<HTMLElement>("#chat-name");
   const chatHandle = document.querySelector<HTMLSpanElement>("#chat-handle");
@@ -109,13 +174,17 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   const messageForm = document.querySelector<HTMLFormElement>("#message-form");
   const deletedAccountNote = document.querySelector<HTMLParagraphElement>("#deleted-account-note");
   const messageBody = document.querySelector<HTMLTextAreaElement>("#message-body");
+  const messageMedia = document.querySelector<HTMLInputElement>("#message-media");
+  const vanishModeToggle = document.querySelector<HTMLInputElement>("#vanish-mode-toggle");
+  const sendToVaultToggle = document.querySelector<HTMLInputElement>("#send-to-vault");
   const sendButton = document.querySelector<HTMLButtonElement>("#send-message");
-  const logoutButton = document.querySelector<HTMLButtonElement>("#social-logout");
 
   if (
-    !status || !liveStatus || !conversationList || !conversationCount || !chatPanel || !chatEmpty ||
+    !status || !liveStatus || !conversationList || !conversationSidebar || !conversationCount || !conversationSearch || !vaultTab ||
+    !chatPanel || !chatEmpty || !vaultPanel || !vaultPinForm || !vaultPinInput || !vaultPinSubmit || !vaultStatus ||
+    !vaultMediaList ||
     !chatAvatar || !chatName || !chatHandle || !chatProfileLink || !messageList || !messageForm || !deletedAccountNote ||
-    !messageBody || !sendButton || !logoutButton
+    !messageBody || !messageMedia || !vanishModeToggle || !sendToVaultToggle || !sendButton
   ) {
     throw new Error("The messages page could not be initialized.");
   }
@@ -126,7 +195,10 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   let activeConversationCategory: "inbox" | "requests" = "inbox";
   let realtimeRefreshTimer: number | undefined;
   let messageLoadSequence = 0;
-  let realtimeChannel: ReturnType<NonNullable<typeof supabase>["channel"]> | null = null;
+  let vaultHasPin = false;
+  let activeVanishMessageId: string | null = null;
+  let activeVanishTimer: number | undefined;
+  let screenshotAlertSent = false;
 
   const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const setStatus = (element: HTMLElement, text: string, kind: "error" | "success" | "info" = "error") => {
@@ -141,6 +213,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     return typeof conversation.conversation_id === "string"
       && (typeof conversation.other_user_id === "string" || conversation.other_user_id === null)
       && typeof conversation.display_name === "string"
+      && (typeof conversation.avatar_url === "string" || conversation.avatar_url === null)
       && (typeof conversation.handle === "string" || conversation.handle === null)
       && (typeof conversation.last_message === "string" || conversation.last_message === null)
       && typeof conversation.last_message_at === "string"
@@ -157,7 +230,11 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       && typeof message.body === "string"
       && typeof message.created_at === "string"
       && (typeof message.read_at === "string" || message.read_at === null)
-      && (typeof message.moderator_removed === "boolean" || message.moderator_removed === undefined);
+      && (typeof message.moderator_removed === "boolean" || message.moderator_removed === undefined)
+      && (typeof message.media_path === "string" || message.media_path === null || message.media_path === undefined)
+      && (typeof message.media_type === "string" || message.media_type === null || message.media_type === undefined)
+      && (typeof message.is_vanish_mode === "boolean" || message.is_vanish_mode === undefined)
+      && (typeof message.vanish_viewed_at === "string" || message.vanish_viewed_at === null || message.vanish_viewed_at === undefined);
   };
 
   const formatTime = (value: string) => {
@@ -166,6 +243,215 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       ? "Recently"
       : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(date);
   };
+
+  const expireVanishMedia = (messageId: string) => {
+    if (activeVanishMessageId !== messageId) return;
+    window.clearTimeout(activeVanishTimer);
+    activeVanishMessageId = null;
+    const article = messageList.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(messageId)}"]`);
+    const media = article?.querySelector<HTMLElement>(".vanish-media-content");
+    if (media) {
+      const expired = document.createElement("p");
+      expired.className = "vanish-expired";
+      expired.textContent = "This vanish media has expired.";
+      media.replaceChildren(expired);
+      media.classList.remove("vanish-media-content");
+    }
+  };
+
+  const notifyVanishScreenshot = (messageId: string) => {
+    if (!supabase || screenshotAlertSent) return;
+    screenshotAlertSent = true;
+    void supabase.functions.invoke("social-write", {
+      body: { action: "report_vanish_screenshot", payload: { message_id: messageId } },
+    }).then(({ error }) => {
+      if (error) throw error;
+      setStatus(liveStatus, "A best-effort screenshot alert was sent to the sender.", "success");
+    }).catch(async (error: unknown) => {
+      const message = await edgeFunctionMessage(error);
+      setStatus(liveStatus, message ?? "The screenshot alert could not be sent.");
+    });
+  };
+
+  const detectVanishScreenshot = () => {
+    if (!activeVanishMessageId) return;
+    const messageId = activeVanishMessageId;
+    notifyVanishScreenshot(messageId);
+    expireVanishMedia(messageId);
+  };
+
+  window.addEventListener("keyup", (event) => {
+    if (event.key === "PrintScreen") detectVanishScreenshot();
+  });
+  window.addEventListener("blur", detectVanishScreenshot);
+
+  const mediaElement = (url: string, mediaType: string, vanish = false): HTMLElement => {
+    if (mediaType.startsWith("video/")) {
+      const video = document.createElement("video");
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      video.src = url;
+      video.className = "dm-attached-media";
+      if (vanish) video.classList.add("vanish-media-content");
+      return video;
+    }
+    const image = document.createElement("img");
+    image.src = url;
+    image.alt = vanish ? "Vanish-mode photo, available for 10 seconds" : "Photo attachment";
+    image.loading = "lazy";
+    image.className = "dm-attached-media";
+    if (vanish) image.classList.add("vanish-media-content");
+    return image;
+  };
+
+  const addMessageMedia = async (article: HTMLElement, message: DirectMessage) => {
+    const client = supabase;
+    if (!client || !message.media_path || !message.media_type) return;
+    const container = document.createElement("div");
+    container.className = "dm-media-container";
+    article.append(container);
+    const isOwnMessage = message.sender_id === currentUser?.id;
+    if (message.is_vanish_mode && !isOwnMessage) {
+      if (message.vanish_viewed_at) {
+        const expired = document.createElement("span");
+        expired.className = "vanish-expired";
+        expired.textContent = "Vanish media already opened";
+        container.append(expired);
+        return;
+      }
+      const openButton = document.createElement("button");
+      openButton.type = "button";
+      openButton.className = "vanish-open-button";
+      openButton.textContent = "Open vanish media · 10 seconds";
+      openButton.addEventListener("click", async () => {
+        openButton.disabled = true;
+        try {
+          if (activeVanishMessageId) expireVanishMedia(activeVanishMessageId);
+          const { data, error } = await client.functions.invoke("social-write", {
+            body: { action: "open_vanish_media", payload: { message_id: message.id } },
+          });
+          if (error) throw error;
+          if (typeof data?.signed_url !== "string") throw new Error("Vanish media did not return a secure URL.");
+          container.replaceChildren(mediaElement(data.signed_url, message.media_type ?? "image/jpeg", true));
+          activeVanishMessageId = message.id;
+          screenshotAlertSent = false;
+          activeVanishTimer = window.setTimeout(() => expireVanishMedia(message.id), 10_000);
+        } catch (error) {
+          const backendMessage = await edgeFunctionMessage(error);
+          setStatus(status, backendMessage ?? (error instanceof Error ? error.message : "Vanish media could not be opened."));
+          openButton.textContent = "Vanish media unavailable";
+        }
+      });
+      container.append(openButton);
+      return;
+    }
+
+    try {
+      const { data, error } = await client.functions.invoke("social-write", {
+        body: { action: "sign_dm_media", payload: { message_id: message.id } },
+      });
+      if (error) throw error;
+      if (typeof data?.signed_url !== "string") throw new Error("Private media did not return a secure URL.");
+      container.append(mediaElement(data.signed_url, message.media_type));
+    } catch (error) {
+      const unavailable = document.createElement("span");
+      unavailable.className = "vanish-expired";
+      unavailable.textContent = "Private media is unavailable.";
+      container.append(unavailable);
+      console.error("Could not load private message media:", error);
+    }
+  };
+
+  const setVaultMessage = (message: string, isError = false) => {
+    vaultStatus.textContent = message;
+    vaultStatus.dataset.kind = isError ? "error" : "success";
+    vaultStatus.hidden = !message;
+  };
+
+  const openVault = async () => {
+    if (!supabase) return;
+    vaultPanel.hidden = false;
+    chatPanel.hidden = true;
+    chatEmpty.hidden = true;
+    window.history.replaceState({}, "", "/messages?vault=1");
+    vaultMediaList.replaceChildren();
+    setVaultMessage("Checking your Vault setup…");
+    const { data, error } = await supabase.functions.invoke("social-write", {
+      body: { action: "vault_status", payload: {} },
+    });
+    if (error) throw error;
+    if (typeof data?.has_pin !== "boolean") throw new Error("Vault setup status was unavailable.");
+    vaultHasPin = data.has_pin;
+    vaultPinInput.value = "";
+    vaultPinSubmit.textContent = vaultHasPin ? "Unlock vault" : "Set PIN and unlock";
+    setVaultMessage(vaultHasPin
+      ? "Enter your PIN to create short-lived media links."
+      : "Create a four-digit PIN to protect your Vault.");
+    vaultPinInput.focus();
+  };
+
+  vaultPinForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!supabase) return;
+    const pin = vaultPinInput.value;
+    if (!/^\d{4}$/.test(pin)) {
+      vaultPinInput.setCustomValidity("Enter exactly four digits.");
+      vaultPinInput.reportValidity();
+      vaultPinInput.setCustomValidity("");
+      return;
+    }
+    vaultPinSubmit.disabled = true;
+    setVaultMessage(vaultHasPin ? "Checking your PIN…" : "Saving your PIN…");
+    try {
+      if (!vaultHasPin) {
+        const { error: saveError } = await supabase.functions.invoke("social-write", {
+          body: { action: "set_vault_pin", payload: { pin } },
+        });
+        if (saveError) throw saveError;
+        vaultHasPin = true;
+      }
+      const { data, error } = await supabase.functions.invoke("social-write", {
+        body: { action: "unlock_vault", payload: { pin } },
+      });
+      if (error) throw error;
+      if (!Array.isArray(data?.media) || !data.media.every((item: unknown) =>
+        typeof item === "object"
+        && item !== null
+        && typeof (item as Record<string, unknown>).id === "string"
+        && typeof (item as Record<string, unknown>).sender_id === "string"
+        && typeof (item as Record<string, unknown>).created_at === "string"
+        && typeof (item as Record<string, unknown>).media_type === "string"
+        && typeof (item as Record<string, unknown>).signed_url === "string"
+      )) {
+        throw new Error("Vault media returned data in an unexpected format.");
+      }
+      const media = data.media as VaultMedia[];
+      vaultMediaList.replaceChildren();
+      if (!media.length) {
+        const empty = document.createElement("p");
+        empty.className = "vault-empty";
+        empty.textContent = "Your Vault is empty. Media sent to you as Vault will appear here.";
+        vaultMediaList.append(empty);
+      }
+      for (const item of media) {
+        const card = document.createElement("article");
+        card.className = "vault-media-card";
+        card.append(mediaElement(item.signed_url, item.media_type));
+        const time = document.createElement("time");
+        time.dateTime = item.created_at;
+        time.textContent = formatTime(item.created_at);
+        card.append(time);
+        vaultMediaList.append(card);
+      }
+      setVaultMessage("Vault unlocked. Media links expire after 60 seconds.");
+    } catch (error) {
+      const backendMessage = await edgeFunctionMessage(error);
+      setVaultMessage(backendMessage ?? (error instanceof Error ? error.message : "Vault could not be unlocked."), true);
+    } finally {
+      vaultPinSubmit.disabled = false;
+    }
+  });
 
   const reportDirectMessage = async (
     messageId: string,
@@ -208,13 +494,26 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
   const renderConversations = () => {
     conversationList.replaceChildren();
-    const visibleConversations = conversations.filter((conversation) =>
-      activeConversationCategory === "requests" ? conversation.is_request : !conversation.is_request);
+    const query = conversationSearch.value.trim().toLocaleLowerCase();
+    const visibleConversations = conversations.filter((conversation) => {
+      const isInCategory = activeConversationCategory === "requests"
+        ? conversation.is_request
+        : !conversation.is_request;
+      const matchesSearch = !query || [
+        conversation.display_name,
+        conversation.handle ?? "",
+        conversation.last_message ?? "",
+      ].some((value) => value.toLocaleLowerCase().includes(query));
+      return isInCategory && matchesSearch;
+    });
     conversationCount.textContent = String(visibleConversations.length);
+    conversationCount.setAttribute("aria-label", `${visibleConversations.length} conversations`);
     if (!visibleConversations.length) {
       const empty = document.createElement("p");
       empty.className = "people-empty";
-      empty.textContent = activeConversationCategory === "requests"
+      empty.textContent = query
+        ? "No conversations match your search."
+        : activeConversationCategory === "requests"
         ? "No restricted message requests."
         : "No inbox conversations. Message an accepted connection to start one.";
       conversationList.append(empty);
@@ -228,10 +527,11 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       button.dataset.active = String(conversation.conversation_id === activeConversationId);
       button.setAttribute("aria-current", conversation.conversation_id === activeConversationId ? "true" : "false");
 
-      const avatar = document.createElement("span");
-      avatar.className = "person-avatar";
-      avatar.setAttribute("aria-hidden", "true");
-      avatar.textContent = conversation.display_name.trim().charAt(0).toUpperCase() || "i";
+      const avatar = createAvatarElement(
+        conversation.display_name,
+        conversation.avatar_url,
+        "person-avatar",
+      );
 
       const copy = document.createElement("span");
       copy.className = "conversation-copy";
@@ -306,13 +606,18 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     for (const message of messages) {
       const article = document.createElement("article");
       article.className = "chat-message";
+      article.dataset.messageId = message.id;
       article.dataset.own = String(message.sender_id === currentUser?.id);
+      article.dataset.vanish = String(message.is_vanish_mode === true);
       const body = document.createElement("p");
       body.textContent = message.moderator_removed ? "[Message removed by moderator]" : message.body;
       const timestamp = document.createElement("time");
       timestamp.dateTime = message.created_at;
       timestamp.textContent = formatTime(message.created_at);
       article.append(body, timestamp);
+      if (!message.moderator_removed && message.media_path && message.media_type) {
+        void addMessageMedia(article, message);
+      }
       if (message.sender_id !== currentUser?.id && !message.moderator_removed) {
         const menu = document.createElement("details");
         menu.className = "dm-report-menu";
@@ -323,6 +628,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         panel.className = "dm-report-panel";
         const reason = document.createElement("select");
         reason.required = true;
+        reason.setAttribute("aria-label", "Message report reason");
         [
           ["spam", "Spam"],
           ["harassment", "Harassment"],
@@ -338,6 +644,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         const details = document.createElement("textarea");
         details.maxLength = 400;
         details.placeholder = "Additional details (optional)";
+        details.setAttribute("aria-label", "Additional message report details");
         const submit = document.createElement("button");
         submit.type = "button";
         submit.className = "primary-button";
@@ -359,11 +666,11 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     const requestSequence = ++messageLoadSequence;
     const initialResult = await supabase
       .from("direct_messages")
-      .select("id, conversation_id, sender_id, body, created_at, read_at, moderator_removed")
+      .select("id, conversation_id, sender_id, body, created_at, read_at, moderator_removed, media_path, media_type, is_vanish_mode, vanish_viewed_at")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: false })
       .limit(100);
-    let data = initialResult.data;
+    let data: unknown = initialResult.data;
     let error = initialResult.error;
     if (error?.code === "42703") {
       const legacyResult = await supabase
@@ -373,7 +680,14 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         .order("created_at", { ascending: false })
         .limit(100);
       error = legacyResult.error;
-      data = legacyResult.data?.map((message) => ({ ...message, moderator_removed: false })) ?? null;
+      data = legacyResult.data?.map((message) => ({
+        ...message,
+        moderator_removed: false,
+        media_path: null,
+        media_type: null,
+        is_vanish_mode: false,
+        vanish_viewed_at: null,
+      })) ?? null;
     }
     if (error) throw error;
     if (!Array.isArray(data) || !data.every(isDirectMessage)) {
@@ -397,9 +711,11 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     if (!conversation) throw new Error("This conversation is not available.");
 
     activeConversationId = conversationId;
+    vaultPanel.hidden = true;
+    conversationSidebar.hidden = false;
     chatPanel.hidden = false;
     chatEmpty.hidden = true;
-    chatAvatar.textContent = conversation.display_name.trim().charAt(0).toUpperCase() || "i";
+    setAvatarElement(chatAvatar, conversation.display_name, conversation.avatar_url);
     chatName.textContent = conversation.display_name;
     chatHandle.textContent = conversation.handle
       ? `@${conversation.handle}`
@@ -439,9 +755,13 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   for (const tab of conversationTabs) {
     tab.addEventListener("click", () => {
       activeConversationCategory = tab.dataset.conversationCategory === "requests" ? "requests" : "inbox";
+      conversationSidebar.hidden = false;
+      vaultPanel.hidden = true;
+      window.history.replaceState({}, "", "/messages");
       for (const item of conversationTabs) {
         item.setAttribute("aria-selected", String(item === tab));
       }
+      vaultTab.setAttribute("aria-selected", "false");
       activeConversationId = null;
       chatPanel.hidden = true;
       chatEmpty.hidden = false;
@@ -449,25 +769,52 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     });
   }
 
+  vaultTab.addEventListener("click", () => {
+    for (const item of conversationTabs) item.setAttribute("aria-selected", "false");
+    vaultTab.setAttribute("aria-selected", "true");
+    void openVault().catch((error: unknown) => {
+      setVaultMessage(error instanceof Error ? error.message : "Secret Vault could not be opened.", true);
+    });
+  });
+
+  conversationSearch.addEventListener("input", renderConversations);
+
+  sendToVaultToggle.addEventListener("change", () => {
+    vanishModeToggle.disabled = sendToVaultToggle.checked;
+    if (sendToVaultToggle.checked) vanishModeToggle.checked = false;
+    sendButton.textContent = sendToVaultToggle.checked ? "Send to Vault" : "Send";
+  });
+
   const subscribeToMessages = (userId: string) => {
-    if (!supabase) return;
-    realtimeChannel = supabase
-      .channel(`direct-messages:${userId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "direct_messages" },
-        () => {
-          refreshAfterRealtime();
+    subscribeWithRetry(
+      `direct-messages:${userId}`,
+      (channel) => {
+        channel.on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "direct_messages" },
+          () => {
+            refreshAfterRealtime();
+          },
+        );
+      },
+      {
+        onStatus: (subscriptionStatus) => {
+          if (subscriptionStatus === "SUBSCRIBED") {
+            setStatus(liveStatus, "Messages update live.", "success");
+          } else if (subscriptionStatus === "OFFLINE") {
+            setStatus(liveStatus, "You’re offline. Messages will reconnect when your network is back.");
+          } else if (subscriptionStatus === "RETRYING") {
+            setStatus(liveStatus, "Reconnecting to live messages…");
+          } else if (
+            subscriptionStatus === "CHANNEL_ERROR"
+            || subscriptionStatus === "TIMED_OUT"
+            || subscriptionStatus === "CLOSED"
+          ) {
+            setStatus(liveStatus, "Live messages disconnected. Reconnecting automatically…");
+          }
         },
-      )
-      .subscribe((subscriptionStatus, error) => {
-        if (subscriptionStatus === "SUBSCRIBED") {
-          setStatus(liveStatus, "Messages update live.", "success");
-        } else if (subscriptionStatus === "CHANNEL_ERROR" || subscriptionStatus === "TIMED_OUT") {
-          console.error("Direct message Realtime subscription failed:", error);
-          setStatus(liveStatus, "Live messages are unavailable. Reload to check again.");
-        }
-      });
+      },
+    );
   };
 
   messageForm.addEventListener("submit", async (event) => {
@@ -475,22 +822,63 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     if (!supabase || !currentUser || !activeConversationId) return;
     const conversationId = activeConversationId;
     const body = messageBody.value.trim();
-    if (!body) {
-      setStatus(status, "Write a message before sending.");
+    const media = messageMedia.files?.[0];
+    if (sendToVaultToggle.checked && !media) {
+      setStatus(status, "Choose a photo or video to send to Secret Vault.");
+      return;
+    }
+    if (!sendToVaultToggle.checked && !body && !media) {
+      setStatus(status, "Write a message or attach a photo or video.");
       return;
     }
     sendButton.disabled = true;
     setStatus(status, "", "success");
     try {
-      const { error } = await supabase.functions.invoke("social-write", {
-        body: { action: "send_message", payload: { conversation_id: conversationId, body } },
-      });
+      let action: string;
+      let requestBody: FormData | { action: string; payload: Record<string, unknown> };
+      if (sendToVaultToggle.checked && media) {
+        const formData = new FormData();
+        formData.set("action", "send_vault_media");
+        formData.set("conversation_id", conversationId);
+        formData.set("media", media);
+        action = "send_vault_media";
+        requestBody = formData;
+      } else if (media) {
+        const formData = new FormData();
+        formData.set("action", "send_message");
+        formData.set("conversation_id", conversationId);
+        formData.set("body", body);
+        formData.set("is_vanish_mode", String(vanishModeToggle.checked));
+        formData.set("media", media);
+        action = "send_message";
+        requestBody = formData;
+      } else {
+        action = "send_message";
+        requestBody = {
+          action,
+          payload: {
+            conversation_id: conversationId,
+            body,
+            is_vanish_mode: vanishModeToggle.checked,
+          },
+        };
+      }
+      const { error } = await supabase.functions.invoke("social-write", { body: requestBody });
       if (error) throw error;
       if (activeConversationId === conversationId) {
         messageBody.value = "";
+        messageMedia.value = "";
+        sendToVaultToggle.checked = false;
+        vanishModeToggle.disabled = false;
+        vanishModeToggle.checked = false;
+        sendButton.textContent = "Send";
         await loadMessages();
       }
-      await loadConversations();
+      if (action === "send_vault_media") {
+        setStatus(status, "Media sent privately to their Secret Vault.", "success");
+      } else {
+        await loadConversations();
+      }
     } catch (error) {
       const backendMessage = await edgeFunctionMessage(error);
       setStatus(
@@ -502,19 +890,6 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     } finally {
       sendButton.disabled = false;
       messageBody.focus();
-    }
-  });
-
-  logoutButton.addEventListener("click", async () => {
-    if (!supabase) return;
-    logoutButton.disabled = true;
-    try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
-      window.location.assign("/login");
-    } catch (error) {
-      setStatus(status, error instanceof Error ? error.message : "Could not log out. Please try again.");
-      logoutButton.disabled = false;
     }
   });
 
@@ -538,6 +913,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     const params = new URLSearchParams(window.location.search);
     const targetUserId = params.get("user");
     const requestedConversationId = params.get("conversation");
+    const vaultRequested = params.get("vault") === "1";
     if (targetUserId && !uuidPattern.test(targetUserId)) {
       throw new Error("A valid community member was not selected.");
     }
@@ -545,7 +921,11 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       throw new Error("A valid conversation was not selected.");
     }
 
-    if (targetUserId) {
+    if (vaultRequested) {
+      await loadConversations();
+      await openVault();
+      vaultTab.setAttribute("aria-selected", "true");
+    } else if (targetUserId) {
       const { data: conversationId, error } = await supabase.rpc("create_direct_conversation", {
         target_user_id: targetUserId,
       });
@@ -572,7 +952,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
   window.addEventListener("pagehide", () => {
     window.clearTimeout(realtimeRefreshTimer);
-    if (realtimeChannel && supabase) void supabase.removeChannel(realtimeChannel);
+    window.clearTimeout(activeVanishTimer);
   }, { once: true });
 
   void initialize().catch((error: unknown) => {

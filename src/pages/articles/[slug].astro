@@ -1,17 +1,149 @@
 ---
 import SocialLayout from "../../layouts/SocialLayout.astro";
 
-export function getStaticPaths() {
-  return [{ params: { slug: "_dynamic" } }];
+interface PublishedArticleSeo {
+  id: string;
+  author_id: string;
+  title: string;
+  slug: string;
+  cover_url: string | null;
+  body_md: string;
+  published_at: string;
+}
+
+const summarizeMarkdown = (markdown: string) => markdown
+  .replace(/```[\s\S]*?```/g, " ")
+  .replace(/`([^`]+)`/g, "$1")
+  .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+  .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+  .replace(/[#>*_~|-]/g, " ")
+  .replace(/\s+/g, " ")
+  .trim()
+  .slice(0, 300);
+
+export async function getStaticPaths() {
+  const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL?.trim().replace(/\/$/, "");
+  const anonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY?.trim();
+  const defaultImage = "https://iconi.in/iconi-campus.jpg";
+  if (!supabaseUrl || !anonKey) {
+    return [{ params: { slug: "_dynamic" }, props: { article: null, image: defaultImage } }];
+  }
+
+  const query = new URLSearchParams({
+    select: "id,author_id,title,slug,cover_url,body_md,published_at",
+    status: "eq.published",
+    order: "published_at.desc",
+  });
+  const response = await fetch(`${supabaseUrl}/rest/v1/articles?${query}`, {
+    headers: {
+      apikey: anonKey,
+      Authorization: `Bearer ${anonKey}`,
+    },
+  });
+  if (!response.ok) {
+    if (response.status === 404) {
+      console.warn("Published articles endpoint is unavailable; the article migration may not be applied yet.");
+      return [{ params: { slug: "_dynamic" }, props: { article: null, image: defaultImage } }];
+    }
+    throw new Error(`Could not load published articles for static rendering (HTTP ${response.status}).`);
+  }
+  const result: unknown = await response.json();
+  if (!Array.isArray(result)) throw new Error("Published article SEO data returned an unexpected format.");
+  const articles = result.flatMap((row): PublishedArticleSeo[] => {
+    if (typeof row !== "object" || row === null) return [];
+    const article = row as Record<string, unknown>;
+    if (
+      typeof article.id !== "string"
+      || typeof article.author_id !== "string"
+      || typeof article.title !== "string"
+      || typeof article.slug !== "string"
+      || (typeof article.cover_url !== "string" && article.cover_url !== null)
+      || typeof article.body_md !== "string"
+      || typeof article.published_at !== "string"
+    ) return [];
+    return [{
+      id: article.id,
+      author_id: article.author_id,
+      title: article.title,
+      slug: article.slug,
+      cover_url: article.cover_url,
+      body_md: article.body_md,
+      published_at: article.published_at,
+    }];
+  });
+
+  const paths = await Promise.all(articles.map(async (article) => {
+    let image = defaultImage;
+    if (article.cover_url) {
+      const encodedPath = article.cover_url.split("/").map(encodeURIComponent).join("/");
+      const imageResponse = await fetch(`${supabaseUrl}/storage/v1/object/sign/article-covers/${encodedPath}`, {
+        method: "POST",
+        headers: {
+          apikey: anonKey,
+          Authorization: `Bearer ${anonKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ expiresIn: 31_536_000 }),
+      });
+      if (imageResponse.ok) {
+        const signedImage: unknown = await imageResponse.json();
+        if (
+          typeof signedImage === "object"
+          && signedImage !== null
+          && "signedURL" in signedImage
+          && typeof signedImage.signedURL === "string"
+        ) {
+          image = new URL(signedImage.signedURL, supabaseUrl).href;
+        } else {
+          console.warn(`Article "${article.slug}" cover signing returned an unexpected response; using the default share image.`);
+        }
+      } else {
+        console.warn(`Article "${article.slug}" cover could not be signed (HTTP ${imageResponse.status}); using the default share image.`);
+      }
+    }
+    return { params: { slug: article.slug }, props: { article, image } };
+  }));
+  return paths.length ? paths : [{ params: { slug: "_dynamic" }, props: { article: null, image: defaultImage } }];
 }
 
 const { slug } = Astro.params;
 if (!slug) throw new Error("An article URL is required.");
+const props = Astro.props as { article: PublishedArticleSeo | null; image: string };
+const article = props.article;
+const title = article?.title ?? "Article";
+const description = article
+  ? summarizeMarkdown(article.body_md) || `Read ${article.title} on iConi.`
+  : "Read a long-form article from the iConi community.";
+const canonical = new URL(`/articles/${encodeURIComponent(slug)}`, Astro.site).href;
+const schema = article
+  ? {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      headline: article.title,
+      description,
+      image: props.image,
+      datePublished: article.published_at,
+      author: {
+        "@type": "Person",
+        name: "iConi community member",
+        url: new URL(`/member?user=${encodeURIComponent(article.author_id)}`, Astro.site).href,
+      },
+      mainEntityOfPage: canonical,
+      publisher: { "@type": "Organization", name: "iConi", url: Astro.site?.href },
+    }
+  : undefined;
 ---
 
 <SocialLayout
-  title="Article"
-  description="Read a long-form article from the iConi community."
+  title={title}
+  description={description}
+  robots={article ? "index, follow" : "noindex, nofollow"}
+  ogTitle={`${title} | iConi`}
+  ogDescription={description}
+  ogImage={props.image}
+  ogUrl={canonical}
+  ogType="article"
+  structuredData={schema}
   activePage="articles"
 >
   <main class="social-main article-page" data-article-slug={slug}>
@@ -53,6 +185,7 @@ if (!slug) throw new Error("An article URL is required.");
   import DOMPurify from "dompurify";
   import { marked } from "marked";
   import { edgeFunctionMessage, rateLimitMessage } from "../../lib/edge-function";
+  import { updatePageSeo } from "../../lib/seo";
   import { supabase } from "../../lib/supabase";
 
   interface Article {
@@ -135,6 +268,16 @@ if (!slug) throw new Error("An article URL is required.");
       ? "Date unavailable"
       : new Intl.DateTimeFormat("en-IN", { dateStyle: "long" }).format(date);
   };
+
+  const summarizeArticle = (markdown: string) => markdown
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/[#>*_~|-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 300);
 
   const invokeArticleAction = async (action: string, payload: Record<string, unknown>) => {
     if (!supabase) throw new Error("Article actions are unavailable until Supabase is configured.");
@@ -258,8 +401,36 @@ if (!slug) throw new Error("An article URL is required.");
         .createSignedUrl(article.cover_url, 600);
       if (coverError) throw coverError;
       coverImage.src = cover.signedUrl;
+      coverImage.alt = `Cover image for ${article.title}`;
       coverImage.hidden = false;
     }
+    const description = summarizeArticle(article.body_md) || `Read ${article.title} on iConi.`;
+    const canonical = window.location.href;
+    updatePageSeo({
+      title: `${article.title} | iConi`,
+      description,
+      image: coverImage.hidden ? null : coverImage.src,
+      url: canonical,
+      robots: article.status === "published" ? "index, follow" : "noindex, nofollow",
+      type: "article",
+      structuredData: article.status === "published"
+        ? {
+            "@context": "https://schema.org",
+            "@type": "Article",
+            headline: article.title,
+            description,
+            image: coverImage.hidden ? new URL("/iconi-campus.jpg", window.location.origin).href : coverImage.src,
+            ...(article.published_at ? { datePublished: article.published_at } : {}),
+            author: {
+              "@type": "Person",
+              name: "iConi community member",
+              url: new URL(`/member?user=${encodeURIComponent(article.author_id)}`, window.location.origin).href,
+            },
+            mainEntityOfPage: canonical,
+            publisher: { "@type": "Organization", name: "iConi", url: window.location.origin },
+          }
+        : undefined,
+    });
     const html = await marked.parse(article.body_md);
     body.innerHTML = DOMPurify.sanitize(html);
     content.hidden = false;

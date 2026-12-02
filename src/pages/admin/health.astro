@@ -1,0 +1,183 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="System health"
+  description="Review iConi frontend monitoring, database connectivity, and Realtime status."
+  activePage="admin"
+>
+  <main class="social-main">
+    <section class="social-intro" aria-labelledby="admin-health-heading">
+      <p class="social-kicker">iConi administration</p>
+      <h1 id="admin-health-heading">System health.</h1>
+      <p>Check service connectivity and frontend error monitoring.</p>
+    </section>
+    <p id="admin-health-access" class="feed-status" role="status" aria-live="polite">
+      Checking administrator access…
+    </p>
+    <section id="admin-health-panel" class="feed-card admin-health-panel" aria-label="System health status" hidden>
+      <div class="admin-health-checks">
+        <article>
+          <h2>Database</h2>
+          <p id="admin-health-database" role="status">Checking…</p>
+        </article>
+        <article>
+          <h2>Supabase Realtime</h2>
+          <p id="admin-health-realtime" role="status">Connecting…</p>
+        </article>
+        <article>
+          <h2>Sentry</h2>
+          <p id="admin-health-sentry" role="status">Checking configuration…</p>
+          <a id="admin-health-sentry-dashboard" href="#" target="_blank" rel="noopener noreferrer" hidden>
+            Open Sentry dashboard
+          </a>
+        </article>
+      </div>
+      <div class="admin-health-test">
+        <p>Send a sanitized test event to verify Sentry ingestion.</p>
+        <button id="admin-health-test-error" type="button">Send test error</button>
+        <p id="admin-health-test-status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+</SocialLayout>
+
+<script>
+  import * as Sentry from "@sentry/astro";
+  import { subscribeWithRetry } from "../../lib/realtime";
+  import { supabase } from "../../lib/supabase";
+
+  const accessStatus = document.querySelector<HTMLParagraphElement>("#admin-health-access");
+  const panel = document.querySelector<HTMLElement>("#admin-health-panel");
+  const databaseStatus = document.querySelector<HTMLParagraphElement>("#admin-health-database");
+  const realtimeStatus = document.querySelector<HTMLParagraphElement>("#admin-health-realtime");
+  const sentryStatus = document.querySelector<HTMLParagraphElement>("#admin-health-sentry");
+  const sentryDashboard = document.querySelector<HTMLAnchorElement>("#admin-health-sentry-dashboard");
+  const testErrorButton = document.querySelector<HTMLButtonElement>("#admin-health-test-error");
+  const testErrorStatus = document.querySelector<HTMLParagraphElement>("#admin-health-test-status");
+
+  if (
+    !accessStatus || !panel || !databaseStatus || !realtimeStatus || !sentryStatus
+    || !sentryDashboard || !testErrorButton || !testErrorStatus
+  ) {
+    throw new Error("The system health dashboard could not be initialized.");
+  }
+
+  const setStatus = (element: HTMLElement, message: string, state: "ok" | "error" | "pending") => {
+    element.textContent = message;
+    element.dataset.state = state;
+  };
+
+  const initialize = async () => {
+    if (!supabase) {
+      accessStatus.textContent = "System health is unavailable because Supabase is not configured.";
+      return;
+    }
+
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    const user = sessionData.session?.user;
+    if (!user) {
+      window.location.replace("/login?next=%2Fadmin%2Fhealth");
+      return;
+    }
+
+    const { data: isAdmin, error: adminError } = await supabase.rpc("is_admin");
+    if (adminError) throw adminError;
+    if (isAdmin !== true) {
+      accessStatus.textContent = "Administrator access is required to view system health.";
+      accessStatus.dataset.kind = "error";
+      return;
+    }
+
+    panel.hidden = false;
+    accessStatus.hidden = true;
+
+    const { error: databaseError } = await supabase
+      .from("profiles")
+      .select("id", { head: true, count: "exact" })
+      .eq("id", user.id);
+    if (databaseError) {
+      setStatus(databaseStatus, "Database check failed.", "error");
+      console.error("System health database check failed:", databaseError);
+    } else {
+      setStatus(databaseStatus, "Connected.", "ok");
+    }
+
+    const sentryDsn = import.meta.env.PUBLIC_SENTRY_DSN?.trim();
+    setStatus(
+      sentryStatus,
+      sentryDsn ? "Configured for frontend error reporting." : "Not configured. Set PUBLIC_SENTRY_DSN to enable reporting.",
+      sentryDsn ? "ok" : "pending",
+    );
+    const dashboardUrl = import.meta.env.PUBLIC_SENTRY_DASHBOARD_URL?.trim();
+    if (dashboardUrl) {
+      try {
+        const parsedUrl = new URL(dashboardUrl);
+        if (parsedUrl.protocol === "https:") {
+          sentryDashboard.href = parsedUrl.href;
+          sentryDashboard.hidden = false;
+        }
+      } catch {
+        console.error("The configured Sentry dashboard URL is invalid.");
+      }
+    }
+
+    const realtime = subscribeWithRetry(
+      `admin-health:${user.id}`,
+      (channel) => {
+        channel.on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "profiles",
+            filter: `id=eq.${user.id}`,
+          },
+          () => {},
+        );
+      },
+      {
+        onStatus: (status) => {
+          if (status === "SUBSCRIBED") {
+            setStatus(realtimeStatus, "Connected.", "ok");
+          } else if (status === "OFFLINE") {
+            setStatus(realtimeStatus, "Offline. Waiting for network connection.", "error");
+          } else if (status === "RETRYING") {
+            setStatus(realtimeStatus, "Reconnecting…", "pending");
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+            setStatus(realtimeStatus, "Disconnected. Reconnecting…", "error");
+          }
+        },
+      },
+    );
+    if (!realtime) setStatus(realtimeStatus, "Realtime is unavailable.", "error");
+  };
+
+  testErrorButton.addEventListener("click", async () => {
+    if (!import.meta.env.PUBLIC_SENTRY_DSN?.trim()) {
+      testErrorStatus.textContent = "Configure PUBLIC_SENTRY_DSN before sending a test event.";
+      return;
+    }
+    testErrorButton.disabled = true;
+    testErrorStatus.textContent = "Sending a sanitized test event…";
+    try {
+      Sentry.captureException(new Error("Admin-triggered Sentry test event."), {
+        tags: { source: "admin-health-test" },
+      });
+      const sent = await Sentry.flush(2_000);
+      testErrorStatus.textContent = sent
+        ? "Test event submitted. Confirm it appears in the Sentry project."
+        : "Sentry did not confirm delivery. Check the browser network and Sentry configuration.";
+    } finally {
+      testErrorButton.disabled = false;
+    }
+  });
+
+  void initialize().catch((error: unknown) => {
+    console.error("Could not initialize the system health dashboard:", error);
+    accessStatus.textContent = "Could not load system health. Please try again.";
+    accessStatus.dataset.kind = "error";
+  });
+</script>

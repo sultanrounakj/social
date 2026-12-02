@@ -1,5 +1,6 @@
 ---
 import SocialLayout from "../../layouts/SocialLayout.astro";
+import SettingsDashboard from "../../components/SettingsDashboard.astro";
 ---
 
 <SocialLayout
@@ -7,7 +8,8 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
   description="Upload and manage the resumes you use to apply for jobs."
   activePage="resume-settings"
 >
-  <main class="social-main resume-settings-page">
+  <SettingsDashboard pageClass="resume-settings-page">
+    <main class="settings-page-content">
     <section class="social-intro" aria-labelledby="resume-settings-heading">
       <p class="social-kicker">Account settings</p>
       <h1 id="resume-settings-heading">Your resumes.</h1>
@@ -36,7 +38,8 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
       <p id="resume-library-status" class="form-help" role="status" aria-live="polite">Loading your resumes…</p>
       <div id="resume-library-list" class="resume-library-list"></div>
     </section>
-  </main>
+    </main>
+  </SettingsDashboard>
 </SocialLayout>
 
 <script>

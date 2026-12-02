@@ -1,5 +1,6 @@
 ---
 import SocialLayout from "../layouts/SocialLayout.astro";
+import Avatar from "../components/Avatar.astro";
 ---
 
 <SocialLayout
@@ -9,14 +10,80 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 >
   <main class="social-main">
     <section class="social-intro" aria-labelledby="profile-heading">
-      <p class="social-kicker">Your iConi space</p>
-      <h1 id="profile-heading">Your profile.</h1>
+      <div class="profile-page-heading">
+        <button id="profile-avatar-edit" class="profile-avatar-edit" type="button" aria-label="Edit profile picture">
+          <Avatar id="profile-self-avatar" class="profile-page-avatar" name="Your profile" />
+          <span class="profile-avatar-edit-mark" aria-hidden="true">Edit</span>
+        </button>
+        <div>
+          <p class="social-kicker">Your iConi space</p>
+          <h1 id="profile-heading">Your profile.</h1>
+        </div>
+      </div>
       <p>Make your corner of iConi feel like you, and find people to connect with.</p>
       <a id="profile-view-member" class="secondary-button" href="/member" hidden>View your visual profile</a>
       <a class="secondary-button" href="/settings/profile">Edit Experience, Education &amp; Skills</a>
     </section>
 
+    <section class="feed-card profile-achievements" aria-labelledby="profile-achievements-heading">
+      <div class="profile-achievements-heading">
+        <div>
+          <p class="social-kicker">Your Arcade profile</p>
+          <h2 id="profile-achievements-heading">Achievements</h2>
+        </div>
+        <a class="secondary-button" href="/arcade">Visit Arcade</a>
+      </div>
+      <div class="profile-xp-summary">
+        <div class="profile-level-mark" aria-hidden="true"><span id="profile-xp-level-mark">1</span></div>
+        <div class="profile-xp-details">
+          <div class="profile-xp-labels">
+            <strong id="profile-xp-level">Level 1</strong>
+            <span id="profile-xp-total">0 XP</span>
+          </div>
+          <div
+            id="profile-xp-bar"
+            class="profile-xp-bar"
+            role="progressbar"
+            aria-label="XP progress to next level"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+            aria-valuetext="0 XP"
+          ><span id="profile-xp-fill"></span></div>
+          <p id="profile-xp-next-level">101 XP to Level 2</p>
+        </div>
+      </div>
+      <div class="profile-badges-section">
+        <h3>Unlocked badges</h3>
+        <div id="profile-badges" class="profile-badges" aria-live="polite">
+          <p class="profile-badges-empty">Loading your achievements…</p>
+        </div>
+      </div>
+    </section>
+
     <div id="profile-status" class="feed-status" role="status" aria-live="polite" hidden></div>
+    <dialog id="profile-avatar-dialog" class="profile-avatar-dialog" aria-labelledby="profile-avatar-dialog-heading">
+      <form id="profile-avatar-form" novalidate>
+        <h2 id="profile-avatar-dialog-heading">Update profile picture</h2>
+        <Avatar id="profile-avatar-preview" class="profile-avatar-preview" name="Your profile" />
+        <div id="profile-avatar-cropper-viewport" class="avatar-cropper-viewport" hidden>
+          <img id="profile-avatar-crop-image" alt="" />
+        </div>
+        <div id="profile-avatar-cropper-controls" class="avatar-cropper-controls" hidden>
+          <button id="profile-avatar-zoom-out" class="secondary-button" type="button" aria-label="Zoom out">−</button>
+          <span>Drag to position</span>
+          <button id="profile-avatar-zoom-in" class="secondary-button" type="button" aria-label="Zoom in">+</button>
+        </div>
+        <p>Choose a JPEG, PNG, or WebP image, then drag or zoom it into place.</p>
+        <input id="profile-avatar-file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" />
+        <div class="profile-avatar-dialog-actions">
+          <button id="profile-avatar-choose" class="secondary-button" type="button">Choose image</button>
+          <button id="profile-avatar-save" class="primary-button" type="submit" disabled>Save picture</button>
+          <button id="profile-avatar-cancel" class="secondary-button" type="button">Cancel</button>
+        </div>
+        <p id="profile-avatar-status" class="feed-status" role="status" aria-live="polite" hidden></p>
+      </form>
+    </dialog>
 
     <section class="ai-mate-promo feed-card" aria-labelledby="profile-ai-mates-heading">
       <div>
@@ -61,6 +128,20 @@ import SocialLayout from "../layouts/SocialLayout.astro";
           </form>
         </section>
 
+        <section class="feed-card people-card" aria-labelledby="people-heading">
+          <h2 id="people-heading" class="feed-card-heading">Find your people</h2>
+          <p class="profile-help">Search by name or username. Use at least two characters.</p>
+          <form id="people-search-form" class="people-search-form" novalidate>
+            <label class="visually-hidden" for="people-search">Name or username</label>
+            <input id="people-search" name="query" type="search" minlength="2" maxlength="80" placeholder="Try a name or username" required />
+            <button id="people-search-button" class="primary-button" type="submit">Search</button>
+          </form>
+          <div id="people-status" class="feed-status" role="status" aria-live="polite"></div>
+          <div id="people-results" class="people-list">
+            <p class="people-empty">Search for a name or username to get started.</p>
+          </div>
+        </section>
+
         <section id="follow-requests" class="feed-card" aria-labelledby="requests-heading">
           <div class="profile-section-heading">
             <h2 id="requests-heading" class="feed-card-heading">Follow requests</h2>
@@ -82,20 +163,6 @@ import SocialLayout from "../layouts/SocialLayout.astro";
           </div>
         </section>
       </div>
-
-      <section class="feed-card people-card" aria-labelledby="people-heading">
-        <h2 id="people-heading" class="feed-card-heading">Find your people</h2>
-        <p class="profile-help">Search by name or username. Use at least two characters.</p>
-        <form id="people-search-form" class="people-search-form" novalidate>
-          <label class="visually-hidden" for="people-search">Name or username</label>
-          <input id="people-search" name="query" type="search" minlength="2" maxlength="80" placeholder="Try a name or username" required />
-          <button id="people-search-button" class="primary-button" type="submit">Search</button>
-        </form>
-        <div id="people-status" class="feed-status" role="status" aria-live="polite"></div>
-        <div id="people-results" class="people-list">
-          <p class="people-empty">Search for a name or username to get started.</p>
-        </div>
-      </section>
     </div>
   </main>
 </SocialLayout>
@@ -104,6 +171,11 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   import type { User } from "@supabase/supabase-js";
   import { ensureProfileForUser } from "../lib/profile";
   import { supabase } from "../lib/supabase";
+  import { subscribeWithRetry } from "../lib/realtime";
+  import { getXpProgress } from "../lib/xp";
+  import { createAvatarElement, setAvatarElement } from "../lib/avatar";
+  import { createAvatarCropSession, type AvatarCropSession } from "../lib/avatar-cropper";
+  import { uploadAvatarImage } from "../lib/avatar-upload";
 
   interface SearchProfile {
     user_id: string;
@@ -135,6 +207,13 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   const saveButton = document.querySelector<HTMLButtonElement>("#profile-save");
   const handleLabel = document.querySelector<HTMLElement>("#profile-handle");
   const memberProfileLink = document.querySelector<HTMLAnchorElement>("#profile-view-member");
+  const profileXpLevel = document.querySelector<HTMLElement>("#profile-xp-level");
+  const profileXpLevelMark = document.querySelector<HTMLElement>("#profile-xp-level-mark");
+  const profileXpTotal = document.querySelector<HTMLElement>("#profile-xp-total");
+  const profileXpBar = document.querySelector<HTMLElement>("#profile-xp-bar");
+  const profileXpFill = document.querySelector<HTMLElement>("#profile-xp-fill");
+  const profileXpNextLevel = document.querySelector<HTMLElement>("#profile-xp-next-level");
+  const profileBadges = document.querySelector<HTMLDivElement>("#profile-badges");
   const requestList = document.querySelector<HTMLDivElement>("#request-list");
   const connectionList = document.querySelector<HTMLDivElement>("#connection-list");
   const requestCount = document.querySelector<HTMLSpanElement>("#request-count");
@@ -146,16 +225,41 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   const peopleStatus = document.querySelector<HTMLDivElement>("#people-status");
   const peopleResults = document.querySelector<HTMLDivElement>("#people-results");
   const logoutButton = document.querySelector<HTMLButtonElement>("#social-logout");
+  const profileSelfAvatar = document.querySelector<HTMLElement>("#profile-self-avatar");
+  const profileAvatarEdit = document.querySelector<HTMLButtonElement>("#profile-avatar-edit");
+  const profileAvatarDialog = document.querySelector<HTMLDialogElement>("#profile-avatar-dialog");
+  const profileAvatarForm = document.querySelector<HTMLFormElement>("#profile-avatar-form");
+  const profileAvatarPreview = document.querySelector<HTMLElement>("#profile-avatar-preview");
+  const profileAvatarCropperViewport = document.querySelector<HTMLDivElement>("#profile-avatar-cropper-viewport");
+  const profileAvatarCropImage = document.querySelector<HTMLImageElement>("#profile-avatar-crop-image");
+  const profileAvatarCropperControls = document.querySelector<HTMLDivElement>("#profile-avatar-cropper-controls");
+  const profileAvatarFile = document.querySelector<HTMLInputElement>("#profile-avatar-file");
+  const profileAvatarChoose = document.querySelector<HTMLButtonElement>("#profile-avatar-choose");
+  const profileAvatarSave = document.querySelector<HTMLButtonElement>("#profile-avatar-save");
+  const profileAvatarCancel = document.querySelector<HTMLButtonElement>("#profile-avatar-cancel");
+  const profileAvatarZoomOut = document.querySelector<HTMLButtonElement>("#profile-avatar-zoom-out");
+  const profileAvatarZoomIn = document.querySelector<HTMLButtonElement>("#profile-avatar-zoom-in");
+  const profileAvatarStatus = document.querySelector<HTMLParagraphElement>("#profile-avatar-status");
 
   if (
     !profileStatus || !profileForm || !nameInput || !genderSelect || !bioInput || !privateInput || !saveButton ||
-    !handleLabel || !memberProfileLink || !requestList || !connectionList || !requestCount || !connectionCount || !connectionsLiveStatus ||
-    !searchForm || !searchInput || !searchButton || !peopleStatus || !peopleResults || !logoutButton
+    !handleLabel || !memberProfileLink || !profileXpLevel || !profileXpLevelMark || !profileXpTotal ||
+    !profileXpBar || !profileXpFill || !profileXpNextLevel || !profileBadges ||
+    !requestList || !connectionList || !requestCount || !connectionCount || !connectionsLiveStatus ||
+    !searchForm || !searchInput || !searchButton || !peopleStatus || !peopleResults || !logoutButton ||
+    !profileSelfAvatar || !profileAvatarEdit || !profileAvatarDialog || !profileAvatarForm ||
+    !profileAvatarPreview || !profileAvatarCropperViewport || !profileAvatarCropImage ||
+    !profileAvatarCropperControls || !profileAvatarFile || !profileAvatarChoose ||
+    !profileAvatarSave || !profileAvatarCancel || !profileAvatarZoomOut || !profileAvatarZoomIn ||
+    !profileAvatarStatus
   ) {
     throw new Error("The iConi profile page could not be initialized.");
   }
 
   let currentUser: User | null = null;
+  let currentAvatarUrl: string | null = null;
+  let avatarCropSession: AvatarCropSession | null = null;
+  let avatarCropRequest = 0;
   let connectionRefreshTimer: number | undefined;
 
   const setStatus = (element: HTMLDivElement, text: string, kind: "error" | "success" = "error") => {
@@ -189,13 +293,110 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       && (typeof connection.avatar_url === "string" || connection.avatar_url === null);
   };
 
-  const personCard = (name: string, handle: string | null, details = "") => {
+  interface EarnedBadge {
+    id: string;
+    name: string;
+    description: string;
+    iconUrl: string | null;
+  }
+
+  const badgeFrom = (value: unknown): EarnedBadge | null => {
+    if (typeof value !== "object" || value === null) return null;
+    const badge = value as Record<string, unknown>;
+    if (
+      typeof badge.id !== "string"
+      || typeof badge.name !== "string"
+      || typeof badge.description !== "string"
+      || (typeof badge.icon_url !== "string" && badge.icon_url !== null)
+    ) return null;
+    return {
+      id: badge.id,
+      name: badge.name,
+      description: badge.description,
+      iconUrl: badge.icon_url,
+    };
+  };
+
+  const renderProfileXp = (xpPoints: number, storedLevel: number) => {
+    if (!Number.isSafeInteger(xpPoints) || xpPoints < 0 || !Number.isSafeInteger(storedLevel) || storedLevel < 1) {
+      throw new Error("Your XP progress returned invalid data.");
+    }
+    const progress = getXpProgress(xpPoints);
+    if (progress.level !== storedLevel) throw new Error("Your XP total and level are out of sync.");
+    const progressValue = Math.round(progress.progressPercent);
+    profileXpLevel.textContent = `Level ${storedLevel}`;
+    profileXpLevelMark.textContent = String(storedLevel);
+    profileXpTotal.textContent = `${xpPoints.toLocaleString()} XP`;
+    profileXpBar.setAttribute("aria-valuenow", String(progressValue));
+    profileXpBar.setAttribute(
+      "aria-valuetext",
+      `${xpPoints} XP, level ${storedLevel}; ${progress.nextLevelFloor - xpPoints} XP to level ${storedLevel + 1}`,
+    );
+    profileXpFill.style.width = `${progress.progressPercent}%`;
+    profileXpNextLevel.textContent = `${progress.nextLevelFloor - xpPoints} XP to Level ${storedLevel + 1}`;
+  };
+
+  const loadProfileBadges = async (userId: string) => {
+    if (!supabase) return;
+    const { data, error } = await supabase
+      .from("user_badges")
+      .select("badge_id, badges(id, name, icon_url, description)")
+      .eq("user_id", userId)
+      .order("earned_at", { ascending: false });
+    if (error) throw error;
+    if (!Array.isArray(data)) throw new Error("Your badges returned data in an unexpected format.");
+
+    profileBadges.replaceChildren();
+    const earned = data.flatMap((row): EarnedBadge[] => {
+      const relation = Array.isArray(row.badges) ? row.badges[0] : row.badges;
+      const badge = badgeFrom(relation);
+      return badge ? [badge] : [];
+    });
+    if (!earned.length) {
+      const empty = document.createElement("p");
+      empty.className = "profile-badges-empty";
+      empty.textContent = "Your first badge will appear here as you take part in the community.";
+      profileBadges.append(empty);
+      return;
+    }
+
+    for (const badge of earned) {
+      const item = document.createElement("article");
+      item.className = "profile-badge";
+      item.dataset.badgeId = badge.id;
+      const mark = document.createElement("span");
+      mark.className = "profile-badge-mark";
+      mark.setAttribute("aria-hidden", "true");
+      if (badge.iconUrl) {
+        const icon = document.createElement("img");
+        icon.src = badge.iconUrl;
+        icon.alt = "";
+        icon.loading = "lazy";
+        mark.append(icon);
+      } else {
+        mark.textContent = badge.name.trim().charAt(0).toUpperCase() || "✦";
+      }
+      const copy = document.createElement("span");
+      copy.className = "profile-badge-copy";
+      const name = document.createElement("strong");
+      name.textContent = badge.name;
+      const description = document.createElement("span");
+      description.textContent = badge.description;
+      copy.append(name, description);
+      item.append(mark, copy);
+      profileBadges.append(item);
+    }
+  };
+
+  const personCard = (
+    name: string,
+    handle: string | null,
+    details = "",
+    avatarUrl: string | null = null,
+  ) => {
     const card = document.createElement("article");
     card.className = "person-card";
-    const avatar = document.createElement("span");
-    avatar.className = "person-avatar";
-    avatar.setAttribute("aria-hidden", "true");
-    avatar.textContent = name.trim().charAt(0).toUpperCase() || "i";
+    const avatar = createAvatarElement(name, avatarUrl, "person-avatar");
 
     const copy = document.createElement("div");
     copy.className = "person-copy";
@@ -240,7 +441,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     }
 
     for (const profile of profiles) {
-      const card = personCard(profile.display_name, profile.handle, profile.bio);
+      const card = personCard(profile.display_name, profile.handle, profile.bio, profile.avatar_url);
       const controls = document.createElement("div");
       controls.className = "person-actions";
       const viewLink = document.createElement("a");
@@ -284,7 +485,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       requestList.append(empty);
     }
     for (const request of incoming) {
-      const card = personCard(request.display_name, request.handle);
+      const card = personCard(request.display_name, request.handle, "", request.avatar_url);
       const controls = document.createElement("div");
       controls.className = "person-actions";
       controls.append(
@@ -295,7 +496,12 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       requestList.append(card);
     }
     for (const request of outgoing) {
-      const card = personCard(request.display_name, request.handle, "Waiting for your request to be accepted.");
+      const card = personCard(
+        request.display_name,
+        request.handle,
+        "Waiting for your request to be accepted.",
+        request.avatar_url,
+      );
       const controls = document.createElement("div");
       controls.className = "person-actions";
       controls.append(actionButton("Cancel", () => changeFollow(request.person_id, "cancel"), "secondary-button"));
@@ -314,6 +520,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         connection.display_name,
         connection.handle,
         connection.direction === "outgoing" ? "You follow this person." : "This person follows you.",
+        connection.avatar_url,
       );
       if (connection.direction === "outgoing") {
         const controls = document.createElement("div");
@@ -327,12 +534,40 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
   const loadConnections = async () => {
     if (!supabase) return;
-    const { data, error } = await supabase.rpc("list_social_connections");
-    if (error) throw error;
-    if (!Array.isArray(data) || !data.every(isSocialConnection)) {
-      throw new Error("Connections returned data in an unexpected format.");
+    let timeoutId: number | undefined;
+    try {
+      const { data, error } = await Promise.race([
+        supabase.rpc("list_social_connections"),
+        new Promise<never>((_, reject) => {
+          timeoutId = window.setTimeout(
+            () => reject(new Error("Loading follow requests timed out.")),
+            15_000,
+          );
+        }),
+      ]);
+      if (error) throw error;
+      const connections = data ?? [];
+      if (!Array.isArray(connections) || !connections.every(isSocialConnection)) {
+        throw new Error("Connections returned data in an unexpected format.");
+      }
+      renderConnections(connections);
+    } catch (error) {
+      console.error("Could not load follow requests:", error);
+      requestCount.textContent = "—";
+      connectionCount.textContent = "—";
+      requestList.replaceChildren();
+      connectionList.replaceChildren();
+      const failedRequests = document.createElement("p");
+      failedRequests.className = "people-empty";
+      failedRequests.textContent = "Follow requests could not be loaded. Refresh to try again.";
+      requestList.append(failedRequests);
+      const failedConnections = document.createElement("p");
+      failedConnections.className = "people-empty";
+      failedConnections.textContent = "Connections could not be loaded.";
+      connectionList.append(failedConnections);
+    } finally {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
     }
-    renderConnections(data);
   };
 
   const runSearch = async () => {
@@ -370,43 +605,56 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
   const subscribeToConnectionUpdates = (userId: string) => {
     if (!supabase) return;
-    const client = supabase;
-    const channel = client
-      .channel(`profile-connections:${userId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "social_connections",
-          filter: `follower_id=eq.${userId}`,
+    subscribeWithRetry(
+      `profile-connections:${userId}`,
+      (channel) => {
+        channel
+          .on(
+            "postgres_changes",
+            {
+              event: "*",
+              schema: "public",
+              table: "social_connections",
+              filter: `follower_id=eq.${userId}`,
+            },
+            scheduleConnectionRefresh,
+          )
+          .on(
+            "postgres_changes",
+            {
+              event: "*",
+              schema: "public",
+              table: "social_connections",
+              filter: `followee_id=eq.${userId}`,
+            },
+            scheduleConnectionRefresh,
+          );
+      },
+      {
+        onStatus: (subscriptionStatus) => {
+          if (subscriptionStatus === "SUBSCRIBED") {
+            connectionsLiveStatus.textContent = "Follow requests update live.";
+            connectionsLiveStatus.dataset.kind = "success";
+          } else if (subscriptionStatus === "OFFLINE") {
+            connectionsLiveStatus.textContent = "You’re offline. Follow requests will reconnect when your network is back.";
+            connectionsLiveStatus.dataset.kind = "error";
+          } else if (subscriptionStatus === "RETRYING") {
+            connectionsLiveStatus.textContent = "Reconnecting to live follow requests…";
+            connectionsLiveStatus.dataset.kind = "error";
+          } else if (
+            subscriptionStatus === "CHANNEL_ERROR"
+            || subscriptionStatus === "TIMED_OUT"
+            || subscriptionStatus === "CLOSED"
+          ) {
+            connectionsLiveStatus.textContent = "Live requests disconnected. Reconnecting automatically.";
+            connectionsLiveStatus.dataset.kind = "error";
+          }
         },
-        () => scheduleConnectionRefresh(),
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "social_connections",
-          filter: `followee_id=eq.${userId}`,
-        },
-        () => scheduleConnectionRefresh(),
-      )
-      .subscribe((subscriptionStatus, error) => {
-        if (subscriptionStatus === "SUBSCRIBED") {
-          connectionsLiveStatus.textContent = "Follow requests update live.";
-          connectionsLiveStatus.dataset.kind = "success";
-        } else if (subscriptionStatus === "CHANNEL_ERROR" || subscriptionStatus === "TIMED_OUT") {
-          console.error("Connection Realtime subscription failed:", error);
-          connectionsLiveStatus.textContent = "Live requests are unavailable. Refresh to check again.";
-          connectionsLiveStatus.dataset.kind = "error";
-        }
-      });
+      },
+    );
 
     window.addEventListener("pagehide", () => {
       window.clearTimeout(connectionRefreshTimer);
-      void client.removeChannel(channel);
     }, { once: true });
   };
 
@@ -469,6 +717,12 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         })
         .eq("id", currentUser.id);
       if (profileError) throw profileError;
+      const savedName = nameInput.value.trim();
+      setAvatarElement(profileSelfAvatar, savedName, currentAvatarUrl);
+      window.dispatchEvent(new CustomEvent("iconi:avatar-updated", {
+        detail: { name: savedName, avatarUrl: currentAvatarUrl ?? "" },
+      }));
+      window.dispatchEvent(new CustomEvent("iconi:profile-updated"));
       setStatus(profileStatus, "Your profile is up to date.", "success");
     } catch (error) {
       setStatus(profileStatus, error instanceof Error ? error.message : "Could not save your profile.");
@@ -476,6 +730,94 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       saveButton.disabled = false;
       saveButton.textContent = "Save profile";
     }
+  });
+
+  profileAvatarEdit.addEventListener("click", () => {
+    profileAvatarStatus.hidden = true;
+    profileAvatarDialog.showModal();
+  });
+  profileAvatarChoose.addEventListener("click", () => profileAvatarFile.click());
+  profileAvatarCancel.addEventListener("click", () => profileAvatarDialog.close());
+  profileAvatarFile.addEventListener("change", () => {
+    const file = profileAvatarFile.files?.[0];
+    const requestId = ++avatarCropRequest;
+    avatarCropSession?.destroy();
+    avatarCropSession = null;
+    profileAvatarSave.disabled = true;
+    profileAvatarStatus.hidden = true;
+    if (!file) {
+      profileAvatarPreview.hidden = false;
+      profileAvatarCropperViewport.hidden = true;
+      profileAvatarCropperControls.hidden = true;
+      setAvatarElement(profileAvatarPreview, nameInput.value || "Your profile", currentAvatarUrl);
+      return;
+    }
+    profileAvatarPreview.hidden = true;
+    profileAvatarCropperViewport.hidden = false;
+    profileAvatarCropperControls.hidden = false;
+    void createAvatarCropSession(profileAvatarCropImage, file).then((session) => {
+      if (requestId !== avatarCropRequest || !profileAvatarDialog.open) {
+        session.destroy();
+        return;
+      }
+      avatarCropSession = session;
+      profileAvatarSave.disabled = false;
+    }).catch((error: unknown) => {
+      if (requestId !== avatarCropRequest) return;
+      profileAvatarPreview.hidden = false;
+      profileAvatarCropperViewport.hidden = true;
+      profileAvatarCropperControls.hidden = true;
+      profileAvatarStatus.textContent = error instanceof Error
+        ? error.message
+        : "That image could not be opened. Try another image.";
+      profileAvatarStatus.dataset.kind = "error";
+      profileAvatarStatus.hidden = false;
+    });
+  });
+  profileAvatarZoomOut.addEventListener("click", () => avatarCropSession?.zoomOut());
+  profileAvatarZoomIn.addEventListener("click", () => avatarCropSession?.zoomIn());
+  profileAvatarForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!supabase || !currentUser || !avatarCropSession) return;
+    profileAvatarSave.disabled = true;
+    profileAvatarSave.setAttribute("aria-busy", "true");
+    profileAvatarStatus.hidden = true;
+    try {
+      const croppedWebP = await avatarCropSession.cropToWebP();
+      const avatarUrl = await uploadAvatarImage(supabase, currentUser.id, croppedWebP);
+      currentAvatarUrl = avatarUrl;
+      const displayName = nameInput.value.trim() || "Your profile";
+      setAvatarElement(profileSelfAvatar, displayName, avatarUrl);
+      setAvatarElement(profileAvatarPreview, displayName, avatarUrl);
+      window.dispatchEvent(new CustomEvent("iconi:avatar-updated", {
+        detail: { name: displayName, avatarUrl },
+      }));
+      window.dispatchEvent(new CustomEvent("iconi:profile-updated"));
+      profileAvatarStatus.textContent = "Profile picture updated.";
+      profileAvatarStatus.dataset.kind = "success";
+      profileAvatarStatus.hidden = false;
+      profileAvatarDialog.close();
+    } catch (error) {
+      profileAvatarStatus.textContent = error instanceof Error
+        ? error.message
+        : "Your profile picture could not be saved.";
+      profileAvatarStatus.dataset.kind = "error";
+      profileAvatarStatus.hidden = false;
+    } finally {
+      profileAvatarSave.disabled = !avatarCropSession;
+      profileAvatarSave.removeAttribute("aria-busy");
+    }
+  });
+  profileAvatarDialog.addEventListener("close", () => {
+    avatarCropRequest += 1;
+    profileAvatarFile.value = "";
+    profileAvatarSave.disabled = true;
+    avatarCropSession?.destroy();
+    avatarCropSession = null;
+    profileAvatarPreview.hidden = false;
+    profileAvatarCropperViewport.hidden = true;
+    profileAvatarCropperControls.hidden = true;
+    setAvatarElement(profileAvatarPreview, nameInput.value || "Your profile", currentAvatarUrl);
   });
 
   searchForm.addEventListener("submit", (event) => {
@@ -502,37 +844,50 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       return;
     }
 
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError) throw sessionError;
-    if (!sessionData.session) {
-      window.location.assign(`/login?next=${encodeURIComponent("/profile")}`);
-      return;
-    }
-
     const { data: userData, error: userError } = await supabase.auth.getUser();
-    if (userError) throw userError;
+    if (userError) {
+      console.error("Could not verify the active profile session:", userError);
+      throw userError;
+    }
     if (!userData.user) {
       window.location.assign(`/login?next=${encodeURIComponent("/profile")}`);
       return;
     }
 
     currentUser = userData.user;
-    await ensureProfileForUser(currentUser);
-    const { data: profile, error: profileError } = await supabase
+    let { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("full_name, username, bio, is_private, ai_mate_gender")
+      .select("id, username, full_name, avatar_url, bio, ai_mate_gender, is_private, xp:xp_points, level")
       .eq("id", currentUser.id)
-      .single();
+      .maybeSingle();
     if (profileError) {
+      console.error("Could not load the authenticated user's profile:", profileError);
       if (profileError.code === "PGRST204" || profileError.code === "42703") {
         throw new Error("Apply the AI Mates profile-gender migration in Supabase to enable this profile setting.");
       }
       throw profileError;
     }
+    if (!profile) {
+      await ensureProfileForUser(currentUser);
+      ({ data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("id, username, full_name, avatar_url, bio, ai_mate_gender, is_private, xp:xp_points, level")
+        .eq("id", currentUser.id)
+        .maybeSingle());
+      if (profileError) {
+        console.error("Could not reload the authenticated user's profile:", profileError);
+        throw profileError;
+      }
+      if (!profile) throw new Error("Your profile is not available yet. Please refresh and try again.");
+    }
     if (
+      profile.id !== currentUser.id ||
       (typeof profile.full_name !== "string" && profile.full_name !== null) ||
       typeof profile.bio !== "string" ||
+      (typeof profile.avatar_url !== "string" && profile.avatar_url !== null) ||
       typeof profile.is_private !== "boolean" ||
+      typeof profile.xp !== "number" ||
+      typeof profile.level !== "number" ||
       !["male", "female", "other", "unspecified"].includes(profile.ai_mate_gender) ||
       (typeof profile.username !== "string" && profile.username !== null)
     ) {
@@ -546,6 +901,11 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         ? metadata.name
         : "";
     nameInput.value = profile.full_name ?? metadataName;
+    currentAvatarUrl = profile.avatar_url;
+    const fallbackName = nameInput.value || profile.username || currentUser.email?.split("@")[0] || "You";
+    setAvatarElement(profileSelfAvatar, fallbackName, profile.avatar_url);
+    setAvatarElement(profileAvatarPreview, fallbackName, profile.avatar_url);
+    renderProfileXp(profile.xp, profile.level);
     genderSelect.value = profile.ai_mate_gender;
     bioInput.value = profile.bio;
     handleLabel.textContent = profile.username ? `@${profile.username}` : "Add a username during signup";
@@ -554,11 +914,19 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       : `/member?user=${encodeURIComponent(currentUser.id)}`;
     memberProfileLink.hidden = false;
     privateInput.checked = profile.is_private;
+    void loadProfileBadges(currentUser.id).catch((error: unknown) => {
+      console.error("Could not load profile badges:", error);
+      const unavailable = document.createElement("p");
+      unavailable.className = "profile-badges-empty";
+      unavailable.textContent = "Your achievements could not be loaded.";
+      profileBadges.replaceChildren(unavailable);
+    });
     await loadConnections();
     subscribeToConnectionUpdates(currentUser.id);
   };
 
   void initialize().catch((error: unknown) => {
+    console.error("Profile initialization failed:", error);
     setStatus(profileStatus, error instanceof Error ? error.message : "Could not load your profile.");
   });
 </script>

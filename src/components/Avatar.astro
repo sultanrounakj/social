@@ -1,0 +1,35 @@
+---
+import { avatarFallbackColor, avatarInitials, safeAvatarUrl } from "../lib/avatar";
+
+interface Props {
+  name: string;
+  avatarUrl?: string | null;
+  class?: string;
+  id?: string;
+  alt?: string;
+  decorative?: boolean;
+}
+
+const {
+  name,
+  avatarUrl = null,
+  class: className = "",
+  id,
+  alt,
+  decorative = true,
+} = Astro.props;
+const imageUrl = safeAvatarUrl(avatarUrl, Astro.url.origin);
+const fallbackStyle = imageUrl ? undefined : `--iconi-avatar-fallback: ${avatarFallbackColor(name)}`;
+---
+
+<span
+  id={id}
+  class:list={["iconi-avatar", className]}
+  style={fallbackStyle}
+  aria-hidden={decorative ? "true" : undefined}
+  aria-label={!decorative ? alt ?? `${name} profile picture` : undefined}
+>
+  {imageUrl
+    ? <img src={imageUrl} alt={decorative ? "" : alt ?? `${name} profile picture`} loading="lazy" decoding="async" />
+    : <span aria-hidden="true">{avatarInitials(name)}</span>}
+</span>

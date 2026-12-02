@@ -1,5 +1,6 @@
 ---
 import SocialLayout from "../../layouts/SocialLayout.astro";
+import SettingsDashboard from "../../components/SettingsDashboard.astro";
 ---
 
 <SocialLayout
@@ -7,7 +8,8 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
   description="Download your iConi account data or permanently delete your account."
   activePage="account"
 >
-  <main class="social-main">
+  <SettingsDashboard>
+    <main class="settings-page-content">
     <section class="social-intro" aria-labelledby="account-heading">
       <p class="social-kicker">Settings</p>
       <h1 id="account-heading">Account.</h1>
@@ -51,7 +53,8 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
       <button id="delete-account" class="secondary-button danger-button" type="button" disabled>Delete my account</button>
       <p id="delete-status" class="form-message" role="status" aria-live="polite" hidden></p>
     </section>
-  </main>
+    </main>
+  </SettingsDashboard>
 </SocialLayout>
 
 <script>

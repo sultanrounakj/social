@@ -1,0 +1,24 @@
+<aside id="global-error-notice" class="global-error-notice" role="alert" aria-live="assertive" hidden>
+  <div>
+    <strong>Something went wrong.</strong>
+    <span>You can continue browsing or reload this page.</span>
+  </div>
+  <button id="global-error-reload" type="button">Reload</button>
+</aside>
+
+<script>
+  const notice = document.querySelector<HTMLElement>("#global-error-notice");
+  const reload = document.querySelector<HTMLButtonElement>("#global-error-reload");
+
+  if (!notice || !reload) {
+    throw new Error("The frontend recovery notice could not be initialized.");
+  }
+
+  window.addEventListener("error", () => {
+    notice.hidden = false;
+  });
+  window.addEventListener("unhandledrejection", () => {
+    notice.hidden = false;
+  });
+  reload.addEventListener("click", () => window.location.reload());
+</script>

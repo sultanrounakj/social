@@ -1,5 +1,6 @@
 ---
 import SocialLayout from "../../layouts/SocialLayout.astro";
+import SettingsDashboard from "../../components/SettingsDashboard.astro";
 ---
 
 <SocialLayout
@@ -7,7 +8,8 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
   description="Review recent sign-in activity and account security on iConi."
   activePage="security"
 >
-  <main class="social-main">
+  <SettingsDashboard>
+    <main class="settings-page-content">
     <section class="social-intro" aria-labelledby="security-heading">
       <p class="social-kicker">Settings</p>
       <h1 id="security-heading">Security.</h1>
@@ -19,7 +21,8 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
       <p class="profile-help">Supabase Auth currently provides the most recent successful sign-in timestamp, not a full login history.</p>
       <div id="security-events" class="feed-list"></div>
     </section>
-  </main>
+    </main>
+  </SettingsDashboard>
 </SocialLayout>
 
 <script>

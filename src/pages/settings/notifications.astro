@@ -1,5 +1,6 @@
 ---
 import SocialLayout from "../../layouts/SocialLayout.astro";
+import SettingsDashboard from "../../components/SettingsDashboard.astro";
 ---
 
 <SocialLayout
@@ -7,7 +8,8 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
   description="Choose how iConi sends follow, message, mention, and post activity notifications."
   activePage="notification-settings"
 >
-  <main class="social-main">
+  <SettingsDashboard>
+    <main class="settings-page-content">
     <section class="social-intro" aria-labelledby="notification-settings-heading">
       <p class="social-kicker">Settings</p>
       <h1 id="notification-settings-heading">Notification settings.</h1>
@@ -72,7 +74,8 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
       </div>
       <p id="browser-notification-status" class="form-message" role="status" aria-live="polite" hidden></p>
     </section>
-  </main>
+    </main>
+  </SettingsDashboard>
 </SocialLayout>
 
 <script>
@@ -368,7 +371,7 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
   .preference-header {
     min-height: 36px;
     border-top: 0;
-    color: #777d8e;
+    color: #626879;
     font-size: 10px;
     font-weight: 700;
     text-align: center;
@@ -376,7 +379,7 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
   .preference-header span:first-child { text-align: left; }
   .preference-category { display: grid; gap: 4px; }
   .preference-category strong { color: #24283a; font-size: 11px; }
-  .preference-category small { color: #777d8e; font-size: 10px; }
+  .preference-category small { color: #626879; font-size: 10px; }
   .preference-toggle { display: grid; place-items: center; }
   .preference-toggle input { width: 18px; height: 18px; accent-color: #2563eb; }
   .save-status { min-height: 16px; margin-bottom: 0; }

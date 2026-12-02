@@ -1,6 +1,6 @@
 const CACHE_PREFIX = "iconi-pwa-";
-const SHELL_CACHE = `${CACHE_PREFIX}shell-v1`;
-const ASSET_CACHE = `${CACHE_PREFIX}assets-v1`;
+const SHELL_CACHE = `${CACHE_PREFIX}shell-v13`;
+const ASSET_CACHE = `${CACHE_PREFIX}assets-v13`;
 const PRECACHE_URLS = [
   "/",
   "/social/",

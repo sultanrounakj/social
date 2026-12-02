@@ -1,0 +1,27 @@
+---
+import SocialLayout from "../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="More"
+  description="Explore more features and settings on iConi."
+  activePage="more"
+>
+  <main class="social-main more-page">
+    <section class="social-intro" aria-labelledby="more-heading">
+      <p class="social-kicker">iConi</p>
+      <h1 id="more-heading">More.</h1>
+      <p>Find the community tools and settings you need.</p>
+    </section>
+    <nav class="more-page-links" aria-label="More features">
+      <a href="/drafts"><strong>Drafts</strong><span>Continue or schedule a post</span></a>
+      <a href="/groups"><strong>Groups</strong><span>Find your community spaces</span></a>
+      <a href="/jobs"><strong>Jobs</strong><span>Explore opportunities</span></a>
+      <a href="/pages"><strong>Pages</strong><span>Discover creators and organizations</span></a>
+      <a href="/events"><strong>Events</strong><span>See what is happening</span></a>
+      <a href="/write"><strong>Articles</strong><span>Read and publish long-form stories</span></a>
+      <a href="/ai-mates"><strong>AI Mates</strong><span>Open your AI conversations</span></a>
+      <a href="/settings/account"><strong>Settings</strong><span>Manage your account and preferences</span></a>
+    </nav>
+  </main>
+</SocialLayout>

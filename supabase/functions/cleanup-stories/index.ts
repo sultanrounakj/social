@@ -36,6 +36,7 @@ Deno.serve(async (request) => {
     auth: { autoRefreshToken: false, persistSession: false },
   });
   let deletedCount = 0;
+  let removedMediaCount = 0;
 
   for (;;) {
     const { data, error: storyQueryError } = await serviceClient.rpc(
@@ -65,11 +66,12 @@ Deno.serve(async (request) => {
     }
 
     const paths = expiredStories.map((story) => story.media_url);
-    const { error: storageError } = await serviceClient.storage.from("stories").remove(paths);
+    const { data: removedMedia, error: storageError } = await serviceClient.storage.from("stories").remove(paths);
     if (storageError) {
       console.error("Expired story media could not be removed:", storageError);
       return jsonResponse(502, { message: "Expired story media could not be removed." });
     }
+    removedMediaCount += removedMedia?.length ?? 0;
 
     const storyIds = expiredStories.map((story) => story.id);
     const { error: deleteError } = await serviceClient.from("stories").delete().in("id", storyIds);
@@ -78,6 +80,17 @@ Deno.serve(async (request) => {
       return jsonResponse(500, { message: "Expired story records could not be removed." });
     }
     deletedCount += expiredStories.length;
+  }
+
+  if (deletedCount > 0) {
+    const { error: logError } = await serviceClient.from("system_logs").insert({
+      event_name: "expired_story_storage_removed",
+      details: { bucket: "stories", object_count: removedMediaCount, story_count: deletedCount },
+    });
+    if (logError) {
+      console.error("Expired stories were removed but the cleanup action could not be logged:", logError);
+      return jsonResponse(500, { message: "Expired stories were removed, but the cleanup action could not be logged." });
+    }
   }
 
   return jsonResponse(200, { ok: true, deleted_count: deletedCount });

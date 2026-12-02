@@ -1,18 +1,24 @@
 import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
+import { sentryAstro } from "@sentry/astro/integration";
 
 export default defineConfig({
   site: "https://iconi.in",
   integrations: [
+    sentryAstro({
+      enabled: { client: true, server: false },
+      autoInstrumentation: { requestHandler: false },
+      telemetry: false,
+    }),
     sitemap({
       filter: (page) => {
         const pathname = new URL(page).pathname;
-        return !["/signup/", "/login/", "/forgot-password/", "/reset-password/", "/social/"].includes(pathname)
-          && !pathname.startsWith("/hashtag/")
-          && !(pathname.startsWith("/groups/") && pathname !== "/groups/")
-          && !(pathname.startsWith("/pages/") && pathname !== "/pages/")
-          && !(pathname.startsWith("/events/") && pathname !== "/events/")
-          && !pathname.startsWith("/articles/");
+        const isPublicProfile = pathname.startsWith("/member/")
+          && pathname !== "/member/"
+          && !pathname.includes("/_dynamic/");
+        const isPublishedArticle = pathname.startsWith("/articles/")
+          && !pathname.includes("/_dynamic/");
+        return pathname === "/" || isPublicProfile || isPublishedArticle;
       },
     }),
   ],

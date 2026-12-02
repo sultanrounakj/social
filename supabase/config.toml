@@ -28,6 +28,9 @@ verify_jwt = false
 [functions.ai-mates-chat]
 verify_jwt = true
 
+[functions.summarize-feed]
+verify_jwt = true
+
 [functions.export-my-data]
 verify_jwt = true
 
@@ -35,6 +38,9 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.cleanup-stories]
+verify_jwt = true
+
+[functions.cleanup-media]
 verify_jwt = true
 
 [functions.save-push-sub]

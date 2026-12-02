@@ -30,6 +30,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   import { showBookmarkToast } from "../lib/bookmark-toast";
   import { appendSocialTextLinks, loadVisibleMentionUsernames } from "../lib/social-text";
   import { supabase } from "../lib/supabase";
+  import { createAvatarElement } from "../lib/avatar";
 
   interface SavedPostRow {
     post_id: string;
@@ -41,12 +42,14 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     image_path: string;
     order_index: number;
     moderation_status: "ok" | "flagged" | "hidden";
+    alt_text: string;
   }
 
   interface SavedPost {
     id: string;
     author_id: string;
     author_name: string;
+    author_avatar_url: string | null;
     category: string;
     title: string;
     excerpt: string;
@@ -56,6 +59,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     saved_at: string;
     has_image: boolean;
     has_video: boolean;
+    image_alt_text: string;
   }
 
   const status = document.querySelector<HTMLParagraphElement>("#saved-status");
@@ -126,6 +130,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       && typeof row.image_path === "string"
       && typeof row.order_index === "number"
       && Number.isInteger(row.order_index)
+      && typeof row.alt_text === "string"
       && (row.moderation_status === "ok"
         || row.moderation_status === "flagged"
         || row.moderation_status === "hidden");
@@ -145,6 +150,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     return typeof post.id === "string"
       && typeof post.author_id === "string"
       && typeof post.author_name === "string"
+      && (typeof post.author_avatar_url === "string" || post.author_avatar_url === null)
       && typeof post.category === "string"
       && typeof post.title === "string"
       && typeof post.excerpt === "string"
@@ -158,7 +164,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     if (imagePathSchemaAvailable === false) {
       const { data, error } = await supabase
         .from("posts")
-        .select("id, author_id, author_name, category, title, excerpt, created_at")
+        .select("id, author_id, author_name, author_avatar_url, category, title, excerpt, created_at")
         .in("id", postIds)
         .eq("status", "published");
       if (error) throw error;
@@ -171,7 +177,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
     const { data, error } = await supabase
       .from("posts")
-      .select("id, author_id, author_name, category, title, excerpt, image_path, image_moderation_status, created_at")
+      .select("id, author_id, author_name, author_avatar_url, category, title, excerpt, image_path, image_moderation_status, created_at")
       .in("id", postIds)
       .eq("status", "published");
     if (error) {
@@ -179,7 +185,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         imagePathSchemaAvailable = false;
         const legacyResult = await supabase
           .from("posts")
-          .select("id, author_id, author_name, category, title, excerpt, created_at")
+          .select("id, author_id, author_name, author_avatar_url, category, title, excerpt, created_at")
           .in("id", postIds)
           .eq("status", "published");
         if (legacyResult.error) throw legacyResult.error;
@@ -192,7 +198,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       if (!isMissingImageModerationStatusError(error)) throw error;
       const legacyResult = await supabase
         .from("posts")
-        .select("id, author_id, author_name, category, title, excerpt, image_path, created_at")
+        .select("id, author_id, author_name, author_avatar_url, category, title, excerpt, image_path, created_at")
         .in("id", postIds)
         .eq("status", "published");
       if (legacyResult.error) throw legacyResult.error;
@@ -266,10 +272,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
       const header = document.createElement("header");
       header.className = "post-header";
-      const avatar = document.createElement("span");
-      avatar.className = "post-avatar";
-      avatar.setAttribute("aria-hidden", "true");
-      avatar.textContent = post.author_name.trim().charAt(0).toUpperCase() || "i";
+      const avatar = createAvatarElement(post.author_name, post.author_avatar_url, "post-avatar");
       const byline = document.createElement("div");
       byline.className = "post-byline";
       const author = document.createElement("span");
@@ -320,7 +323,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         image.className = post.image_moderation_status === "flagged"
           ? "post-image post-image-blurred"
           : "post-image";
-        image.alt = `Photo attached to ${post.title}`;
+        image.alt = post.image_alt_text.trim() || `Photo attached to ${post.title}`;
         image.loading = "lazy";
         image.decoding = "async";
         image.hidden = true;
@@ -415,7 +418,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     if (postIds.length) {
       const { data: imageRows, error: imageError } = await supabase
         .from("post_images")
-        .select("post_id,image_path,order_index,moderation_status")
+        .select("post_id,image_path,order_index,moderation_status,alt_text")
         .in("post_id", postIds)
         .order("order_index", { ascending: true });
       if (imageError) throw imageError;
@@ -447,6 +450,9 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       image_moderation_status: post.image_path !== null
         ? post.image_moderation_status
         : firstImageByPostId.get(post.id)?.moderation_status ?? post.image_moderation_status,
+      image_alt_text: post.image_path !== null
+        ? "Post image"
+        : firstImageByPostId.get(post.id)?.alt_text ?? "Post image",
       has_image: imagePostIds.has(post.id),
       has_video: videoPostIds.has(post.id),
     }));

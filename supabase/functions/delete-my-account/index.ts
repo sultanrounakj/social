@@ -117,6 +117,25 @@ Deno.serve(async (request) => {
   });
 
   try {
+    const removeOwnedObjects = async (bucket: string, paths: string[]) => {
+      const uniquePaths = [...new Set(paths)];
+      let removedCount = 0;
+      for (let start = 0; start < uniquePaths.length; start += imageRemovalBatchSize) {
+        const { data, error } = await serviceClient.storage
+          .from(bucket)
+          .remove(uniquePaths.slice(start, start + imageRemovalBatchSize));
+        if (error) throw new Error(`Could not remove ${bucket} objects: ${error.message}`);
+        removedCount += data?.length ?? 0;
+      }
+      if (uniquePaths.length > 0) {
+        const { error } = await serviceClient.from("system_logs").insert({
+          event_name: "account_storage_removed",
+          details: { bucket, object_count: removedCount, requested_count: uniquePaths.length },
+        });
+        if (error) throw new Error(`Could not log removal of ${bucket} objects: ${error.message}`);
+      }
+    };
+
     const { data: profile, error: profileError } = await serviceClient
       .from("profiles")
       .select("username,is_admin,role")
@@ -139,14 +158,29 @@ Deno.serve(async (request) => {
         .eq("author_id", userData.user.id)
         .not("image_path", "is", null)
         .range(start, end));
-    for (let start = 0; start < imagePaths.length; start += imageRemovalBatchSize) {
-      const { error } = await serviceClient.storage
-        .from("post-images")
-        .remove(imagePaths.slice(start, start + imageRemovalBatchSize));
-      if (error) {
-        console.error("Post images could not be removed during account deletion:", error.message);
-        return jsonResponse(502, { message: "Your post images could not all be removed. No account data was deleted; please try again." });
+    const allImagePaths = new Set(imagePaths);
+    for (let start = 0; ; start += imagePageSize) {
+      const { data, error } = await serviceClient
+        .from("post_images")
+        .select("image_path,posts!inner(author_id)")
+        .eq("posts.author_id", userData.user.id)
+        .range(start, start + imagePageSize - 1);
+      if (error) throw new Error(`Could not find carousel images: ${error.message}`);
+      const page = data ?? [];
+      for (const row of page) {
+        if (typeof row.image_path !== "string") {
+          throw new Error("An account post contains an invalid carousel image path.");
+        }
+        allImagePaths.add(row.image_path);
       }
+      if (page.length < imagePageSize) break;
+    }
+    const imagePathPattern = new RegExp(
+      `^${userData.user.id}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|webp)$`,
+      "i",
+    );
+    if ([...allImagePaths].some((path) => !imagePathPattern.test(path))) {
+      throw new Error("Account deletion found an invalid post image path.");
     }
 
     const storyMediaPaths = await readStoryMediaPaths((start, end) =>
@@ -156,25 +190,11 @@ Deno.serve(async (request) => {
         .eq("user_id", userData.user.id)
         .range(start, end));
     const storyPathPattern = new RegExp(
-      `^${userData.user.id}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|webp)$`,
+      `^${userData.user.id}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|webp|mp4|webm|mov)$`,
       "i",
     );
     if (storyMediaPaths.some((path) => !storyPathPattern.test(path))) {
-      console.error("Account deletion found an invalid Story media path.");
-      return jsonResponse(500, {
-        message: "Your Story media could not be safely removed. No account data was deleted; please contact support.",
-      });
-    }
-    for (let start = 0; start < storyMediaPaths.length; start += imageRemovalBatchSize) {
-      const { error } = await serviceClient.storage
-        .from("stories")
-        .remove(storyMediaPaths.slice(start, start + imageRemovalBatchSize));
-      if (error) {
-        console.error("Story media could not be removed during account deletion:", error.message);
-        return jsonResponse(502, {
-          message: "Your story media could not all be removed. No account data was deleted; please try again.",
-        });
-      }
+      throw new Error("Account deletion found an invalid Story media path.");
     }
 
     const videoMedia = await readVideoMediaPaths((start, end) =>
@@ -194,29 +214,105 @@ Deno.serve(async (request) => {
     if (videoMedia.some((media) =>
       !videoPathPattern.test(media.url) || !videoThumbnailPattern.test(media.thumbnail_url)
     )) {
-      console.error("Account deletion found an invalid video media path.");
-      return jsonResponse(500, {
-        message: "Your video media could not be safely removed. No account data was deleted; please contact support.",
-      });
+      throw new Error("Account deletion found an invalid video media path.");
     }
-    for (let start = 0; start < videoMedia.length; start += imageRemovalBatchSize) {
-      const batch = videoMedia.slice(start, start + imageRemovalBatchSize);
-      const [videoRemoval, thumbnailRemoval] = await Promise.all([
-        serviceClient.storage.from("post-videos").remove(batch.map((media) => media.url)),
-        serviceClient.storage
-          .from("post-video-thumbnails")
-          .remove(batch.map((media) => media.thumbnail_url)),
-      ]);
-      if (videoRemoval.error || thumbnailRemoval.error) {
-        console.error("Video media could not be removed during account deletion:", {
-          videoError: videoRemoval.error,
-          thumbnailError: thumbnailRemoval.error,
-        });
-        return jsonResponse(502, {
-          message: "Your video media could not all be removed. No account data was deleted; please try again.",
-        });
+
+    const resumePaths = new Set<string>();
+    for (let start = 0; ; start += imagePageSize) {
+      const { data, error } = await serviceClient
+        .from("resumes")
+        .select("url")
+        .eq("user_id", userData.user.id)
+        .range(start, start + imagePageSize - 1);
+      if (error) throw new Error(`Could not find managed resumes: ${error.message}`);
+      const page = data ?? [];
+      for (const row of page) {
+        if (typeof row.url !== "string") throw new Error("An account resume has an invalid storage path.");
+        resumePaths.add(row.url);
       }
+      if (page.length < imagePageSize) break;
     }
+
+    for (let start = 0; ; start += imagePageSize) {
+      const { data, error } = await serviceClient
+        .from("job_applications")
+        .select("resume_url,job_id")
+        .eq("applicant_id", userData.user.id)
+        .range(start, start + imagePageSize - 1);
+      if (error) throw new Error(`Could not find application resumes: ${error.message}`);
+      const page = data ?? [];
+      for (const row of page) {
+        if (typeof row.resume_url !== "string" || typeof row.job_id !== "string") {
+          throw new Error("A job application has an invalid resume path.");
+        }
+        resumePaths.add(row.resume_url);
+      }
+      if (page.length < imagePageSize) break;
+    }
+    const managedResumePattern = new RegExp(
+      `^${userData.user.id}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(pdf|doc|docx)$`,
+      "i",
+    );
+    const applicationResumePattern = new RegExp(
+      `^${userData.user.id}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(pdf|doc|docx)$`,
+      "i",
+    );
+    if ([...resumePaths].some((path) => !managedResumePattern.test(path) && !applicationResumePattern.test(path))) {
+      throw new Error("Account deletion found an invalid resume path.");
+    }
+
+    const articleCoverPaths: string[] = [];
+    for (let start = 0; ; start += imagePageSize) {
+      const { data, error } = await serviceClient
+        .from("articles")
+        .select("cover_url")
+        .eq("author_id", userData.user.id)
+        .not("cover_url", "is", null)
+        .range(start, start + imagePageSize - 1);
+      if (error) throw new Error(`Could not find article covers: ${error.message}`);
+      const page = data ?? [];
+      for (const row of page) {
+        if (typeof row.cover_url !== "string") throw new Error("An article cover has an invalid storage path.");
+        articleCoverPaths.push(row.cover_url);
+      }
+      if (page.length < imagePageSize) break;
+    }
+    const articleCoverPattern = new RegExp(
+      `^${userData.user.id}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|webp)$`,
+      "i",
+    );
+    if (articleCoverPaths.some((path) => !articleCoverPattern.test(path))) {
+      throw new Error("Account deletion found an invalid article cover path.");
+    }
+
+    const exportPaths: string[] = [];
+    const exportFilenamePattern = new RegExp(
+      `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.json$`,
+      "i",
+    );
+    for (let offset = 0; ; offset += 100) {
+      const { data, error } = await serviceClient.storage
+        .from("user-data-exports")
+        .list(userData.user.id, { limit: 100, offset });
+      if (error) throw new Error(`Could not find private data exports: ${error.message}`);
+      const page = data ?? [];
+      for (const item of page) {
+        if (!item.id) continue;
+        if (!exportFilenamePattern.test(item.name)) {
+          throw new Error("Account deletion found an invalid data export path.");
+        }
+        exportPaths.push(`${userData.user.id}/${item.name}`);
+      }
+      if (page.length < 100) break;
+    }
+
+    await removeOwnedObjects("post-images", [...allImagePaths]);
+    await removeOwnedObjects("stories", storyMediaPaths);
+    await removeOwnedObjects("post-videos", videoMedia.map((media) => media.url));
+    await removeOwnedObjects("post-video-thumbnails", videoMedia.map((media) => media.thumbnail_url));
+    await removeOwnedObjects("resumes", [...resumePaths]);
+    await removeOwnedObjects("article-covers", articleCoverPaths);
+    await removeOwnedObjects("user-data-exports", exportPaths);
 
     const { error: prepareError } = await serviceClient.rpc("prepare_social_account_deletion", {
       p_user_id: userData.user.id,

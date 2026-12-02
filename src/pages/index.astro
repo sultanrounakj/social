@@ -1,11 +1,41 @@
 ---
 import PwaHead from "../components/PwaHead.astro";
 import PwaControls from "../components/PwaControls.astro";
+import AccountProtection from "../components/AccountProtection.astro";
+import SiteFooter from "../components/SiteFooter.astro";
 
 const title = "iConi — Social feed, communities, games & campus";
 const description =
-  "iConi is a social platform concept combining a community feed, private Circles, six skill challenges, an Innovation Campus and Gem-based progress.";
+  "Join iConi Beta: a more personal social space with XP, Arcade challenges, AI Mates, feed summaries and privacy-first controls.";
 const canonical = "https://iconi.in/";
+const socialPreview = new URL("/iconi-campus.jpg", canonical).href;
+
+const whyFeatures = [
+  {
+    label: "PLAY · GROW",
+    title: "Level Up Your Social Life",
+    description:
+      "Earn XP as you take part, track your progress, and explore the iConi Arcade for a more playful way to connect.",
+    icon: "🎮",
+    tone: "feature-blue",
+  },
+  {
+    label: "THINK · DISCOVER",
+    title: "Your AI Companion",
+    description:
+      "Meet AI Mates for a creative spark, or use Catch Me Up to get a concise summary of the conversations in your feed.",
+    icon: "🤖",
+    tone: "feature-violet",
+  },
+  {
+    label: "YOUR SPACE · YOUR RULES",
+    title: "Absolute Privacy",
+    description:
+      "Browse quietly with Ghost Mode, lock your account with the Panic Button, and keep sensitive media in your Secret Vault.",
+    icon: "🛡️",
+    tone: "feature-lime",
+  },
+];
 
 const features = [
   {
@@ -160,20 +190,27 @@ const websiteSchema = {
     <meta property="og:site_name" content="iConi" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
+    <meta property="og:image" content={socialPreview} />
+    <meta property="og:image:alt" content="A colorful concept illustration of the iConi Innovation Campus" />
+    <meta property="og:image:width" content="1376" />
+    <meta property="og:image:height" content="768" />
     <meta property="og:url" content={canonical} />
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={socialPreview} />
+    <meta name="twitter:image:alt" content="A colorful concept illustration of the iConi Innovation Campus" />
     <title>{title}</title>
     <script type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
     <script type="application/ld+json" set:html={JSON.stringify(websiteSchema)} />
   </head>
-  <body>
+  <body class="privacy-check-pending">
     <header class="site-header">
       <a class="brand" href="#top" aria-label="iConi home">
         <img class="brand-logo" src="/icon.svg" width="36" height="36" alt="" />
         <span>iConi</span>
       </a>
+      <a class="mobile-login" href="/login">Log in</a>
       <button
         class="menu-toggle"
         type="button"
@@ -189,7 +226,8 @@ const websiteSchema = {
         <a href="#features">The ecosystem</a>
         <a href="#spaces">Your spaces</a>
         <a href="#faq">FAQs</a>
-        <a class="nav-cta" href="/signup">Create account <span aria-hidden="true">↗</span></a>
+        <a class="nav-login" href="/login">Log in</a>
+        <a class="nav-cta" href="/signup">Join iConi Beta <span aria-hidden="true">↗</span></a>
       </nav>
     </header>
 
@@ -202,8 +240,8 @@ const websiteSchema = {
             The people you love. The ideas you follow. The future you’re building. iConi brings them closer.
           </p>
           <div class="hero-actions">
-            <a class="button button-primary" href="#why-iconi">Explore the idea <span aria-hidden="true">↘</span></a>
-            <a class="text-link" href="#how-it-works">See how it fits together <span aria-hidden="true">↓</span></a>
+            <a class="button button-primary" href="/signup">Join iConi Beta <span aria-hidden="true">↗</span></a>
+            <a class="text-link" href="#why-iconi">Why iConi? <span aria-hidden="true">↓</span></a>
           </div>
           <div class="hero-note">
             <img class="hero-note-mark" src="/icon.svg" width="29" height="29" alt="" />
@@ -222,24 +260,32 @@ const websiteSchema = {
             </div>
             <div class="app-content">
               <aside class="app-sidebar" aria-hidden="true">
-                <span class="sidebar-active">⌂ <small>Home</small></span>
-                <span>◎ <small>Explore</small></span>
-                <span>▤ <small>Communities</small></span>
-                <span>✉ <small>Messages</small></span>
-                <div class="sidebar-rule"></div>
-                <span class="sidebar-caption">YOUR SPACES</span>
-                <span class="sidebar-space"><i class="space-dot dot-violet"></i><small>Design people</small></span>
-                <span class="sidebar-space"><i class="space-dot dot-orange"></i><small>Weekend hikers</small></span>
+                <span class="sidebar-active"><b>⌂</b><small>Home</small></span>
+                <span><b>⌕</b><small>Explore</small></span>
+                <span><b>♡</b><small>Notifications</small></span>
+                <span><b>✉</b><small>Messages</small></span>
+                <span><b>▤</b><small>Bookmarks</small></span>
+                <span><b>◎</b><small>Profile</small></span>
+                <button class="sidebar-post" type="button">Post</button>
+                <span class="sidebar-account"><i>K</i><small>Kavya Mehta</small></span>
               </aside>
               <div class="app-feed">
                 <div class="feed-heading">
-                  <div><span class="feed-kicker">MONDAY, YOUR WAY</span><strong>Your feed</strong></div>
-                  <span class="feed-filter">For you⌄</span>
+                  <div><strong>Home</strong><small>Your people, your pace.</small></div>
+                  <span class="feed-filter">✦</span>
+                </div>
+                <div class="feed-tabs"><span>For you</span><span>Following</span></div>
+                <div class="mock-composer">
+                  <span class="post-avatar">K</span>
+                  <div class="mock-composer-content">
+                    <span>What is happening?!</span>
+                    <div class="mock-composer-tools"><small>◉ Photo</small><button type="button">Post</button></div>
+                  </div>
                 </div>
                 <div class="post-card">
                   <div class="post-author">
                     <span class="post-avatar">K</span>
-                    <span><strong>Kavya Mehta</strong><small>Designing things · 12 min</small></span>
+                    <span><strong>Kavya Mehta <i>✓</i></strong><small>@kavyam · 12 min</small></span>
                     <span class="post-menu">···</span>
                   </div>
                   <p>Small idea, big question: what if our neighbourhood had a little more room to create together?</p>
@@ -249,18 +295,27 @@ const websiteSchema = {
                     <span class="post-art-flower">✳</span>
                   </div>
                   <div class="post-actions">
-                    <span><b>♡</b> 24</span><span><b>◯</b> 8 replies</span><span class="post-share">↗</span>
+                    <span><b>♡</b> 24</span><span><b>↻</b> 8</span><span><b>▢</b> 3</span><span class="post-share">↗</span>
                   </div>
                 </div>
-                <div class="mini-community">
-                  <span class="mini-community-icon">✳</span>
-                  <span><small>FROM YOUR COMMUNITY</small><strong>Design people · 3 new ideas</strong></span>
-                  <span class="mini-community-arrow">↗</span>
-                </div>
               </div>
+              <aside class="app-widgets" aria-hidden="true">
+                <div class="widget-search">⌕ <span>Search iConi</span></div>
+                <section class="widget-card">
+                  <strong>Trends for you</strong>
+                  <small>Design · India</small><b>#CreateTogether</b><small>2.4K posts</small>
+                  <small>Community · Today</small><b>Small beginnings</b><small>846 posts</small>
+                  <span>Show more <i>↗</i></span>
+                </section>
+                <section class="widget-card widget-follow">
+                  <strong>People to know</strong>
+                  <span class="widget-person"><i>R</i><span><b>Riya Shah</b><small>@riyashah</small></span><em>Follow</em></span>
+                  <span class="widget-person"><i class="widget-person-violet">A</i><span><b>Arjun Rao</b><small>@arjunrao</small></span><em>Follow</em></span>
+                </section>
+              </aside>
             </div>
           </div>
-          <div class="float-note"><span class="float-note-icon">✦</span><span><strong>Good things grow</strong><small>when we connect.</small></span></div>
+          <div class="float-note"><span class="float-note-icon">✦</span><span><strong>Good things grow</strong><small>when we share.</small></span></div>
           <div class="art-caption"><span></span> A glimpse of the iConi idea — not a live product</div>
         </div>
       </section>
@@ -272,18 +327,23 @@ const websiteSchema = {
         </div>
       </section>
 
-      <section class="intro-section page-width" id="why-iconi">
-        <div class="section-kicker">A little more connected</div>
-        <div class="intro-grid">
-          <h2>Life doesn’t fit<br />in just one feed.</h2>
-          <div class="intro-copy">
-            <p>
-              The people you care about. The things you’re into. The work you want to do. iConi is imagined as a place where all of it can belong.
-            </p>
-            <p class="muted-copy">
-              Less switching between versions of yourself. More room to connect, share and discover what’s next.
-            </p>
+      <section class="why-section page-width" id="why-iconi">
+        <div class="why-heading">
+          <div>
+            <div class="section-kicker">More than another feed</div>
+            <h2>Why iConi?</h2>
           </div>
+          <p>One social space for your people, your progress and the parts of life you want to keep private.</p>
+        </div>
+        <div class="why-grid">
+          {whyFeatures.map((feature) => (
+            <article class="why-card">
+              <div class={`why-icon ${feature.tone}`} aria-hidden="true">{feature.icon}</div>
+              <div class="why-label">{feature.label}</div>
+              <h3>{feature.title}</h3>
+              <p>{feature.description}</p>
+            </article>
+          ))}
         </div>
       </section>
 
@@ -416,19 +476,13 @@ const websiteSchema = {
           <div class="section-kicker">The beginning of something connected</div>
           <h2>Social can feel<br />more like us.</h2>
           <p>Start by setting up your iConi account. The full community experience is still in development.</p>
-          <a class="button button-light" href="/signup">Create an account <span aria-hidden="true">↗</span></a>
+          <a class="button button-light" href="/signup">Join iConi Beta <span aria-hidden="true">↗</span></a>
           <a class="text-link" href="/login">Already a member? Log in</a>
         </div>
       </section>
     </main>
 
-    <footer class="site-footer page-width">
-      <a class="brand footer-brand" href="#top" aria-label="iConi home">
-        <img class="brand-logo" src="/icon.svg" width="32" height="32" alt="" /><span>iConi</span>
-      </a>
-      <p>People, ideas and possibilities—closer together.</p>
-      <span class="copyright">© {new Date().getFullYear()} iConi</span>
-    </footer>
+    <SiteFooter />
 
     <script>
       const menuButton = document.querySelector<HTMLButtonElement>(".menu-toggle");
@@ -450,6 +504,7 @@ const websiteSchema = {
       });
     </script>
       <PwaControls />
+      <AccountProtection />
   </body>
 </html>
 
@@ -628,10 +683,6 @@ const websiteSchema = {
   .button-light { min-height: 44px; background: white; color: #293d91; }
   .closing-spark { position: absolute; color: #aebcff; }.closing-spark-one { top: 60px; right: 19%; font-size: 28px; }.closing-spark-two { bottom: 58px; left: 17%; color: #ffcbac; font-size: 22px; }
 
-  .site-footer { display: flex; align-items: center; justify-content: space-between; min-height: 86px; border-top: 1px solid var(--line); }
-  .footer-brand { font-size: 20px; }.footer-brand .brand-mark { width: 29px; height: 29px; border-radius: 10px; font-size: 19px; }
-  .site-footer p, .copyright { margin: 0; color: #9299aa; font-size: 10px; }
-
   @media (max-width: 850px) {
     .page-width, .site-header { width: min(100% - 44px, 680px); }
     .hero { min-height: auto; grid-template-columns: 1fr; gap: 5px; padding-top: 50px; }
@@ -684,8 +735,6 @@ const websiteSchema = {
     .closing-section { padding-bottom: 55px; }
     .closing-card { padding: 56px 19px 52px; border-radius: 18px; }.closing-card > p { font-size: 12px; }
     .closing-spark-one { right: 8%; }.closing-spark-two { left: 7%; }
-    .site-footer { min-height: 105px; flex-wrap: wrap; gap: 7px; padding: 18px 0; }
-    .site-footer p { order: 3; width: 100%; }.copyright { margin-left: auto; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
@@ -810,70 +859,93 @@ const websiteSchema = {
   .app-window {
     position: relative;
     z-index: 1;
-    width: min(510px, 100%);
+    width: min(550px, 100%);
     overflow: hidden;
     border: 1px solid #ffffff88;
-    border-radius: 19px;
+    border-radius: 25px;
     background: #fff;
-    box-shadow: 0 35px 100px #05081670, 0 1px 3px #fff8 inset;
-    transform: rotate(1.3deg);
+    box-shadow: 0 28px 80px #05081650, 0 10px 24px #060b1e20, 0 1px 3px #fff8 inset;
+    transform: rotate(.7deg);
   }
   .app-topbar {
     display: flex;
-    height: 49px;
+    height: 48px;
     align-items: center;
-    gap: 18px;
-    padding: 0 15px;
+    gap: 14px;
+    padding: 0 16px;
     border-bottom: 1px solid #eeeff3;
+    background: #ffffffd9;
+    backdrop-filter: blur(16px);
     color: #25283b;
   }
   .app-brand { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; font: 800 11px "Manrope", sans-serif; letter-spacing: -.5px; }
   .app-brand-mark { display: block; width: 21px; height: 21px; flex: 0 0 auto; border-radius: 7px; object-fit: contain; }
-  .app-search { display: flex; width: 100%; max-width: 205px; align-items: center; gap: 6px; padding: 7px 9px; border-radius: 7px; background: #f5f5f8; color: #a0a3b0; font-size: 8px; }
+  .app-search { display: flex; width: 100%; max-width: 205px; align-items: center; gap: 6px; padding: 8px 11px; border-radius: 999px; background: #f2f4f7; color: #9298a6; font-size: 8px; }
   .app-search > span { font-size: 14px; }
-  .app-user { display: grid; width: 24px; height: 24px; flex: 0 0 auto; margin-left: auto; place-items: center; border-radius: 50%; background: linear-gradient(145deg, #f8c5a5, #a9b6ff); color: #37334f; font: 700 9px "Manrope", sans-serif; }
-  .app-content { display: grid; min-height: 346px; grid-template-columns: 113px minmax(0, 1fr); }
-  .app-sidebar { display: flex; flex-direction: column; gap: 8px; padding: 16px 9px; border-right: 1px solid #f0f0f3; color: #85899a; }
-  .app-sidebar > span:not(.sidebar-caption) { display: flex; min-height: 25px; align-items: center; gap: 7px; padding: 4px 6px; border-radius: 6px; font-size: 10px; }
-  .app-sidebar small { font-size: 8px; }
-  .app-sidebar .sidebar-active { background: #f0f1ff; color: #5967ed; font-weight: 700; }
-  .sidebar-rule { height: 1px; margin: 7px 3px 4px; background: #eeeef2; }
-  .app-sidebar .sidebar-caption { padding-left: 6px; color: #b0b3bf; font: 700 7px "Manrope", sans-serif; letter-spacing: .8px; }
-  .app-sidebar .sidebar-space { gap: 6px !important; }
-  .space-dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 3px; }
-  .dot-violet { background: #9c84eb; }.dot-orange { background: #f4a66e; }
-  .app-feed { min-width: 0; padding: 15px 17px 13px; background: #fcfcfd; }
-  .feed-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .app-user { display: grid; width: 26px; height: 26px; flex: 0 0 auto; margin-left: auto; place-items: center; border: 2px solid white; border-radius: 50%; background: linear-gradient(145deg, #f8c5a5, #a9b6ff); box-shadow: 0 0 0 1px #e7e9ef; color: #37334f; font: 700 9px "Manrope", sans-serif; }
+  .app-content { display: grid; min-height: 353px; grid-template-columns: 88px minmax(0, 1fr) 126px; }
+  .app-sidebar { display: flex; min-width: 0; flex-direction: column; gap: 6px; padding: 14px 7px; border-right: 1px solid #f0f0f3; background: #fff; color: #85899a; }
+  .app-sidebar > span:not(.sidebar-caption) { display: flex; min-height: 24px; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 999px; font-size: 8px; }
+  .app-sidebar > span b { width: 12px; color: currentColor; font-size: 11px; font-weight: 500; text-align: center; }
+  .app-sidebar small { overflow: hidden; font-size: 7px; text-overflow: ellipsis; white-space: nowrap; }
+  .app-sidebar .sidebar-active { background: #f1f3ff; color: #5967ed; font-weight: 700; }
+  .sidebar-post { min-height: 24px; margin-top: 3px; border: 0; border-radius: 999px; background: #5667e8; color: #fff; font: 700 8px "Manrope", sans-serif; }
+  .app-sidebar .sidebar-account { display: flex; align-items: center; gap: 5px; margin-top: auto; padding: 4px; }
+  .sidebar-account i, .widget-person > i { display: grid; width: 19px; height: 19px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: linear-gradient(145deg, #f8c5a5, #a9b6ff); color: #37334f; font-size: 7px; font-style: normal; font-weight: 700; }
+  .app-feed { min-width: 0; padding: 12px 11px 11px; background: #fff; }
+  .feed-heading { display: flex; align-items: center; justify-content: space-between; margin: 0 -11px; padding: 0 11px 9px; border-bottom: 1px solid #f0f1f5; }
   .feed-heading > div { display: grid; gap: 3px; }
-  .feed-kicker { color: #a5a8b5; font: 700 6px "Manrope", sans-serif; letter-spacing: .8px; }
-  .feed-heading strong { color: #24273a; font: 700 13px "Manrope", sans-serif; }
-  .feed-filter { padding: 5px 7px; border: 1px solid #ececf1; border-radius: 6px; color: #767b8d; font-size: 7px; }
-  .post-card { padding: 11px; border: 1px solid #eeeff3; border-radius: 10px; background: #fff; box-shadow: 0 4px 14px #1f285109; }
+  .feed-heading small { color: #9a9eab; font-size: 6px; }
+  .feed-heading strong { color: #24273a; font: 700 12px "Manrope", sans-serif; letter-spacing: -.3px; }
+  .feed-filter { display: grid; width: 21px; height: 21px; place-items: center; border-radius: 50%; background: #f4f5f8; color: #767b8d; font-size: 10px; }
+  .feed-tabs { display: grid; grid-template-columns: 1fr 1fr; margin: 0 -11px 8px; border-bottom: 1px solid #f0f1f5; color: #9a9eab; font-size: 6px; text-align: center; }
+  .feed-tabs span { position: relative; padding: 8px 2px 7px; }
+  .feed-tabs span:first-child { color: #30354a; font-weight: 700; }
+  .feed-tabs span:first-child::after { position: absolute; right: 28%; bottom: -1px; left: 28%; height: 2px; border-radius: 2px; background: #5868e9; content: ""; }
+  .mock-composer { display: flex; gap: 7px; padding: 2px 0 9px; border-bottom: 1px solid #f0f1f5; }
+  .mock-composer .post-avatar { width: 22px; height: 22px; border-radius: 50%; }
+  .mock-composer-content { display: grid; min-width: 0; flex: 1; gap: 8px; color: #9b9eaa; font-size: 7px; }
+  .mock-composer-tools { display: flex; align-items: center; justify-content: space-between; }
+  .mock-composer-tools small { color: #6270dc; font-size: 6px; }
+  .mock-composer-tools button { padding: 4px 9px; border: 0; border-radius: 999px; background: #5969e8; color: white; font: 700 6px "Manrope", sans-serif; }
+  .post-card { margin-top: 9px; padding: 3px 0 0; border: 0; border-radius: 0; background: #fff; box-shadow: none; }
   .post-author { display: flex; align-items: center; gap: 7px; }
-  .post-avatar { display: grid; width: 27px; height: 27px; flex: 0 0 auto; place-items: center; border-radius: 9px; background: linear-gradient(140deg, #f6d2bd, #c2caff); color: #63516a; font: 700 10px "Manrope", sans-serif; }
+  .post-avatar { display: grid; width: 23px; height: 23px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: linear-gradient(140deg, #f6d2bd, #c2caff); color: #63516a; font: 700 8px "Manrope", sans-serif; }
   .post-author > span:nth-child(2) { display: grid; gap: 2px; }
-  .post-author strong { color: #282b3c; font: 700 8px "Manrope", sans-serif; }
-  .post-author small { color: #a1a4b1; font-size: 6px; }
+  .post-author strong { color: #282b3c; font: 700 7px "Manrope", sans-serif; }
+  .post-author strong i { display: inline-grid; width: 9px; height: 9px; place-items: center; border-radius: 50%; background: #5a6ae8; color: white; font-size: 6px; font-style: normal; }
+  .post-author small { color: #a1a4b1; font-size: 5px; }
   .post-menu { margin-left: auto; color: #969aa9; letter-spacing: 2px; }
-  .post-card > p { margin: 9px 0; color: #686d7e; font-size: 8px; line-height: 1.6; }
-  .post-art { position: relative; display: flex; min-height: 137px; overflow: hidden; align-items: center; padding: 14px 18px; border-radius: 7px; background: linear-gradient(115deg, #f4b77c 0 46%, #f5c99d 46% 65%, #b4bedb 65%); }
+  .post-card > p { margin: 8px 0; color: #555b6d; font-size: 7px; line-height: 1.55; }
+  .post-art { position: relative; display: flex; min-height: 105px; overflow: hidden; align-items: center; padding: 14px 18px; border-radius: 11px; background: linear-gradient(115deg, #f4b77c 0 46%, #f5c99d 46% 65%, #b4bedb 65%); }
   .post-art::before, .post-art::after { position: absolute; width: 120px; height: 120px; border: 1px solid #ffffff85; border-radius: 50%; content: ""; }
   .post-art::before { top: -77px; right: 20px; }.post-art::after { right: -40px; bottom: -83px; width: 165px; height: 165px; }
   .post-art-sun { position: absolute; top: 15px; right: 76px; width: 40px; height: 40px; border-radius: 50%; background: #ffe4a8; }
-  .post-art-copy { position: relative; z-index: 1; color: #2d3042; font: 800 15px/1.05 "Manrope", sans-serif; letter-spacing: -.8px; }
+  .post-art-copy { position: relative; z-index: 1; color: #2d3042; font: 800 13px/1.05 "Manrope", sans-serif; letter-spacing: -.8px; }
   .post-art-copy i { color: #fff; font-style: normal; }
   .post-art-flower { position: absolute; right: 31px; bottom: 11px; color: white; font-size: 43px; }
-  .post-actions { display: flex; align-items: center; gap: 16px; padding-top: 9px; color: #85899a; font-size: 7px; }
-  .post-actions b { margin-right: 3px; color: #6975e9; font-size: 10px; }
-  .post-share { margin-left: auto; font-size: 11px; }
-  .mini-community { display: flex; align-items: center; gap: 8px; margin-top: 9px; padding: 8px; border: 1px solid #eeeff3; border-radius: 9px; background: white; }
-  .mini-community-icon { display: grid; width: 25px; height: 25px; flex: 0 0 auto; place-items: center; border-radius: 8px; background: #efeaff; color: #8268db; font-size: 14px; }
-  .mini-community > span:nth-child(2) { display: grid; gap: 3px; }
-  .mini-community small { color: #a2a5b1; font: 700 5px "Manrope", sans-serif; letter-spacing: .7px; }
-  .mini-community strong { color: #45495c; font: 700 7px "Manrope", sans-serif; }
-  .mini-community-arrow { margin-left: auto; color: #7a82cd; font-size: 10px; }
-  .float-note { position: absolute; z-index: 2; right: -20px; bottom: 32px; display: flex; align-items: center; gap: 9px; padding: 11px 14px; border: 1px solid #ffffffaa; border-radius: 12px; background: white; box-shadow: 0 14px 36px #060b1e36; transform: rotate(-3deg); }
-  .float-note-icon { display: grid; width: 29px; height: 29px; place-items: center; border-radius: 9px; background: #eff0ff; color: #5967ed; font-size: 15px; }
+  .post-actions { display: flex; align-items: center; justify-content: space-between; padding-top: 8px; color: #85899a; font-size: 6px; }
+  .post-actions b { margin-right: 2px; color: #6975e9; font-size: 9px; }
+  .post-share { font-size: 10px; }
+  .app-widgets { display: flex; min-width: 0; flex-direction: column; gap: 8px; padding: 11px 7px; border-left: 1px solid #f0f0f3; background: #fbfbfd; }
+  .widget-search { display: flex; align-items: center; gap: 5px; padding: 6px 7px; border-radius: 999px; background: #f0f2f6; color: #82889a; font-size: 10px; }
+  .widget-search span { overflow: hidden; font-size: 6px; text-overflow: ellipsis; white-space: nowrap; }
+  .widget-card { display: grid; gap: 5px; padding: 9px 8px; border: 1px solid #f0f1f4; border-radius: 12px; background: #fff; box-shadow: 0 5px 16px #222a3c08; }
+  .widget-card > strong { margin-bottom: 3px; color: #292d3d; font: 700 7px "Manrope", sans-serif; }
+  .widget-card > small { color: #9a9eab; font-size: 5px; }
+  .widget-card > b { color: #3b4050; font-size: 6px; }
+  .widget-card > span:not(.widget-person) { margin-top: 3px; color: #5f6de0; font-size: 5px; }
+  .widget-card > span > i { float: right; font-style: normal; }
+  .widget-follow { gap: 7px; }
+  .widget-person { display: flex; min-width: 0; align-items: center; gap: 4px; }
+  .widget-person > i { width: 16px; height: 16px; font-size: 6px; }
+  .widget-person > i.widget-person-violet { background: linear-gradient(145deg, #d6c6ff, #b6d7f6); }
+  .widget-person > span { display: grid; min-width: 0; gap: 2px; }
+  .widget-person > span > b { overflow: hidden; color: #393d4c; font-size: 5px; text-overflow: ellipsis; white-space: nowrap; }
+  .widget-person > span > small { color: #9da1ad; font-size: 4px; }
+  .widget-person > em { margin-left: auto; padding: 3px 4px; border-radius: 999px; background: #222738; color: #fff; font-size: 4px; font-style: normal; }
+  .float-note { position: absolute; z-index: 2; right: 1%; bottom: 32px; display: flex; align-items: center; gap: 10px; padding: 12px 16px; border: 1px solid #ffffffd9; border-radius: 20px; background: #fffffff0; box-shadow: 0 20px 50px #060b1e2b, 0 4px 12px #060b1e12; backdrop-filter: blur(16px); transform: rotate(-1.5deg); }
+  .float-note-icon { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 12px; background: #f0f5d9; color: #536f20; font-size: 15px; }
   .float-note strong, .float-note small { display: block; }.float-note strong { color: #25283b; font: 700 8px "Manrope", sans-serif; }.float-note small { margin-top: 3px; color: #9296a5; font-size: 7px; }
   .art-caption { bottom: 0; color: #aeb2c2; font-size: 8px; }
   .art-caption span { background: #d7fb63; }
@@ -919,18 +991,20 @@ const websiteSchema = {
     .preview-tag { top: 3px; left: 0; font-size: 7px; }
     .app-window { width: min(430px, 100%); border-radius: 14px; }
     .app-topbar { height: 42px; gap: 9px; padding-inline: 10px; }
-    .app-content { min-height: 0; grid-template-columns: 76px minmax(0, 1fr); }
+    .app-content { min-height: 0; grid-template-columns: 68px minmax(0, 1fr); }
     .app-sidebar { gap: 5px; padding: 12px 5px; }
     .app-sidebar > span:not(.sidebar-caption) { min-height: 22px; gap: 4px; padding: 3px 4px; font-size: 8px; }
     .app-sidebar small { font-size: 6px; }
-    .app-sidebar .sidebar-caption { font-size: 6px; }
-    .app-sidebar .sidebar-space { gap: 4px !important; }
+    .app-sidebar > span b { width: 10px; font-size: 10px; }
+    .app-sidebar .sidebar-account { padding: 3px 1px; }
+    .app-sidebar .sidebar-account small { display: none; }
+    .sidebar-post { min-height: 22px; font-size: 7px; }
+    .app-widgets { display: none; }
     .app-feed { padding: 11px 9px 9px; }
-    .post-card { padding: 8px; }
+    .post-card { padding: 8px 0 0; }
     .post-art { min-height: 105px; }
     .post-art-copy { font-size: 12px; }
-    .mini-community { gap: 5px; padding: 6px; }
-    .mini-community strong { font-size: 6px; }
+    .mock-composer-content { font-size: 6px; }
     .float-note { right: -2px; bottom: 14px; padding: 8px 10px; }
     .art-caption { bottom: -8px; font-size: 7px; }
     .marquee-content { justify-content: flex-start; }
@@ -1072,5 +1146,38 @@ const websiteSchema = {
     .feature-grid { grid-template-columns: 1fr; }
     .feature-card, .feature-card:nth-child(4), .feature-card:nth-child(5), .feature-card:last-child { min-height: 205px; }
     .ecosystem-loop { gap: 7px; }
+  }
+  .mobile-login { display: none; }
+  .nav-login { color: #f0f1f5; font-weight: 700; }
+  .nav-login:hover { color: #d7fb63; }
+  .why-section { padding-top: 105px; padding-bottom: 105px; }
+  .why-heading { display: flex; align-items: end; justify-content: space-between; gap: 36px; margin-bottom: 34px; }
+  .why-heading h2 { margin-top: 14px; color: #171a2c; font-size: clamp(38px, 4.5vw, 56px); }
+  .why-heading > p { max-width: 350px; margin: 0 0 5px; color: #73798b; font-size: 13px; line-height: 1.8; }
+  .why-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+  .why-card { min-width: 0; min-height: 244px; padding: 23px; border: 1px solid #e8e9f1; border-radius: 17px; background: #fff; box-shadow: 0 12px 30px #1f25330a; }
+  .why-icon { display: grid; width: 43px; height: 43px; place-items: center; margin-bottom: 19px; border-radius: 13px; font-size: 21px; }
+  .why-label { margin-bottom: 8px; color: #818697; font-size: 9px; font-weight: 700; letter-spacing: 1px; }
+  .why-card h3 { margin-bottom: 9px; color: #171a2c; font-size: 18px; letter-spacing: -.4px; }
+  .why-card p { margin: 0; color: #73798b; font-size: 12px; line-height: 1.8; }
+  .button:focus-visible, .text-link:focus-visible, .navigation a:focus-visible, .mobile-login:focus-visible, .menu-toggle:focus-visible { outline: 3px solid #aeb8ff; outline-offset: 3px; }
+  @media (max-width: 1050px) {
+    .navigation { gap: 18px; font-size: 12px; }
+  }
+  @media (max-width: 850px) {
+    .why-section { padding-top: 82px; padding-bottom: 82px; }
+    .why-heading { align-items: start; flex-direction: column; gap: 14px; }
+    .why-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .why-card:last-child { grid-column: 1 / -1; }
+  }
+  @media (max-width: 600px) {
+    .mobile-login { display: inline-flex; align-items: center; margin-left: auto; padding: 9px 13px; border: 1px solid #ffffff2b; border-radius: 999px; color: #fff; font-size: 13px; font-weight: 700; }
+    .site-header .menu-toggle { margin-left: 9px; }
+    .why-section { padding-top: 66px; padding-bottom: 70px; }
+    .why-heading { margin-bottom: 25px; }
+    .why-heading h2 { font-size: 39px; }
+    .why-grid { grid-template-columns: 1fr; gap: 11px; }
+    .why-card, .why-card:last-child { grid-column: auto; min-height: auto; padding: 21px; }
+    .why-card h3 { font-size: 17px; }
   }
 </style>

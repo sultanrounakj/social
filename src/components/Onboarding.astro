@@ -1,0 +1,498 @@
+<dialog id="onboarding-dialog" class="onboarding-dialog" aria-labelledby="onboarding-title">
+  <div class="onboarding-shell">
+    <header class="onboarding-topbar">
+      <a class="onboarding-brand" href="/social" aria-label="iConi home">
+        <img src="/icon.svg" width="32" height="32" alt="" />
+        <span>iConi</span>
+      </a>
+      <span class="onboarding-step-count" id="onboarding-step-count">01 / 04</span>
+    </header>
+
+    <div class="onboarding-progress" aria-hidden="true">
+      <span id="onboarding-progress-fill"></span>
+    </div>
+
+    <section class="onboarding-content" aria-live="polite">
+      <article class="onboarding-slide" data-onboarding-step="0">
+        <div class="onboarding-art onboarding-art-welcome" aria-hidden="true">
+          <div class="onboarding-orbit onboarding-orbit-one"></div>
+          <div class="onboarding-orbit onboarding-orbit-two"></div>
+          <div class="onboarding-orbit-center"><img src="/icon.svg" width="48" height="48" alt="" /></div>
+          <span class="onboarding-float onboarding-float-one">Your people</span>
+          <span class="onboarding-float onboarding-float-two">Your space</span>
+          <span class="onboarding-spark onboarding-spark-one">✦</span>
+          <span class="onboarding-spark onboarding-spark-two">✦</span>
+        </div>
+        <p class="onboarding-eyebrow">A more personal social space</p>
+        <h1 id="onboarding-title">Welcome to iConi</h1>
+        <p class="onboarding-description">
+          Find your people, share what matters, and make your corner of the internet feel like yours.
+        </p>
+      </article>
+
+      <article class="onboarding-slide" data-onboarding-step="1" hidden>
+        <div class="onboarding-art onboarding-art-xp" aria-hidden="true">
+          <div class="onboarding-xp-card">
+            <div class="onboarding-xp-heading"><span>LEVEL 02</span><strong>150 XP</strong></div>
+            <div class="onboarding-xp-track"><span></span></div>
+            <div class="onboarding-xp-foot"><span>Next level</span><span>+50 XP</span></div>
+          </div>
+          <span class="onboarding-xp-badge">✦</span>
+          <span class="onboarding-xp-star">✧</span>
+        </div>
+        <p class="onboarding-eyebrow">Small actions, real progress</p>
+        <h2 id="onboarding-level-title">Level Up</h2>
+        <p class="onboarding-description">
+          Earn XP by sharing, replying, and celebrating your community. Your profile tracks progress, while Arcade gives you a place to play.
+        </p>
+        <span class="onboarding-inline-link">Find Arcade in More <span aria-hidden="true">→</span></span>
+      </article>
+
+      <article class="onboarding-slide" data-onboarding-step="2" hidden>
+        <div class="onboarding-art onboarding-art-ai" aria-hidden="true">
+          <div class="onboarding-ai-orb"><span>✦</span></div>
+          <div class="onboarding-ai-chip onboarding-ai-chip-one">A little inspiration</div>
+          <div class="onboarding-ai-chip onboarding-ai-chip-two">3 things to catch up on</div>
+          <div class="onboarding-ai-glow"></div>
+        </div>
+        <p class="onboarding-eyebrow">Thoughtful tools, when you need them</p>
+        <h2 id="onboarding-ai-title">AI Companion &amp; Summarizer</h2>
+        <p class="onboarding-description">
+          Chat with an AI Mate for ideas and support, or get a concise Catch me up summary of recent updates in your feed.
+        </p>
+        <div class="onboarding-feature-pills"><span>AI Mates</span><span>Catch me up</span></div>
+      </article>
+
+      <article class="onboarding-slide" data-onboarding-step="3" hidden>
+        <div class="onboarding-art onboarding-art-privacy" aria-hidden="true">
+          <div class="onboarding-shield">
+            <svg viewBox="0 0 64 72" focusable="false"><path d="M32 4 55 13v17c0 16-9 27-23 36C18 57 9 46 9 30V13L32 4Z" /><path d="m22 34 7 7 14-16" /></svg>
+          </div>
+          <span class="onboarding-privacy-chip onboarding-privacy-ghost">Ghost Mode</span>
+          <span class="onboarding-privacy-chip onboarding-privacy-vault">Secret Vault</span>
+          <span class="onboarding-privacy-chip onboarding-privacy-panic">Panic Button</span>
+        </div>
+        <p class="onboarding-eyebrow">Your account, your boundaries</p>
+        <h2 id="onboarding-privacy-title">Your Privacy is Absolute</h2>
+        <p class="onboarding-description">
+          Browse quietly with Ghost Mode, lock your account with a Panic PIN, and keep private media in your PIN-protected Secret Vault.
+        </p>
+
+        <div class="onboarding-security-options">
+          <p>Optional security setup <span>Highly encouraged</span></p>
+          <div id="onboarding-panic-option" class="onboarding-pin-option" hidden>
+            <span>Panic PIN <small>6–12 digits</small></span>
+            <input id="onboarding-panic-pin" type="password" aria-label="Panic PIN" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{6,12}" minlength="6" maxlength="12" placeholder="Choose a PIN" />
+            <input id="onboarding-panic-pin-confirm" type="password" aria-label="Confirm Panic PIN" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{6,12}" minlength="6" maxlength="12" placeholder="Confirm PIN" />
+          </div>
+          <div id="onboarding-vault-option" class="onboarding-pin-option" hidden>
+            <span>Vault PIN <small>4 digits</small></span>
+            <input id="onboarding-vault-pin" type="password" aria-label="Vault PIN" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4}" maxlength="4" placeholder="Choose a PIN" />
+            <input id="onboarding-vault-pin-confirm" type="password" aria-label="Confirm Vault PIN" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4}" maxlength="4" placeholder="Confirm PIN" />
+          </div>
+          <p id="onboarding-pins-saved" class="onboarding-pins-saved" hidden>Your security PINs are already set. You can update them in Settings.</p>
+        </div>
+      </article>
+    </section>
+
+    <p id="onboarding-status" class="onboarding-status" role="status" aria-live="polite" hidden></p>
+    <footer class="onboarding-footer">
+      <div class="onboarding-dots" aria-label="Onboarding progress">
+        <span class="is-current" data-onboarding-dot="0"></span>
+        <span data-onboarding-dot="1"></span>
+        <span data-onboarding-dot="2"></span>
+        <span data-onboarding-dot="3"></span>
+      </div>
+      <div class="onboarding-actions">
+        <button id="onboarding-back" class="onboarding-back" type="button" hidden>Back</button>
+        <button id="onboarding-next" class="onboarding-next" type="button">Continue <span aria-hidden="true">→</span></button>
+        <button id="onboarding-complete" class="onboarding-next" type="button" hidden>Let’s Go <span aria-hidden="true">→</span></button>
+        <button id="onboarding-skip-pins" class="onboarding-skip" type="button" hidden>Continue without PINs</button>
+      </div>
+    </footer>
+  </div>
+</dialog>
+<div id="onboarding-toast" class="onboarding-toast" role="status" aria-live="polite" hidden>
+  <span>You can set up your PIN later in Privacy settings.</span>
+  <a href="/settings/privacy">Privacy settings</a>
+</div>
+
+<style is:global>
+  .onboarding-dialog {
+    width: min(660px, calc(100vw - 32px));
+    max-width: none;
+    max-height: min(820px, calc(100dvh - 32px));
+    padding: 0;
+    overflow: auto;
+    border: 1px solid #ffffffbd;
+    border-radius: 30px;
+    background: #fff;
+    color: #0f172a;
+    box-shadow: 0 32px 100px #10172a36, 0 8px 26px #0f172a12;
+    font-family: Inter, "Plus Jakarta Sans", sans-serif;
+  }
+  .onboarding-dialog::backdrop { background: #111827a8; backdrop-filter: blur(12px); }
+  .onboarding-dialog[open] { animation: onboarding-dialog-in .3s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes onboarding-dialog-in { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  .onboarding-shell { display: grid; min-height: 620px; grid-template-rows: auto 3px minmax(0, 1fr) auto auto; padding: 24px 34px 26px; }
+  .onboarding-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .onboarding-brand { display: inline-flex; align-items: center; gap: 8px; color: #101426; font-size: 15px; font-weight: 800; letter-spacing: -.04em; text-decoration: none; }
+  .onboarding-brand img { width: 30px; height: 30px; }
+  .onboarding-step-count { color: #8992a2; font-size: 10px; font-weight: 800; letter-spacing: .11em; }
+  .onboarding-progress { height: 3px; margin: 20px -34px 0; overflow: hidden; background: #eef1f6; }
+  .onboarding-progress > span { display: block; width: 25%; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #2563eb, #7966f5 65%, #b4a1ff); transition: width .3s ease; }
+  .onboarding-content { display: grid; min-height: 0; align-content: center; justify-items: center; padding: 24px 14px 18px; text-align: center; }
+  .onboarding-slide { display: grid; width: 100%; align-content: center; justify-items: center; animation: onboarding-slide-in .28s ease both; }
+  .onboarding-slide[hidden] { display: none; }
+  @keyframes onboarding-slide-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+  .onboarding-eyebrow { margin: 4px 0 8px; color: #2563eb; font-size: 9px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+  .onboarding-slide h1, .onboarding-slide h2 { max-width: 520px; margin: 0; color: #0b1220; font-size: clamp(28px, 5vw, 39px); font-weight: 700; letter-spacing: -.055em; line-height: 1.12; }
+  .onboarding-slide h2 { font-size: clamp(26px, 4vw, 34px); }
+  .onboarding-description { max-width: 460px; margin: 12px auto 0; color: #667085; font-size: 13px; line-height: 1.75; }
+  .onboarding-art { position: relative; display: grid; width: min(100%, 440px); height: 210px; place-items: center; margin: 0 auto 18px; overflow: hidden; border: 1px solid #edf0f6; border-radius: 24px; background: radial-gradient(ellipse at 50% 40%, #f6f8ff 0, #f8f9fc 52%, #f3f5f9 100%); }
+  .onboarding-art-welcome { background: radial-gradient(ellipse at center, #f1f5ff 0, #f8f9fc 68%); }
+  .onboarding-orbit { position: absolute; width: 158px; height: 158px; border: 1px solid #9db8f45c; border-radius: 50%; }
+  .onboarding-orbit-one { transform: rotateX(62deg) rotate(-23deg) scale(1.35); }
+  .onboarding-orbit-two { width: 118px; height: 118px; transform: rotateX(62deg) rotate(34deg) scale(1.45); border-color: #b6a5ff73; }
+  .onboarding-orbit-center { z-index: 1; display: grid; width: 75px; height: 75px; place-items: center; border: 1px solid #ffffff; border-radius: 23px; background: #fff; box-shadow: 0 12px 28px #233a7620; }
+  .onboarding-orbit-center img { width: 44px; height: 44px; }
+  .onboarding-float, .onboarding-privacy-chip, .onboarding-ai-chip { position: absolute; padding: 8px 12px; border: 1px solid #ffffffd9; border-radius: 999px; background: #ffffffd9; box-shadow: 0 6px 18px #17255412; color: #46536b; font-size: 9px; font-weight: 700; }
+  .onboarding-float-one { top: 33px; left: 10%; }
+  .onboarding-float-two { right: 9%; bottom: 34px; }
+  .onboarding-spark { position: absolute; color: #8b75f6; font-size: 22px; }
+  .onboarding-spark-one { top: 30px; right: 25%; }
+  .onboarding-spark-two { bottom: 26px; left: 25%; color: #4a86ef; font-size: 14px; }
+  .onboarding-art-xp { background: radial-gradient(ellipse at 50% 80%, #eef5ff, #f9faff 68%); }
+  .onboarding-xp-card { z-index: 1; width: min(280px, 76%); padding: 19px; border: 1px solid #ffffff; border-radius: 20px; background: #fff; box-shadow: 0 16px 38px #1e3a8a18; text-align: left; transform: rotate(-2deg); }
+  .onboarding-xp-heading, .onboarding-xp-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .onboarding-xp-heading span { color: #78859b; font-size: 8px; font-weight: 800; letter-spacing: .1em; }
+  .onboarding-xp-heading strong { color: #1d4ed8; font-size: 14px; }
+  .onboarding-xp-track { height: 8px; margin: 16px 0 9px; overflow: hidden; border-radius: 8px; background: #eef2f8; }
+  .onboarding-xp-track span { display: block; width: 68%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #2563eb, #7a70f5); }
+  .onboarding-xp-foot { color: #9099a9; font-size: 8px; }
+  .onboarding-xp-badge, .onboarding-xp-star { position: absolute; display: grid; width: 46px; height: 46px; place-items: center; border: 1px solid #ffffff; border-radius: 16px; background: #e8f0ff; color: #2563eb; box-shadow: 0 8px 20px #1e3a8a16; font-size: 24px; }
+  .onboarding-xp-badge { top: 34px; right: 18%; transform: rotate(12deg); }
+  .onboarding-xp-star { bottom: 27px; left: 18%; width: 34px; height: 34px; border-radius: 12px; background: #f0edff; color: #8165ec; font-size: 18px; transform: rotate(-12deg); }
+  .onboarding-inline-link { margin-top: 15px; color: #2563eb; font-size: 11px; font-weight: 750; text-decoration: none; }
+  .onboarding-inline-link span { padding-left: 3px; }
+  .onboarding-art-ai { background: radial-gradient(ellipse at 50% 52%, #f0edff, #faf9ff 60%, #f5f6fb); }
+  .onboarding-ai-orb { z-index: 1; display: grid; width: 94px; height: 94px; place-items: center; border: 1px solid #ffffff; border-radius: 31px; background: linear-gradient(145deg, #4b83ef, #8b65ed); box-shadow: 0 18px 42px #6752d84a, inset 0 1px 0 #ffffff60; transform: rotate(-7deg); }
+  .onboarding-ai-orb span { color: white; font-size: 42px; }
+  .onboarding-ai-glow { position: absolute; width: 140px; height: 140px; border-radius: 50%; background: #a78bfa40; filter: blur(35px); }
+  .onboarding-ai-chip { z-index: 2; }
+  .onboarding-ai-chip-one { top: 36px; left: 8%; }
+  .onboarding-ai-chip-two { right: 6%; bottom: 35px; }
+  .onboarding-feature-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-top: 15px; }
+  .onboarding-feature-pills span { padding: 7px 11px; border: 1px solid #e6eaf2; border-radius: 999px; background: #f8f9fc; color: #536078; font-size: 9px; font-weight: 700; }
+  .onboarding-art-privacy { background: radial-gradient(ellipse at 50% 48%, #eff6ff, #fafbfc 65%); }
+  .onboarding-shield { z-index: 1; display: grid; width: 100px; height: 110px; place-items: center; border: 1px solid #ffffff; border-radius: 32px; background: linear-gradient(145deg, #e6f0ff, #f0edff); box-shadow: 0 14px 30px #1e3a8a18; }
+  .onboarding-shield svg { width: 62px; height: 70px; fill: #2563eb1a; stroke: #3974df; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.5; }
+  .onboarding-privacy-chip { z-index: 2; }
+  .onboarding-privacy-ghost { top: 32px; left: 7%; color: #5b52c8; }
+  .onboarding-privacy-vault { right: 7%; bottom: 31px; color: #315caf; }
+  .onboarding-privacy-panic { top: 32px; right: 9%; color: #b54343; }
+  .onboarding-security-options { display: grid; width: min(100%, 440px); gap: 9px; margin: 21px auto 0; padding: 13px 15px; border: 1px solid #e8ecf3; border-radius: 16px; background: #fafbfc; text-align: left; }
+  .onboarding-security-options > p { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; color: #39445a; font-size: 9px; font-weight: 800; }
+  .onboarding-security-options > p span { color: #5c63c9; font-size: 8px; font-weight: 700; }
+  .onboarding-pin-option { display: grid; grid-template-columns: minmax(90px, .7fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 7px; }
+  .onboarding-pin-option[hidden], .onboarding-pins-saved[hidden] { display: none; }
+  .onboarding-pin-option > span { display: grid; gap: 2px; color: #39445a; font-size: 9px; font-weight: 750; }
+  .onboarding-pin-option small { color: #9099a9; font-size: 7px; font-weight: 600; }
+  .onboarding-pin-option input { width: 100%; min-width: 0; min-height: 34px; padding: 0 9px; border: 1px solid #e3e7ef; border-radius: 9px; outline: none; background: #fff; color: #1f2937; font: inherit; font-size: 9px; }
+  .onboarding-pin-option input:focus { border-color: #60a5fa; box-shadow: 0 0 0 3px #2563eb20; }
+  .onboarding-pins-saved { margin: 0; color: #69758a; font-size: 9px; line-height: 1.5; }
+  .onboarding-status { max-width: 500px; margin: 0 auto 12px; color: #b42318; font-size: 10px; line-height: 1.5; text-align: center; }
+  .onboarding-status[hidden] { display: none; }
+  .onboarding-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 18px; border-top: 1px solid #eef0f4; }
+  .onboarding-dots { display: flex; align-items: center; gap: 6px; }
+  .onboarding-dots span { width: 6px; height: 6px; border-radius: 10px; background: #d8dde7; transition: width .2s ease, background .2s ease; }
+  .onboarding-dots span.is-current { width: 20px; background: #2563eb; }
+  .onboarding-actions { display: flex; align-items: center; gap: 9px; }
+  .onboarding-back, .onboarding-next { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; padding: 0 17px; border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-size: 10px; font-weight: 800; transition: transform .18s ease, background .18s ease; }
+  .onboarding-back { border: 1px solid #e5e9f0; background: #fff; color: #596579; }
+  .onboarding-skip { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; padding: 0 12px; border: 1px solid #e5e9f0; border-radius: 999px; background: #fff; color: #596579; cursor: pointer; font: inherit; font-size: 9px; font-weight: 750; }
+  .onboarding-skip[hidden] { display: none; }
+  .onboarding-next { min-width: 128px; background: #2563eb; color: #fff; box-shadow: 0 7px 17px #2563eb2e; }
+  .onboarding-back:hover, .onboarding-next:hover { transform: translateY(-1px); }
+  .onboarding-next:hover { background: #1d4ed8; }
+  .onboarding-back[hidden], .onboarding-next[hidden] { display: none; }
+  .onboarding-actions button:disabled { cursor: wait; opacity: .7; transform: none; }
+  .onboarding-toast { position: fixed; z-index: 1200; right: 22px; bottom: 22px; display: flex; max-width: min(460px, calc(100vw - 28px)); align-items: center; gap: 14px; padding: 14px 17px; border: 1px solid #dbe7fd; border-radius: 16px; background: #fff; box-shadow: 0 16px 42px #17255424; color: #34425b; font-size: 12px; line-height: 1.5; }
+  .onboarding-toast[hidden] { display: none; }
+  .onboarding-toast a { flex: 0 0 auto; color: #2563eb; font-weight: 750; text-decoration: none; }
+  .onboarding-toast a:hover { text-decoration: underline; }
+  @media (max-width: 560px) {
+    .onboarding-dialog { width: calc(100vw - 18px); max-height: calc(100dvh - 18px); border-radius: 22px; }
+    .onboarding-shell { min-height: min(690px, calc(100dvh - 20px)); padding: 18px 18px 20px; }
+    .onboarding-progress { margin: 16px -18px 0; }
+    .onboarding-content { padding: 18px 0 15px; }
+    .onboarding-art { height: 170px; margin-bottom: 15px; border-radius: 19px; }
+    .onboarding-description { font-size: 12px; }
+    .onboarding-security-options { margin-top: 16px; padding: 11px; }
+    .onboarding-pin-option { grid-template-columns: 1fr 1fr; }
+    .onboarding-pin-option > span { grid-column: 1 / -1; }
+    .onboarding-back, .onboarding-next, .onboarding-skip { min-height: 40px; padding: 0 10px; }
+    .onboarding-next { min-width: 112px; }
+    .onboarding-toast { right: 14px; bottom: 14px; left: 14px; justify-content: space-between; gap: 8px; font-size: 11px; }
+  }
+</style>
+
+<script>
+  import { edgeFunctionMessage } from "../lib/edge-function";
+  import { supabase } from "../lib/supabase";
+
+  interface OnboardingStatus {
+    has_completed_onboarding: boolean;
+    has_panic_pin: boolean;
+    has_vault_pin: boolean;
+  }
+
+  const isOnboardingStatus = (value: unknown): value is OnboardingStatus =>
+    typeof value === "object"
+    && value !== null
+    && !Array.isArray(value)
+    && typeof (value as Record<string, unknown>).has_completed_onboarding === "boolean"
+    && typeof (value as Record<string, unknown>).has_panic_pin === "boolean"
+    && typeof (value as Record<string, unknown>).has_vault_pin === "boolean";
+
+  const dialog = document.querySelector<HTMLDialogElement>("#onboarding-dialog");
+  const slides = Array.from(document.querySelectorAll<HTMLElement>("[data-onboarding-step]"));
+  const stepCount = document.querySelector<HTMLSpanElement>("#onboarding-step-count");
+  const progressFill = document.querySelector<HTMLSpanElement>("#onboarding-progress-fill");
+  const dots = Array.from(document.querySelectorAll<HTMLElement>("[data-onboarding-dot]"));
+  const backButton = document.querySelector<HTMLButtonElement>("#onboarding-back");
+  const nextButton = document.querySelector<HTMLButtonElement>("#onboarding-next");
+  const completeButton = document.querySelector<HTMLButtonElement>("#onboarding-complete");
+  const skipPinsButton = document.querySelector<HTMLButtonElement>("#onboarding-skip-pins");
+  const headingIds = [
+    "onboarding-title",
+    "onboarding-level-title",
+    "onboarding-ai-title",
+    "onboarding-privacy-title",
+  ];
+  const status = document.querySelector<HTMLParagraphElement>("#onboarding-status");
+  const toast = document.querySelector<HTMLDivElement>("#onboarding-toast");
+  const panicOption = document.querySelector<HTMLElement>("#onboarding-panic-option");
+  const vaultOption = document.querySelector<HTMLElement>("#onboarding-vault-option");
+  const pinsSavedNote = document.querySelector<HTMLParagraphElement>("#onboarding-pins-saved");
+  const panicPin = document.querySelector<HTMLInputElement>("#onboarding-panic-pin");
+  const panicPinConfirm = document.querySelector<HTMLInputElement>("#onboarding-panic-pin-confirm");
+  const vaultPin = document.querySelector<HTMLInputElement>("#onboarding-vault-pin");
+  const vaultPinConfirm = document.querySelector<HTMLInputElement>("#onboarding-vault-pin-confirm");
+  const client = supabase;
+  let currentStep = 0;
+  let activeUserId: string | null = null;
+  let toastTimer: number | undefined;
+
+  if (
+    !dialog || slides.length !== 4 || !stepCount || !progressFill || dots.length !== 4 ||
+    !backButton || !nextButton || !completeButton || !skipPinsButton || !status || !toast ||
+    !panicOption || !vaultOption ||
+    !pinsSavedNote || !panicPin || !panicPinConfirm || !vaultPin || !vaultPinConfirm
+  ) {
+    throw new Error("The onboarding experience could not be initialized.");
+  }
+
+  const setStatus = (message: string) => {
+    status.textContent = message;
+    status.hidden = !message;
+  };
+
+  const renderStep = () => {
+    slides.forEach((slide, index) => {
+      slide.hidden = index !== currentStep;
+    });
+    dots.forEach((dot, index) => {
+      dot.classList.toggle("is-current", index === currentStep);
+      if (index === currentStep) dot.setAttribute("aria-current", "step");
+      else dot.removeAttribute("aria-current");
+    });
+    stepCount.textContent = `${String(currentStep + 1).padStart(2, "0")} / 04`;
+    dialog.setAttribute("aria-labelledby", headingIds[currentStep]);
+    progressFill.style.width = `${((currentStep + 1) / slides.length) * 100}%`;
+    backButton.hidden = currentStep === 0;
+    nextButton.hidden = currentStep === slides.length - 1;
+    completeButton.hidden = currentStep !== slides.length - 1;
+    skipPinsButton.hidden = true;
+    setStatus("");
+  };
+
+  const onboardingStorageKey = () => activeUserId ? `iconi:onboarding-completed:${activeUserId}` : null;
+  const markOnboardingCompleteLocally = () => {
+    const key = onboardingStorageKey();
+    if (!key) return;
+    try {
+      localStorage.setItem(key, "true");
+    } catch (error) {
+      console.error("Could not store the local onboarding completion fallback:", error);
+    }
+  };
+  const showPrivacyToast = () => {
+    toast.hidden = false;
+    if (toastTimer !== undefined) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      toast.hidden = true;
+    }, 10_000);
+  };
+
+  const initialize = async () => {
+    if (!client) return;
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) return;
+    activeUserId = sessionData.session.user.id;
+    const storageKey = onboardingStorageKey();
+    if (storageKey) {
+      try {
+        if (localStorage.getItem(storageKey) === "true") return;
+      } catch (error) {
+        console.error("Could not read the local onboarding completion fallback:", error);
+      }
+    }
+
+    let data: OnboardingStatus;
+    try {
+      const response = await client.functions.invoke("social-write", {
+        body: { action: "onboarding_status", payload: {} },
+      });
+      if (response.error) throw response.error;
+      if (!isOnboardingStatus(response.data)) {
+        throw new Error("Onboarding status returned an unexpected response.");
+      }
+      data = response.data;
+    } catch (error) {
+      console.error("Could not check onboarding status; treating onboarding as incomplete:", error);
+      data = {
+        has_completed_onboarding: false,
+        has_panic_pin: false,
+        has_vault_pin: false,
+      };
+    }
+    if (data.has_completed_onboarding) return;
+
+    panicOption.hidden = data.has_panic_pin;
+    vaultOption.hidden = data.has_vault_pin;
+    pinsSavedNote.hidden = !data.has_panic_pin || !data.has_vault_pin;
+    dialog.showModal();
+  };
+
+  nextButton.addEventListener("click", () => {
+    currentStep = Math.min(currentStep + 1, slides.length - 1);
+    renderStep();
+  });
+  backButton.addEventListener("click", () => {
+    currentStep = Math.max(currentStep - 1, 0);
+    renderStep();
+  });
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    setStatus("Finish the quick tour to continue. You can skip the optional PIN setup.");
+  });
+
+  const pinPairIsValid = (pin: HTMLInputElement, confirm: HTMLInputElement, label: string) => {
+    pin.setCustomValidity("");
+    confirm.setCustomValidity("");
+    if (!pin.value && !confirm.value) return true;
+    if (!pin.value) {
+      pin.setCustomValidity(`Enter a ${label} or leave both fields blank.`);
+      pin.reportValidity();
+      return false;
+    }
+    if (pin.value !== confirm.value) {
+      confirm.setCustomValidity("The PIN entries do not match.");
+      confirm.reportValidity();
+      return false;
+    }
+    return pin.reportValidity() && confirm.reportValidity();
+  };
+
+  completeButton.addEventListener("click", async () => {
+    if (!client) {
+      setStatus("Onboarding cannot be saved because the account service is unavailable.");
+      return;
+    }
+    if (
+      !pinPairIsValid(panicPin, panicPinConfirm, "Panic PIN")
+      || !pinPairIsValid(vaultPin, vaultPinConfirm, "Vault PIN")
+    ) {
+      return;
+    }
+
+    completeButton.disabled = true;
+    backButton.disabled = true;
+    setStatus("Saving your preferences…");
+    const payload: Record<string, string> = {};
+    if (panicPin.value) {
+      payload.panic_pin = panicPin.value;
+      payload.panic_pin_confirm = panicPinConfirm.value;
+    }
+    if (vaultPin.value) {
+      payload.vault_pin = vaultPin.value;
+      payload.vault_pin_confirm = vaultPinConfirm.value;
+    }
+    try {
+      const { data, error } = await client.functions.invoke("social-write", {
+        body: { action: "complete_onboarding", payload },
+      });
+      if (error) throw error;
+      if (
+        typeof data !== "object"
+        || data === null
+        || (data as Record<string, unknown>).has_completed_onboarding !== true
+      ) {
+        throw new Error("Onboarding could not confirm that your preferences were saved.");
+      }
+      dialog.close();
+    } catch (error) {
+      console.error("Could not complete onboarding:", error);
+      const hasPinInput = Boolean(panicPin.value || vaultPin.value);
+      const requestMessage = await edgeFunctionMessage(error);
+      setStatus(hasPinInput
+        ? `${requestMessage ?? "Failed to save PIN. Please try again."} You can finish and set them later in Privacy settings.`
+        : `${requestMessage ?? "Onboarding could not be saved. Please try again."} You can continue without PIN setup or try again.`);
+      skipPinsButton.hidden = false;
+      completeButton.disabled = false;
+      backButton.disabled = false;
+    }
+  });
+
+  skipPinsButton.addEventListener("click", async () => {
+    if (!client) return;
+    skipPinsButton.disabled = true;
+    completeButton.disabled = true;
+    backButton.disabled = true;
+    setStatus("Continuing without PIN setup…");
+    panicPin.value = "";
+    panicPinConfirm.value = "";
+    vaultPin.value = "";
+    vaultPinConfirm.value = "";
+    try {
+      const { data, error } = await client.functions.invoke("social-write", {
+        body: { action: "complete_onboarding", payload: {} },
+      });
+      if (error) throw error;
+      if (
+        typeof data !== "object"
+        || data === null
+        || (data as Record<string, unknown>).has_completed_onboarding !== true
+      ) {
+        throw new Error("Onboarding could not confirm that your preferences were saved.");
+      }
+    } catch (error) {
+      console.error("Could not save onboarding after PIN setup was skipped:", error);
+      markOnboardingCompleteLocally();
+    }
+    dialog.close();
+    showPrivacyToast();
+  });
+
+  renderStep();
+  void initialize().catch(async (error: unknown) => {
+    console.error("Could not check onboarding status:", error);
+    const liveStatus = document.querySelector<HTMLElement>("#social-live-status");
+    if (liveStatus) {
+      liveStatus.textContent = await edgeFunctionMessage(error) ?? "Your onboarding status could not be checked.";
+      liveStatus.hidden = false;
+    }
+  });
+</script>

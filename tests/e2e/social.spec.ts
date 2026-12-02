@@ -1,0 +1,224 @@
+import { expect, test } from "@playwright/test";
+import { loginAs, mockSupabase } from "./helpers/mock-supabase";
+
+test("creates a post successfully", async ({ page }) => {
+  await mockSupabase(page);
+  await loginAs(page);
+
+  await page.locator("#post-excerpt").fill("A post created in the E2E test.");
+  await page.locator("#post-submit").click();
+
+  await expect(page.locator("#feed-status")).toContainText("Your post was shared.");
+});
+
+test("generates and closes a premium feed summary", async ({ page }) => {
+  const state = await mockSupabase(page, { delayFeedSummaryMs: 300 });
+  await loginAs(page);
+
+  const button = page.locator("#feed-summary-button");
+  await expect(button).toHaveText(/Catch me up/);
+  await button.click();
+  await expect(button).toHaveAttribute("aria-busy", "true");
+  await expect(page.locator("#feed-summary-card")).toBeVisible();
+  await expect(page.locator("#feed-summary-spinner")).toBeVisible();
+  await expect(page.locator("#feed-summary-content li")).toHaveCount(3);
+  await expect(page.locator("#feed-summary-content")).toContainText("New community updates");
+  await expect(page.locator(".feed-summary-read-more")).toHaveAttribute("href", "#feed-list");
+  expect(state.feedSummaryRequests).toBe(1);
+
+  await page.locator("#feed-summary-close").click();
+  await expect(page.locator("#feed-summary-card")).toBeHidden();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+});
+
+test("shows the daily summary rate limit from the Edge Function", async ({ page }) => {
+  const state = await mockSupabase(page, { rateLimitFeedSummary: true });
+  await loginAs(page);
+  await page.locator("#feed-summary-button").click();
+
+  await expect(page.locator("#feed-summary-content")).toContainText(
+    "You’ve reached the limit of 5 feed summaries per day.",
+  );
+  expect(state.feedSummaryRequests).toBe(1);
+});
+
+test("loads the feed without waiting for composer-only page data", async ({ page }) => {
+  await mockSupabase(page, { includeInteractionPost: true, delayManagedPagesMs: 2000 });
+  await loginAs(page);
+
+  let managedPagesFinished = false;
+  page.on("response", (response) => {
+    if (new URL(response.url()).pathname.endsWith("/rpc/list_social_managed_pages")) {
+      managedPagesFinished = true;
+    }
+  });
+  const managedPagesResponse = page.waitForResponse((response) =>
+    new URL(response.url()).pathname.endsWith("/rpc/list_social_managed_pages")
+  );
+
+  await page.goto("/social", { waitUntil: "domcontentloaded" });
+  await expect.poll(async () =>
+    (await page.locator("#post-00000000-0000-4000-8000-000000000101").isVisible())
+      && !managedPagesFinished
+  ).toBe(true);
+  await managedPagesResponse;
+});
+
+test("optimizes composer photos to WebP before upload", async ({ page }) => {
+  const state = await mockSupabase(page);
+  await loginAs(page);
+  await page.getByRole("button", { name: "Photo/Video" }).click();
+  const pngDataUrl = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1600;
+    canvas.height = 1200;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas is unavailable in the test browser.");
+    const pixels = context.createImageData(canvas.width, canvas.height);
+    for (let index = 0; index < pixels.data.length; index += 4) {
+      pixels.data[index] = Math.floor(Math.random() * 256);
+      pixels.data[index + 1] = Math.floor(Math.random() * 256);
+      pixels.data[index + 2] = Math.floor(Math.random() * 256);
+      pixels.data[index + 3] = 255;
+    }
+    context.putImageData(pixels, 0, 0);
+    return canvas.toDataURL("image/png");
+  });
+  const pngBuffer = Buffer.from(pngDataUrl.split(",")[1], "base64");
+  await page.locator("#post-image").setInputFiles({
+    name: "test-photo.png",
+    mimeType: "image/png",
+    buffer: pngBuffer,
+  });
+  await expect(page.locator("#feed-status")).toContainText("Photos optimized to WebP:");
+  const optimizedDimensions = await page.locator("#post-image-preview-list img").evaluate((image) => {
+    const preview = image as HTMLImageElement;
+    return { width: preview.naturalWidth, height: preview.naturalHeight };
+  });
+  expect(optimizedDimensions.width).toBe(1280);
+  expect(optimizedDimensions.height).toBe(960);
+  await page.locator("#post-excerpt").fill("Uploaded after client-side conversion.");
+  await page.locator("#post-submit").click();
+  await expect(page.locator("#feed-status")).toContainText(
+    "Add alternative text for each photo",
+  );
+  await expect(page.locator("#post-image-preview-list input")).toBeFocused();
+  expect(state.uploadedImage).toBeNull();
+  await page.locator("#post-image-preview-list input").fill("A colorful abstract pattern.");
+  await page.locator("#post-submit").click();
+  await expect(page.locator("#feed-status")).toContainText("Your post was shared.");
+
+  expect(state.uploadedImage).not.toBeNull();
+  expect(state.uploadedImage?.path).toMatch(/\.webp$/);
+  expect(state.uploadedImage?.contentType).toContain("image/webp");
+  expect(state.uploadedImage?.bytes).toBeGreaterThan(0);
+  expect(state.uploadedImage?.bytes).toBeLessThan(5 * 1024 * 1024);
+  expect(state.uploadedImage?.bytes).toBeLessThan(pngBuffer.byteLength);
+  expect(state.postImageAltTexts).toEqual(["A colorful abstract pattern."]);
+});
+
+test("shows a rate-limit message on the eleventh post", async ({ page }) => {
+  await mockSupabase(page);
+  await loginAs(page);
+
+  for (let attempt = 1; attempt <= 11; attempt += 1) {
+    await page.locator("#post-excerpt").fill(`Post attempt ${attempt}.`);
+    await page.locator("#post-submit").click();
+    await expect(page.locator("#feed-status")).toContainText(
+      attempt === 11 ? "limit for posts" : "Your post was shared.",
+    );
+    if (attempt < 11) await expect(page.locator("#post-submit")).toBeEnabled();
+  }
+});
+
+test("likes a post and adds a comment", async ({ page }) => {
+  await mockSupabase(page, { includeInteractionPost: true });
+  await loginAs(page);
+  const post = page.locator("#post-00000000-0000-4000-8000-000000000101");
+  await expect(post).toBeVisible();
+  await expect(post.locator(".post-meta")).toContainText("@e2e-author");
+
+  await post.locator(".post-reaction-picker").hover();
+  const likeOption = post.locator('.post-reaction-option[aria-label="Like"]');
+  await expect(likeOption).toBeVisible();
+  await likeOption.click();
+  await expect(page.locator("#feed-status")).toContainText("Reaction updated.");
+
+  await post.getByRole("button", { name: "Show 0 comments" }).click();
+  await post.getByLabel("Write a reply to E2E fixture post").fill("A Playwright comment.");
+  await post.getByRole("button", { name: "Reply" }).click();
+  await expect(post.locator(".comment-body")).toContainText("A Playwright comment.");
+});
+
+test("keeps the feed available when the optional profile-handle RPC is missing", async ({ page }) => {
+  await mockSupabase(page, { includeInteractionPost: true, failProfileHandles: true });
+  await loginAs(page);
+
+  await expect(page.locator("#post-00000000-0000-4000-8000-000000000101")).toBeVisible();
+  await expect(page.locator("#feed-status")).toContainText("Showing 1 recent updates.");
+  await expect(page.locator("#feed-retry")).toBeHidden();
+});
+
+test("shows a retry fallback when the feed RPC itself fails", async ({ page }) => {
+  await mockSupabase(page, { failFeedLoad: true });
+  await loginAs(page);
+
+  await expect(page.locator("#feed-status")).toHaveText("Failed to load feed. Please retry.");
+  await expect(page.locator("#feed-retry")).toBeVisible();
+  await expect(page.locator("#feed-list .feed-loading")).toHaveCount(0);
+});
+
+test("shows the premium three-column timeline and mobile navigation drawer", async ({ page }) => {
+  await mockSupabase(page, { includeInteractionPost: true });
+  await loginAs(page);
+
+  await expect(page.locator(".feed-sidebar-left")).toBeVisible();
+  await expect(page.locator(".feed-sidebar-right")).toBeVisible();
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(247, 247, 245)");
+  await expect(page.locator(".social-main")).toHaveCSS("border-radius", "24px");
+  await expect(page.locator(".social-main")).not.toHaveCSS("box-shadow", "none");
+  await expect(page.locator(".feed-sidebar-left")).toHaveCSS("border-radius", "24px");
+  await expect(page.locator(".feed-sidebar-right")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(page.locator(".feed-home-header")).toHaveCSS("backdrop-filter", "blur(16px)");
+  await expect(page.locator("#feed-heading")).toHaveCSS("font-weight", "600");
+  await expect(page.locator("#feed-type-toggle")).toBeVisible();
+  await expect(page.locator("#feed-heading")).toHaveText("Home");
+  await expect(page.locator("#feed-type-toggle button")).toHaveText(["For you", "Following"]);
+  await expect(page.locator(".feed-sidebar-nav > a")).toHaveText([
+    "Home", "Explore", "Reels", "Arcade", "Notifications0", "Messages0", "Lists", "Bookmarks", "Profile0",
+  ]);
+  await expect(page.locator(".feed-sidebar-nav > a").filter({ hasText: "Drafts" })).toHaveCount(0);
+  await expect(page.locator(".feed-composer")).not.toHaveCSS("box-shadow", "none");
+  await expect(page.locator(".feed-composer")).toHaveCSS("border-radius", "24px");
+  await expect(page.locator("#post-excerpt")).toHaveCSS("background-color", "rgb(242, 244, 247)");
+  await expect(page.locator(".feed-sidebar-post")).toHaveCSS("border-radius", "9999px");
+  await expect(page.locator(".feed-post").first()).toHaveCSS("border-radius", "24px");
+  await expect(page.locator(".feed-bottom-nav")).toBeHidden();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".feed-sidebar-left")).toBeHidden();
+  await expect(page.locator(".feed-sidebar-right")).toBeHidden();
+  await expect(page.locator(".feed-bottom-nav")).toBeVisible();
+  await expect(page.locator(".feed-bottom-nav a")).toHaveCount(5);
+  await expect(page.locator("#feed-mobile-menu-button")).toBeVisible();
+  await page.locator("#feed-mobile-menu-button").click();
+  await expect(page.locator(".feed-sidebar-left")).toBeVisible();
+  await page.locator(".feed-account-menu > summary").click();
+  await expect(page.locator("#social-logout")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".feed-sidebar-left")).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test("hides sidebar admin tools from regular users", async ({ page }) => {
+  await mockSupabase(page, { role: "user" });
+  await loginAs(page);
+  await expect(page.locator("#feed-admin-tools")).toBeHidden();
+});
+
+test("shows sidebar admin tools to administrators", async ({ page }) => {
+  await mockSupabase(page, { role: "admin" });
+  await loginAs(page, "admin");
+  await page.locator("#feed-more-menu > summary").click();
+  await expect(page.locator("#feed-admin-tools")).toBeVisible();
+});

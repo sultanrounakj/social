@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
+Disallow: /settings
+Disallow: /admin
+Disallow: /messages
+Disallow: /saved
 
 Sitemap: https://iconi.in/sitemap-index.xml

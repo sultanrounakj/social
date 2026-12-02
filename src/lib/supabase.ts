@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { reportFrontendError } from "./monitoring";
 
 const SUPABASE_REQUEST_TIMEOUT_MS = 15_000;
 const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL?.trim();
@@ -26,6 +27,9 @@ const fetchWithTimeout: typeof fetch = async (input, init) => {
     response = await fetch(input, { ...init, signal: controller.signal });
   } catch (error) {
     cleanup();
+    if (!requestSignal?.aborted) {
+      reportFrontendError(error, "supabase-network");
+    }
     throw error;
   }
 
@@ -52,6 +56,7 @@ const fetchWithTimeout: typeof fetch = async (input, init) => {
         }
       } catch (error) {
         cleanup();
+        reportFrontendError(error, "supabase-network");
         streamController.error(error);
       }
     },
