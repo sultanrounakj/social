@@ -17,6 +17,7 @@
     "@astrojs/cloudflare": "^14.4.10",
     "@astrojs/sitemap": "^3.7.6",
     "@sentry/astro": "^11.21.0",
+    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "astro": "^7.4.13",
     "cropperjs": "^1.7.0",

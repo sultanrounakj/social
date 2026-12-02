@@ -5,7 +5,12 @@
         <img src="/icon.svg" width="32" height="32" alt="" />
         <span>iConi</span>
       </a>
-      <span class="onboarding-step-count" id="onboarding-step-count">01 / 04</span>
+      <div class="onboarding-topbar-actions">
+        <span class="onboarding-step-count" id="onboarding-step-count">01 / 04</span>
+        <button id="onboarding-close" class="onboarding-close" type="button" aria-label="Close onboarding" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg>
+        </button>
+      </div>
     </header>
 
     <div class="onboarding-progress" aria-hidden="true">
@@ -79,7 +84,7 @@
         </p>
 
         <div class="onboarding-security-options">
-          <p>Optional security setup <span>Highly encouraged</span></p>
+          <p>Set up your PINs (Optional)</p>
           <div id="onboarding-panic-option" class="onboarding-pin-option" hidden>
             <span>Panic PIN <small>6–12 digits</small></span>
             <input id="onboarding-panic-pin" type="password" aria-label="Panic PIN" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{6,12}" minlength="6" maxlength="12" placeholder="Choose a PIN" />
@@ -107,13 +112,12 @@
         <button id="onboarding-back" class="onboarding-back" type="button" hidden>Back</button>
         <button id="onboarding-next" class="onboarding-next" type="button">Continue <span aria-hidden="true">→</span></button>
         <button id="onboarding-complete" class="onboarding-next" type="button" hidden>Let’s Go <span aria-hidden="true">→</span></button>
-        <button id="onboarding-skip-pins" class="onboarding-skip" type="button" hidden>Continue without PINs</button>
       </div>
     </footer>
   </div>
 </dialog>
 <div id="onboarding-toast" class="onboarding-toast" role="status" aria-live="polite" hidden>
-  <span>You can set up your PIN later in Privacy settings.</span>
+  <span id="onboarding-toast-message">You can set up your PIN later in Settings.</span>
   <a href="/settings/privacy">Privacy settings</a>
 </div>
 
@@ -136,9 +140,14 @@
   @keyframes onboarding-dialog-in { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
   .onboarding-shell { display: grid; min-height: 620px; grid-template-rows: auto 3px minmax(0, 1fr) auto auto; padding: 24px 34px 26px; }
   .onboarding-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .onboarding-topbar-actions { display: flex; align-items: center; gap: 12px; }
   .onboarding-brand { display: inline-flex; align-items: center; gap: 8px; color: #101426; font-size: 15px; font-weight: 800; letter-spacing: -.04em; text-decoration: none; }
   .onboarding-brand img { width: 30px; height: 30px; }
   .onboarding-step-count { color: #8992a2; font-size: 10px; font-weight: 800; letter-spacing: .11em; }
+  .onboarding-close { display: grid; width: 32px; height: 32px; place-items: center; padding: 0; border: 1px solid #e5e9f0; border-radius: 50%; background: #fff; color: #667085; cursor: pointer; }
+  .onboarding-close[hidden] { display: none; }
+  .onboarding-close svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.8; }
+  .onboarding-close:hover { background: #f3f5f9; color: #101426; }
   .onboarding-progress { height: 3px; margin: 20px -34px 0; overflow: hidden; background: #eef1f6; }
   .onboarding-progress > span { display: block; width: 25%; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #2563eb, #7966f5 65%, #b4a1ff); transition: width .3s ease; }
   .onboarding-content { display: grid; min-height: 0; align-content: center; justify-items: center; padding: 24px 14px 18px; text-align: center; }
@@ -210,8 +219,6 @@
   .onboarding-actions { display: flex; align-items: center; gap: 9px; }
   .onboarding-back, .onboarding-next { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; padding: 0 17px; border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-size: 10px; font-weight: 800; transition: transform .18s ease, background .18s ease; }
   .onboarding-back { border: 1px solid #e5e9f0; background: #fff; color: #596579; }
-  .onboarding-skip { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; padding: 0 12px; border: 1px solid #e5e9f0; border-radius: 999px; background: #fff; color: #596579; cursor: pointer; font: inherit; font-size: 9px; font-weight: 750; }
-  .onboarding-skip[hidden] { display: none; }
   .onboarding-next { min-width: 128px; background: #2563eb; color: #fff; box-shadow: 0 7px 17px #2563eb2e; }
   .onboarding-back:hover, .onboarding-next:hover { transform: translateY(-1px); }
   .onboarding-next:hover { background: #1d4ed8; }
@@ -221,6 +228,8 @@
   .onboarding-toast[hidden] { display: none; }
   .onboarding-toast a { flex: 0 0 auto; color: #2563eb; font-weight: 750; text-decoration: none; }
   .onboarding-toast a:hover { text-decoration: underline; }
+  .onboarding-toast-error { border-color: #fecaca; background: #fff7f7; color: #b42318; }
+  .onboarding-toast-error a { color: #b42318; }
   @media (max-width: 560px) {
     .onboarding-dialog { width: calc(100vw - 18px); max-height: calc(100dvh - 18px); border-radius: 22px; }
     .onboarding-shell { min-height: min(690px, calc(100dvh - 20px)); padding: 18px 18px 20px; }
@@ -231,7 +240,7 @@
     .onboarding-security-options { margin-top: 16px; padding: 11px; }
     .onboarding-pin-option { grid-template-columns: 1fr 1fr; }
     .onboarding-pin-option > span { grid-column: 1 / -1; }
-    .onboarding-back, .onboarding-next, .onboarding-skip { min-height: 40px; padding: 0 10px; }
+    .onboarding-back, .onboarding-next { min-height: 40px; padding: 0 10px; }
     .onboarding-next { min-width: 112px; }
     .onboarding-toast { right: 14px; bottom: 14px; left: 14px; justify-content: space-between; gap: 8px; font-size: 11px; }
   }
@@ -263,7 +272,7 @@
   const backButton = document.querySelector<HTMLButtonElement>("#onboarding-back");
   const nextButton = document.querySelector<HTMLButtonElement>("#onboarding-next");
   const completeButton = document.querySelector<HTMLButtonElement>("#onboarding-complete");
-  const skipPinsButton = document.querySelector<HTMLButtonElement>("#onboarding-skip-pins");
+  const closeButton = document.querySelector<HTMLButtonElement>("#onboarding-close");
   const headingIds = [
     "onboarding-title",
     "onboarding-level-title",
@@ -272,6 +281,7 @@
   ];
   const status = document.querySelector<HTMLParagraphElement>("#onboarding-status");
   const toast = document.querySelector<HTMLDivElement>("#onboarding-toast");
+  const toastMessage = document.querySelector<HTMLSpanElement>("#onboarding-toast-message");
   const panicOption = document.querySelector<HTMLElement>("#onboarding-panic-option");
   const vaultOption = document.querySelector<HTMLElement>("#onboarding-vault-option");
   const pinsSavedNote = document.querySelector<HTMLParagraphElement>("#onboarding-pins-saved");
@@ -286,7 +296,8 @@
 
   if (
     !dialog || slides.length !== 4 || !stepCount || !progressFill || dots.length !== 4 ||
-    !backButton || !nextButton || !completeButton || !skipPinsButton || !status || !toast ||
+    !backButton || !nextButton || !completeButton || !closeButton || !status || !toast ||
+    !toastMessage ||
     !panicOption || !vaultOption ||
     !pinsSavedNote || !panicPin || !panicPinConfirm || !vaultPin || !vaultPinConfirm
   ) {
@@ -313,7 +324,7 @@
     backButton.hidden = currentStep === 0;
     nextButton.hidden = currentStep === slides.length - 1;
     completeButton.hidden = currentStep !== slides.length - 1;
-    skipPinsButton.hidden = true;
+    closeButton.hidden = currentStep !== slides.length - 1;
     setStatus("");
   };
 
@@ -327,7 +338,12 @@
       console.error("Could not store the local onboarding completion fallback:", error);
     }
   };
-  const showPrivacyToast = () => {
+  const showPrivacyToast = (
+    message = "You can set up your PIN later in Settings.",
+    isError = false,
+  ) => {
+    toastMessage.textContent = message;
+    toast.classList.toggle("onboarding-toast-error", isError);
     toast.hidden = false;
     if (toastTimer !== undefined) window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => {
@@ -386,7 +402,7 @@
   });
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
-    setStatus("Finish the quick tour to continue. You can skip the optional PIN setup.");
+    setStatus("Finish the quick tour to continue. PIN setup on the last step is optional.");
   });
 
   const pinPairIsValid = (pin: HTMLInputElement, confirm: HTMLInputElement, label: string) => {
@@ -406,11 +422,38 @@
     return pin.reportValidity() && confirm.reportValidity();
   };
 
-  completeButton.addEventListener("click", async () => {
-    if (!client) {
-      setStatus("Onboarding cannot be saved because the account service is unavailable.");
-      return;
+  const saveOnboardingCompletion = async (payload: Record<string, string>) => {
+    if (!client) throw new Error("The account service is unavailable.");
+    const { data, error } = await client.functions.invoke("social-write", {
+      body: { action: "complete_onboarding", payload },
+    });
+    if (error) throw error;
+    if (
+      typeof data !== "object"
+      || data === null
+      || (data as Record<string, unknown>).has_completed_onboarding !== true
+    ) {
+      throw new Error("Onboarding could not confirm that your preferences were saved.");
     }
+  };
+
+  const finishWithoutPins = () => {
+    panicPin.value = "";
+    panicPinConfirm.value = "";
+    vaultPin.value = "";
+    vaultPinConfirm.value = "";
+    markOnboardingCompleteLocally();
+    dialog.close();
+    showPrivacyToast();
+    void saveOnboardingCompletion({}).catch((error: unknown) => {
+      console.error("Could not save onboarding after PIN setup was skipped:", error);
+      showPrivacyToast("Could not save PINs, but you can set them later in Settings.", true);
+    });
+  };
+
+  closeButton.addEventListener("click", finishWithoutPins);
+
+  completeButton.addEventListener("click", async () => {
     if (
       !pinPairIsValid(panicPin, panicPinConfirm, "Panic PIN")
       || !pinPairIsValid(vaultPin, vaultPinConfirm, "Vault PIN")
@@ -418,9 +461,6 @@
       return;
     }
 
-    completeButton.disabled = true;
-    backButton.disabled = true;
-    setStatus("Saving your preferences…");
     const payload: Record<string, string> = {};
     if (panicPin.value) {
       payload.panic_pin = panicPin.value;
@@ -430,60 +470,28 @@
       payload.vault_pin = vaultPin.value;
       payload.vault_pin_confirm = vaultPinConfirm.value;
     }
+    if (Object.keys(payload).length === 0) {
+      finishWithoutPins();
+      return;
+    }
+
+    completeButton.disabled = true;
+    backButton.disabled = true;
+    closeButton.disabled = true;
+    setStatus("Saving your preferences…");
     try {
-      const { data, error } = await client.functions.invoke("social-write", {
-        body: { action: "complete_onboarding", payload },
-      });
-      if (error) throw error;
-      if (
-        typeof data !== "object"
-        || data === null
-        || (data as Record<string, unknown>).has_completed_onboarding !== true
-      ) {
-        throw new Error("Onboarding could not confirm that your preferences were saved.");
-      }
+      await saveOnboardingCompletion(payload);
       dialog.close();
     } catch (error) {
       console.error("Could not complete onboarding:", error);
-      const hasPinInput = Boolean(panicPin.value || vaultPin.value);
-      const requestMessage = await edgeFunctionMessage(error);
-      setStatus(hasPinInput
-        ? `${requestMessage ?? "Failed to save PIN. Please try again."} You can finish and set them later in Privacy settings.`
-        : `${requestMessage ?? "Onboarding could not be saved. Please try again."} You can continue without PIN setup or try again.`);
-      skipPinsButton.hidden = false;
+      markOnboardingCompleteLocally();
+      dialog.close();
+      showPrivacyToast("Could not save PINs, but you can set them later in Settings.", true);
+    } finally {
       completeButton.disabled = false;
       backButton.disabled = false;
+      closeButton.disabled = false;
     }
-  });
-
-  skipPinsButton.addEventListener("click", async () => {
-    if (!client) return;
-    skipPinsButton.disabled = true;
-    completeButton.disabled = true;
-    backButton.disabled = true;
-    setStatus("Continuing without PIN setup…");
-    panicPin.value = "";
-    panicPinConfirm.value = "";
-    vaultPin.value = "";
-    vaultPinConfirm.value = "";
-    try {
-      const { data, error } = await client.functions.invoke("social-write", {
-        body: { action: "complete_onboarding", payload: {} },
-      });
-      if (error) throw error;
-      if (
-        typeof data !== "object"
-        || data === null
-        || (data as Record<string, unknown>).has_completed_onboarding !== true
-      ) {
-        throw new Error("Onboarding could not confirm that your preferences were saved.");
-      }
-    } catch (error) {
-      console.error("Could not save onboarding after PIN setup was skipped:", error);
-      markOnboardingCompleteLocally();
-    }
-    dialog.close();
-    showPrivacyToast();
   });
 
   renderStep();

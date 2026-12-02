@@ -187,6 +187,16 @@ test("shows the premium three-column timeline and mobile navigation drawer", asy
   await expect(page.locator(".feed-sidebar-nav > a")).toHaveText([
     "Home", "Explore", "Reels", "Arcade", "Notifications0", "Messages0", "Lists", "Bookmarks", "Profile0",
   ]);
+  const activeNavLink = page.locator(".feed-sidebar-nav > a[aria-current='page']");
+  await expect(activeNavLink).toHaveCSS("background-color", "rgba(37, 99, 235, 0.1)");
+  await expect(activeNavLink).toHaveCSS("font-size", "18px");
+  await expect(activeNavLink).toHaveCSS("font-weight", "600");
+  await expect(activeNavLink.locator("svg")).toHaveCSS("fill", "rgb(37, 99, 235)");
+  const exploreNavLink = page.locator(".feed-sidebar-nav > a").filter({ hasText: "Explore" });
+  await exploreNavLink.hover();
+  await expect(exploreNavLink).toHaveCSS("background-color", "rgb(243, 244, 246)");
+  await expect(page.locator("#notification-count-badge")).toHaveCSS("position", "absolute");
+  await expect(page.locator("#notification-count-badge")).toHaveCSS("left", "32px");
   await expect(page.locator(".feed-sidebar-nav > a").filter({ hasText: "Drafts" })).toHaveCount(0);
   await expect(page.locator(".feed-composer")).not.toHaveCSS("box-shadow", "none");
   await expect(page.locator(".feed-composer")).toHaveCSS("border-radius", "24px");

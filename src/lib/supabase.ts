@@ -1,4 +1,8 @@
-import { createClient } from "@supabase/supabase-js";
+import {
+  createBrowserClient,
+  createServerClient as createSupabaseServerClient,
+} from "@supabase/ssr";
+import type { AstroCookies } from "astro";
 import { reportFrontendError } from "./monitoring";
 
 const SUPABASE_REQUEST_TIMEOUT_MS = 15_000;
@@ -70,8 +74,8 @@ const fetchWithTimeout: typeof fetch = async (input, init) => {
 };
 
 export const supabase =
-  supabaseUrl && supabaseAnonKey
-    ? createClient(supabaseUrl, supabaseAnonKey, {
+  supabaseUrl && supabaseAnonKey && typeof window !== "undefined"
+    ? createBrowserClient(supabaseUrl, supabaseAnonKey, {
         auth: {
           autoRefreshToken: true,
           detectSessionInUrl: true,
@@ -81,3 +85,40 @@ export const supabase =
         global: { fetch: fetchWithTimeout },
       })
     : null;
+
+export function createServerClient(
+  request: Request,
+  cookies: AstroCookies,
+  setResponseHeaders?: (headers: Record<string, string>) => void,
+) {
+  if (!supabaseUrl || !supabaseAnonKey) return null;
+
+  return createSupabaseServerClient(supabaseUrl, supabaseAnonKey, {
+    auth: {
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      persistSession: true,
+      flowType: "pkce",
+    },
+    global: { fetch: fetchWithTimeout },
+    cookies: {
+      getAll() {
+        const cookieHeader = request.headers.get("cookie") ?? "";
+        return cookieHeader.split(";").flatMap((part) => {
+          const separator = part.indexOf("=");
+          if (separator <= 0) return [];
+
+          const name = part.slice(0, separator).trim();
+          const cookie = cookies.get(name);
+          return cookie ? [{ name, value: cookie.value }] : [];
+        });
+      },
+      setAll(cookiesToSet, headers) {
+        for (const { name, value, options } of cookiesToSet) {
+          cookies.set(name, value, options);
+        }
+        setResponseHeaders?.(headers);
+      },
+    },
+  });
+}

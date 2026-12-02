@@ -140,11 +140,11 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
             <span>Explore</span>
           </a>
           <a href="/reels" aria-current={isActivePage("reels") ? "page" : undefined}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="m10 9 5 3-5 3zM4.5 8h15M8 4.5l2 3.5m4-3.5 2 3.5" /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path class="nav-icon-detail nav-icon-solid-detail" d="m10 9 5 3-5 3z" /><path class="nav-icon-detail" d="M4.5 8h15M8 4.5l2 3.5m4-3.5 2 3.5" /></svg>
             <span>Reels</span>
           </a>
           <a href="/arcade" aria-current={isActivePage("arcade") ? "page" : undefined}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 3.9 3.1l1 4.2a2 2 0 0 1-3.2 2l-2.2-1.8h-5.1l-2.2 1.8a2 2 0 0 1-3.2-2l1-4.2A4 4 0 0 1 7 8Z" /><path d="M8 11v4m-2-2h4m6-1h.01M18 14h.01" /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 3.9 3.1l1 4.2a2 2 0 0 1-3.2 2l-2.2-1.8h-5.1l-2.2 1.8a2 2 0 0 1-3.2-2l1-4.2A4 4 0 0 1 7 8Z" /><path class="nav-icon-detail" d="M8 11v4m-2-2h4m6-1h.01M18 14h.01" /></svg>
             <span>Arcade</span>
           </a>
           <a id="notification-nav-link" href="/notifications" aria-current={isActivePage("notifications") ? "page" : undefined}>
@@ -153,12 +153,12 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
             <span id="notification-count-badge" class="nav-badge" aria-label="Unread notifications" aria-live="polite" aria-atomic="true" hidden>0</span>
           </a>
           <a id="messages-nav-link" href="/messages" aria-current={isActivePage("messages") ? "page" : undefined}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4H12a8 8 0 0 1 8 7.5Z" /><path d="M8 11h.01M12 11h.01M16 11h.01" /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4H12a8 8 0 0 1 8 7.5Z" /><path class="nav-icon-detail" d="M8 11h.01M12 11h.01M16 11h.01" /></svg>
             <span>Messages</span>
             <span id="message-count-badge" class="nav-badge" aria-label="Unread messages" hidden>0</span>
           </a>
           <a href="/groups" aria-label="Lists and community spaces" aria-current={isActivePage("groups") ? "page" : undefined}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM8 9h8m-8 4h8m-8 4h5" /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="1" /><circle cx="5" cy="12" r="1" /><circle cx="5" cy="18" r="1" /><path class="nav-icon-detail" d="M9 6h10M9 12h10M9 18h10" /></svg>
             <span>Lists</span>
           </a>
           <a href="/saved" aria-current={isActivePage("saved") ? "page" : undefined}>
