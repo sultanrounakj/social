@@ -273,9 +273,6 @@ const handleSocialWrite = async (
   request: Request,
   monitoringContext: EdgeErrorContext,
 ): Promise<Response> => {
-  if (request.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
   if (request.method !== "POST") {
     return jsonResponse(405, { message: "Method not allowed." });
   }
@@ -4581,6 +4578,10 @@ const handleSocialWrite = async (
 };
 
 Deno.serve(async (request) => {
+  if (request.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
   const monitoringContext: EdgeErrorContext = {
     functionName: "social-write",
     action: "unknown",

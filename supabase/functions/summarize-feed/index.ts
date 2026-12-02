@@ -215,7 +215,6 @@ const requestGeminiSummary = async (apiKey: string, posts: FeedPost[]): Promise<
 };
 
 const handleSummary = async (request: Request, context: EdgeErrorContext): Promise<Response> => {
-  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return jsonResponse(405, { message: "Method not allowed." });
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -440,6 +439,10 @@ const handleSummary = async (request: Request, context: EdgeErrorContext): Promi
 };
 
 Deno.serve(async (request) => {
+  if (request.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
   const context: EdgeErrorContext = {
     functionName: "summarize-feed",
     action: "unknown",
