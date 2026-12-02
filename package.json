@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "deploy": "wrangler deploy --config dist/server/wrangler.json",
     "preview": "astro preview",
     "test:e2e": "playwright test",
     "backup:db": "bash scripts/backup-db.sh",
@@ -13,6 +14,7 @@
     "backup": "BACKUP_TIMESTAMP=$(date -u +%Y%m%dT%H%M%SZ); export BACKUP_TIMESTAMP; npm run backup:db && npm run backup:storage"
   },
   "dependencies": {
+    "@astrojs/cloudflare": "^14.4.10",
     "@astrojs/sitemap": "^3.7.6",
     "@sentry/astro": "^11.21.0",
     "@supabase/supabase-js": "^2.119.2",
@@ -26,6 +28,7 @@
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.1",
     "@sentry/deno": "11.21.0",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "wrangler": "^4.170.0"
   }
 }
