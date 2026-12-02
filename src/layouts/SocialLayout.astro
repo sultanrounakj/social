@@ -66,6 +66,7 @@ const pathActivePage: Record<string, NonNullable<Props["activePage"]>> = {
   "/admin/verify": "admin",
   "/admin/ai-usage": "admin",
   "/admin/health": "admin",
+  "/admin/analytics": "admin",
 };
 const selectedPage = activePage === "none"
   ? pathActivePage[Astro.url.pathname] ?? "none"
@@ -109,7 +110,9 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
     <link rel="stylesheet" href="/social.css" />
     <title>{title} | iConi</title>
   </head>
-  <body class={Astro.url.pathname === "/messages"
+  <body class={Astro.url.pathname === "/reels"
+    ? "social-feed-page reels-fullscreen-page privacy-check-pending"
+    : Astro.url.pathname === "/messages"
     ? "social-feed-page messages-app-page privacy-check-pending"
     : "social-feed-page privacy-check-pending"}>
     <header class="feed-mobile-header">
@@ -204,6 +207,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
                 <a id="admin-verify-link" href="/admin/verify" aria-current={isActivePage("admin") && Astro.url.pathname === "/admin/verify" ? "page" : undefined} hidden>Verification</a>
                 <a id="admin-ai-usage-link" href="/admin/ai-usage" aria-current={isActivePage("admin") && Astro.url.pathname === "/admin/ai-usage" ? "page" : undefined} hidden>AI usage</a>
                 <a id="admin-health-link" href="/admin/health" aria-current={isActivePage("admin") && Astro.url.pathname === "/admin/health" ? "page" : undefined} hidden>System health</a>
+                <a id="admin-analytics-link" href="/admin/analytics" aria-current={isActivePage("admin") && Astro.url.pathname === "/admin/analytics" ? "page" : undefined} hidden>Analytics</a>
               </section>
             </div>
           </details>
@@ -352,6 +356,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
   const adminVerifyLink = document.querySelector<HTMLAnchorElement>("#admin-verify-link");
   const adminAIUsageLink = document.querySelector<HTMLAnchorElement>("#admin-ai-usage-link");
   const adminHealthLink = document.querySelector<HTMLAnchorElement>("#admin-health-link");
+  const adminAnalyticsLink = document.querySelector<HTMLAnchorElement>("#admin-analytics-link");
   const feedAdminTools = document.querySelector<HTMLElement>("#feed-admin-tools");
   const leftSidebar = document.querySelector<HTMLElement>("#feed-sidebar-left");
   const mobileMenuButton = document.querySelector<HTMLButtonElement>("#feed-mobile-menu-button");
@@ -370,6 +375,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
     !badge || !notificationBadge || !messageBadge || !liveStatus || !xpLevelToast ||
     !accountXp || !accountXpBar || !accountXpFill ||
     !adminReportsLink || !adminAuditLink || !adminVerifyLink || !adminAIUsageLink || !adminHealthLink ||
+    !adminAnalyticsLink ||
     !leftSidebar || !mobileMenuButton || !mobileMenuCloseButton || !mobileMenuBackdrop ||
     !accountName || !accountHandle || accountAvatars.length === 0
   ) {
@@ -639,6 +645,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
         adminVerifyLink.hidden = isAdmin !== true;
         adminAIUsageLink.hidden = isAdmin !== true;
         adminHealthLink.hidden = isAdmin !== true;
+        adminAnalyticsLink.hidden = isAdmin !== true;
         if (feedAdminTools) feedAdminTools.hidden = isAdmin !== true;
       };
 

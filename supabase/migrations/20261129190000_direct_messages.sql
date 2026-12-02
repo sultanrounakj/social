@@ -176,7 +176,8 @@ begin
 end;
 $$;
 
-create or replace function public.list_direct_conversations()
+drop function if exists public.list_direct_conversations();
+create function public.list_direct_conversations()
 returns table (
   conversation_id uuid,
   other_user_id uuid,

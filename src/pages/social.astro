@@ -132,14 +132,21 @@ import SocialLayout from "../layouts/SocialLayout.astro";
                 <input id="post-image" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple />
               </label>
               <div id="post-image-preview" class="post-image-preview" hidden>
+                <p class="post-media-preview-label">Preview your photos · swipe to browse</p>
                 <div id="post-image-preview-list" class="post-image-preview-list" aria-live="polite"></div>
+              </div>
+              <div id="post-image-upload-progress" class="post-image-upload-progress" hidden>
+                <label for="post-image-progress">Photo upload</label>
+                <progress id="post-image-progress" max="100" value="0"></progress>
+                <output id="post-image-progress-label">Preparing photo upload…</output>
               </div>
               <label class="post-image-picker" for="post-video">
                 <span>Add a short video <small>(optional · MP4 or WebM · up to 90 seconds and 50 MB · choose one media type)</small></span>
                 <input id="post-video" name="video" type="file" accept="video/mp4,video/webm" />
               </label>
               <div id="post-video-preview" class="post-video-upload-preview" hidden>
-                <img id="post-video-preview-image" alt="Generated video thumbnail preview" />
+                <p class="post-media-preview-label">Preview your video</p>
+                <video id="post-video-preview-player" controls playsinline preload="metadata" aria-label="Selected video preview"></video>
                 <span id="post-video-preview-details"></span>
                 <button id="post-video-remove" class="secondary-button" type="button">Remove video</button>
               </div>
@@ -588,9 +595,12 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   const imageInput = document.querySelector<HTMLInputElement>("#post-image");
   const imagePreview = document.querySelector<HTMLDivElement>("#post-image-preview");
   const imagePreviewList = document.querySelector<HTMLDivElement>("#post-image-preview-list");
+  const imageUploadProgress = document.querySelector<HTMLDivElement>("#post-image-upload-progress");
+  const imageUploadProgressBar = document.querySelector<HTMLProgressElement>("#post-image-progress");
+  const imageUploadProgressLabel = document.querySelector<HTMLOutputElement>("#post-image-progress-label");
   const videoInput = document.querySelector<HTMLInputElement>("#post-video");
   const videoPreview = document.querySelector<HTMLDivElement>("#post-video-preview");
-  const videoPreviewImage = document.querySelector<HTMLImageElement>("#post-video-preview-image");
+  const videoPreviewPlayer = document.querySelector<HTMLVideoElement>("#post-video-preview-player");
   const videoPreviewDetails = document.querySelector<HTMLSpanElement>("#post-video-preview-details");
   const videoRemoveButton = document.querySelector<HTMLButtonElement>("#post-video-remove");
   const videoUploadProgress = document.querySelector<HTMLDivElement>("#post-video-upload-progress");
@@ -644,7 +654,8 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     !pollDurationSelect || pollOptionInputs.length !== 4 || !saveDraftButton ||
     !schedulePostButton || !scheduledAtInput || !postExcerptInput ||
     !composerSuggestions || !imageInput || !imagePreview || !imagePreviewList ||
-    !videoInput || !videoPreview || !videoPreviewImage ||
+    !imageUploadProgress || !imageUploadProgressBar || !imageUploadProgressLabel ||
+    !videoInput || !videoPreview || !videoPreviewPlayer ||
     !videoPreviewDetails || !videoRemoveButton || !videoUploadProgress || !videoUploadProgressBar ||
     !videoUploadProgressLabel || !greeting || !liveStatus ||
     !quoteDialog || !quoteForm || !quoteTextInput || !quoteSourcePreview || !quoteSubmitButton ||
@@ -699,6 +710,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   let feedRenderSequence = 0;
   let feedLoadSequence = 0;
   let videoPreviewObjectUrl: string | null = null;
+  let videoPreviewSourceUrl: string | null = null;
   let videoPreviewSequence = 0;
   const postVideoObservers = new Set<IntersectionObserver>();
   let imageSchemaAvailable = false;
@@ -1227,10 +1239,17 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     selectedImagePreviewUrls.forEach((url) => URL.revokeObjectURL(url));
     selectedImagePreviewUrls.clear();
     imagePreviewList.replaceChildren();
+    imagePreviewList.tabIndex = 0;
+    imagePreviewList.setAttribute("aria-label", "Selected photo previews");
+    imagePreviewList.setAttribute("role", "list");
+    imagePreviewList.setAttribute("aria-roledescription", "carousel");
     imageInput.value = "";
     selectedPostImages.forEach((file, index) => {
       const item = document.createElement("div");
       item.className = "post-image-preview-item";
+      item.setAttribute("role", "listitem");
+      item.setAttribute("aria-roledescription", "slide");
+      item.setAttribute("aria-label", `Photo ${index + 1} of ${selectedPostImages.length}`);
       const preview = document.createElement("img");
       preview.src = URL.createObjectURL(file);
       selectedImagePreviewUrls.add(preview.src);
@@ -1302,16 +1321,24 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     imageOptimizationSequence += 1;
     selectedPostImages = [];
     selectedPostImageAltTexts = [];
+    imageUploadProgress.hidden = true;
+    imageUploadProgressBar.value = 0;
+    imageUploadProgressLabel.textContent = "";
     renderSelectedImagePreviews();
   };
 
   const clearSelectedVideo = (clearInput = true) => {
     videoPreviewSequence += 1;
     if (videoPreviewObjectUrl) URL.revokeObjectURL(videoPreviewObjectUrl);
+    if (videoPreviewSourceUrl) URL.revokeObjectURL(videoPreviewSourceUrl);
     videoPreviewObjectUrl = null;
+    videoPreviewSourceUrl = null;
     selectedVideo = null;
     if (clearInput) videoInput.value = "";
-    videoPreviewImage.removeAttribute("src");
+    videoPreviewPlayer.pause();
+    videoPreviewPlayer.removeAttribute("src");
+    videoPreviewPlayer.removeAttribute("poster");
+    videoPreviewPlayer.load();
     videoPreview.hidden = true;
     videoPreviewDetails.textContent = "";
     videoUploadProgress.hidden = true;
@@ -3770,6 +3797,14 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       return;
     }
 
+    if (files.some((file) => file.size > POST_IMAGE_MAX_BYTES)) {
+      clearSelectedImage();
+      const message = "Each photo must be 5 MB or smaller. Please choose smaller files.";
+      showBookmarkToast(message);
+      setStatus(message, "error");
+      return;
+    }
+
     if (files.some((file) =>
       file.size === 0
       || !POST_IMAGE_EXTENSIONS[file.type]
@@ -3809,6 +3844,9 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       if (sequence !== imageOptimizationSequence) return;
       clearSelectedImage();
       setStatus(errorMessage(error), "error");
+      if (errorMessage(error).includes("5 MB")) {
+        showBookmarkToast("A photo is over the 5 MB upload limit. Choose a smaller image.");
+      }
     }
   });
   videoRemoveButton.addEventListener("click", () => clearSelectedVideo());
@@ -3828,7 +3866,11 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       || !Object.hasOwn(POST_VIDEO_EXTENSIONS, file.type)
     ) {
       clearSelectedVideo();
-      setStatus("Choose an MP4 or WebM video under 50 MB.", "error");
+      const message = file.size > POST_VIDEO_MAX_BYTES
+        ? "This video is larger than 50 MB. Choose a smaller video."
+        : "Choose a valid MP4 or WebM video.";
+      showBookmarkToast(message);
+      setStatus(message, "error");
       return;
     }
 
@@ -3841,7 +3883,9 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       if (sequence !== videoPreviewSequence) return;
       selectedVideo = { file, ...inspected };
       videoPreviewObjectUrl = URL.createObjectURL(inspected.thumbnail);
-      videoPreviewImage.src = videoPreviewObjectUrl;
+      videoPreviewSourceUrl = URL.createObjectURL(file);
+      videoPreviewPlayer.poster = videoPreviewObjectUrl;
+      videoPreviewPlayer.src = videoPreviewSourceUrl;
       videoPreviewDetails.textContent =
         `${formatVideoDuration(inspected.durationSeconds)} · ${(file.size / (1024 * 1024)).toFixed(1)} MB · ${inspected.width}×${inspected.height}`;
       videoPreview.hidden = false;
@@ -4315,6 +4359,11 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       if (selectedImagesForPost.length > 0) {
         const postId = crypto.randomUUID();
         const images: { image_path: string; order_index: number; alt_text: string }[] = [];
+        const totalBytes = selectedImagesForPost.reduce((total, file) => total + file.size, 0);
+        let completedBytes = 0;
+        imageUploadProgress.hidden = false;
+        imageUploadProgressBar.value = 0;
+        imageUploadProgressLabel.textContent = "Uploading photos · 0%";
         imageInput.disabled = true;
         imagePreviewList.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
           button.disabled = true;
@@ -4328,13 +4377,26 @@ import SocialLayout from "../layouts/SocialLayout.astro";
           const imagePath = `${currentUser.id}/${crypto.randomUUID()}.${extension}`;
           uploadedImagePaths.push(imagePath);
           postButton.textContent = `Uploading photo ${index + 1} of ${selectedImagesForPost.length}…`;
-          const { error: uploadError } = await supabase.storage
-            .from(POST_IMAGE_BUCKET)
-            .upload(imagePath, file, { contentType: file.type, upsert: false });
-          if (uploadError) throw uploadError;
+          await uploadStorageObjectWithProgress(
+            supabase,
+            accessToken,
+            POST_IMAGE_BUCKET,
+            imagePath,
+            file,
+            (loaded) => {
+              const uploadedBytes = completedBytes + Math.min(loaded, file.size);
+              const progress = Math.round((uploadedBytes / totalBytes) * 100);
+              imageUploadProgressBar.value = progress;
+              imageUploadProgressLabel.textContent =
+                `Uploading photo ${index + 1} of ${selectedImagesForPost.length} · ${progress}%`;
+            },
+          );
+          completedBytes += file.size;
           images.push({ image_path: imagePath, order_index: index, alt_text: imageAltTexts[index] });
         }
 
+        imageUploadProgressBar.value = 100;
+        imageUploadProgressLabel.textContent = "Publishing post…";
         postButton.textContent = postStatus === "published" ? "Sharing post…" : "Saving post…";
         const { error } = await supabase.functions.invoke("social-write", {
           body: {
@@ -4393,6 +4455,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         }
       }
       const backendMessage = await edgeFunctionMessage(error);
+      imageUploadProgressLabel.textContent = "Upload could not be completed.";
       setStatus(
         `${rateLimitMessage(error, "posts") ?? `Could not ${postStatus === "draft" ? "save" : postStatus === "scheduled" ? "schedule" : "share"} your post: ${backendMessage ?? errorMessage(error)}`}${cleanupMessage}`,
         "error",

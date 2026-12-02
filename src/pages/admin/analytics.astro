@@ -1,0 +1,245 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Platform analytics"
+  description="Review iConi user growth and platform activity."
+  activePage="admin"
+>
+  <main class="social-main">
+    <section class="social-intro" aria-labelledby="admin-analytics-heading">
+      <p class="social-kicker">iConi administration</p>
+      <h1 id="admin-analytics-heading">Platform analytics.</h1>
+      <p>Track community growth and activity across iConi.</p>
+    </section>
+    <p id="admin-analytics-status" class="feed-status" role="status" aria-live="polite">
+      Checking administrator access…
+    </p>
+    <section
+      id="admin-analytics-panel"
+      class="feed-card admin-analytics-panel"
+      aria-label="Platform analytics dashboard"
+      hidden
+    >
+      <div class="admin-analytics-featured-grid" aria-label="Key platform statistics">
+        <article class="admin-analytics-card" data-tone="violet">
+          <span>Total Users</span>
+          <strong id="admin-analytics-total-users">—</strong>
+          <small>All registered profiles</small>
+        </article>
+        <article class="admin-analytics-card" data-tone="blue">
+          <span>New Users (Today)</span>
+          <strong id="admin-analytics-new-users-today">—</strong>
+          <small>Joined in the last 24 hours</small>
+        </article>
+        <article class="admin-analytics-card" data-tone="peach">
+          <span>Total Posts</span>
+          <strong id="admin-analytics-total-posts">—</strong>
+          <small>Published posts</small>
+        </article>
+        <article class="admin-analytics-card" data-tone="mint">
+          <span>Active Today</span>
+          <strong id="admin-analytics-active-today">—</strong>
+          <small>Posted or sent a message</small>
+        </article>
+      </div>
+      <div class="admin-analytics-secondary-grid" aria-label="Additional platform statistics">
+        <article>
+          <span>New users · last 7 days</span>
+          <strong id="admin-analytics-new-users-week">—</strong>
+        </article>
+        <article>
+          <span>Total direct messages</span>
+          <strong id="admin-analytics-total-messages">—</strong>
+        </article>
+      </div>
+      <section class="admin-analytics-signups" aria-labelledby="admin-analytics-signups-heading">
+        <div class="admin-analytics-section-heading">
+          <div>
+            <p class="social-kicker">Growing together</p>
+            <h2 id="admin-analytics-signups-heading">Recent signups</h2>
+          </div>
+          <span>Latest 5 members</span>
+        </div>
+        <ul id="admin-analytics-signups" class="admin-analytics-signup-list"></ul>
+      </section>
+    </section>
+  </main>
+</SocialLayout>
+
+<script>
+  import { createAvatarElement } from "../../lib/avatar";
+  import { supabase } from "../../lib/supabase";
+
+  interface RecentSignup {
+    user_id: string;
+    name: string;
+    avatar_url: string | null;
+    created_at: string;
+  }
+
+  interface AdminAnalytics {
+    total_users: number;
+    new_users_today: number;
+    new_users_this_week: number;
+    total_posts: number;
+    total_messages: number;
+    active_users_today: number;
+    recent_signups: RecentSignup[];
+  }
+
+  const status = document.querySelector<HTMLParagraphElement>("#admin-analytics-status");
+  const panel = document.querySelector<HTMLElement>("#admin-analytics-panel");
+  const signupList = document.querySelector<HTMLUListElement>("#admin-analytics-signups");
+  const totalUsers = document.querySelector<HTMLElement>("#admin-analytics-total-users");
+  const newUsersToday = document.querySelector<HTMLElement>("#admin-analytics-new-users-today");
+  const newUsersWeek = document.querySelector<HTMLElement>("#admin-analytics-new-users-week");
+  const totalPosts = document.querySelector<HTMLElement>("#admin-analytics-total-posts");
+  const totalMessages = document.querySelector<HTMLElement>("#admin-analytics-total-messages");
+  const activeToday = document.querySelector<HTMLElement>("#admin-analytics-active-today");
+
+  if (
+    !status || !panel || !signupList || !totalUsers || !newUsersToday || !newUsersWeek
+    || !totalPosts || !totalMessages || !activeToday
+  ) {
+    throw new Error("The platform analytics dashboard could not be initialized.");
+  }
+
+  const numberFormat = new Intl.NumberFormat("en-IN");
+  const setStatus = (message: string, isError = false) => {
+    status.textContent = message;
+    status.dataset.kind = isError ? "error" : "info";
+    status.hidden = !message;
+  };
+
+  const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value);
+
+  const isCount = (value: unknown): value is number =>
+    typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+
+  const parseSignup = (value: unknown): RecentSignup | null => {
+    if (
+      !isRecord(value)
+      || typeof value.user_id !== "string"
+      || typeof value.name !== "string"
+      || (typeof value.avatar_url !== "string" && value.avatar_url !== null)
+      || typeof value.created_at !== "string"
+      || !Number.isFinite(Date.parse(value.created_at))
+    ) return null;
+
+    return {
+      user_id: value.user_id,
+      name: value.name,
+      avatar_url: value.avatar_url,
+      created_at: value.created_at,
+    };
+  };
+
+  const parseAnalytics = (value: unknown): AdminAnalytics | null => {
+    if (
+      !isRecord(value)
+      || !isCount(value.total_users)
+      || !isCount(value.new_users_today)
+      || !isCount(value.new_users_this_week)
+      || !isCount(value.total_posts)
+      || !isCount(value.total_messages)
+      || !isCount(value.active_users_today)
+      || !Array.isArray(value.recent_signups)
+    ) return null;
+
+    const parsedSignups = value.recent_signups.map(parseSignup);
+    if (parsedSignups.length > 5 || parsedSignups.some((signup) => signup === null)) return null;
+    const signups = parsedSignups.filter((signup): signup is RecentSignup => signup !== null);
+
+    return {
+      total_users: value.total_users,
+      new_users_today: value.new_users_today,
+      new_users_this_week: value.new_users_this_week,
+      total_posts: value.total_posts,
+      total_messages: value.total_messages,
+      active_users_today: value.active_users_today,
+      recent_signups: signups,
+    };
+  };
+
+  const renderSignups = (signups: RecentSignup[]) => {
+    signupList.replaceChildren();
+    if (!signups.length) {
+      const empty = document.createElement("li");
+      empty.className = "admin-analytics-empty";
+      empty.textContent = "New members will appear here as they join.";
+      signupList.append(empty);
+      return;
+    }
+
+    const dateFormat = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" });
+    for (const signup of signups) {
+      const item = document.createElement("li");
+      item.className = "admin-analytics-signup";
+      const avatar = createAvatarElement(signup.name, signup.avatar_url, "admin-analytics-avatar");
+      const identity = document.createElement("div");
+      identity.className = "admin-analytics-signup-identity";
+      const name = document.createElement("strong");
+      name.textContent = signup.name;
+      const joined = document.createElement("span");
+      joined.textContent = "Joined";
+      const date = document.createElement("time");
+      date.dateTime = signup.created_at;
+      date.textContent = dateFormat.format(new Date(signup.created_at));
+      identity.append(name, joined);
+      item.append(avatar, identity, date);
+      signupList.append(item);
+    }
+  };
+
+  const errorMessage = (error: unknown) =>
+    typeof error === "object"
+    && error !== null
+    && "message" in error
+    && typeof error.message === "string"
+      ? error.message
+      : "Something went wrong. Please try again.";
+
+  const initialize = async () => {
+    if (!supabase) {
+      setStatus("Analytics are unavailable because Supabase is not configured.", true);
+      return;
+    }
+
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      window.location.replace("/login?next=%2Fadmin%2Fanalytics");
+      return;
+    }
+
+    const { data: isAdmin, error: adminError } = await supabase.rpc("is_admin");
+    if (adminError) throw adminError;
+    if (isAdmin !== true) {
+      setStatus("403 — Administrator access is required to view platform analytics.", true);
+      return;
+    }
+
+    const { data, error } = await supabase.rpc("get_admin_analytics");
+    if (error) throw error;
+    const analytics = parseAnalytics(data);
+    if (!analytics) throw new Error("Analytics returned data in an unexpected format.");
+
+    totalUsers.textContent = numberFormat.format(analytics.total_users);
+    newUsersToday.textContent = numberFormat.format(analytics.new_users_today);
+    newUsersWeek.textContent = numberFormat.format(analytics.new_users_this_week);
+    totalPosts.textContent = numberFormat.format(analytics.total_posts);
+    totalMessages.textContent = numberFormat.format(analytics.total_messages);
+    activeToday.textContent = numberFormat.format(analytics.active_users_today);
+    renderSignups(analytics.recent_signups);
+    panel.hidden = false;
+    setStatus("");
+  };
+
+  void initialize().catch((error: unknown) => {
+    console.error("Could not load platform analytics:", error);
+    setStatus(`Could not load platform analytics: ${errorMessage(error)}`, true);
+  });
+</script>

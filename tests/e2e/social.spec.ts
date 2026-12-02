@@ -121,7 +121,7 @@ test("loads the feed without waiting for composer-only page data", async ({ page
 });
 
 test("optimizes composer photos to WebP before upload", async ({ page }) => {
-  const state = await mockSupabase(page);
+  const state = await mockSupabase(page, { delayCreatePostMs: 300 });
   await loginAs(page);
   await page.getByRole("button", { name: "Photo/Video" }).click();
   const pngDataUrl = await page.evaluate(() => {
@@ -130,14 +130,8 @@ test("optimizes composer photos to WebP before upload", async ({ page }) => {
     canvas.height = 1200;
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Canvas is unavailable in the test browser.");
-    const pixels = context.createImageData(canvas.width, canvas.height);
-    for (let index = 0; index < pixels.data.length; index += 4) {
-      pixels.data[index] = Math.floor(Math.random() * 256);
-      pixels.data[index + 1] = Math.floor(Math.random() * 256);
-      pixels.data[index + 2] = Math.floor(Math.random() * 256);
-      pixels.data[index + 3] = 255;
-    }
-    context.putImageData(pixels, 0, 0);
+    context.fillStyle = "#5064d8";
+    context.fillRect(0, 0, canvas.width, canvas.height);
     return canvas.toDataURL("image/png");
   });
   const pngBuffer = Buffer.from(pngDataUrl.split(",")[1], "base64");
@@ -162,7 +156,12 @@ test("optimizes composer photos to WebP before upload", async ({ page }) => {
   expect(state.uploadedImage).toBeNull();
   await page.locator("#post-image-preview-list input").fill("A colorful abstract pattern.");
   await page.locator("#post-submit").click();
+  await expect(page.locator("#post-image-upload-progress")).toBeVisible();
+  await expect.poll(() =>
+    page.locator("#post-image-progress").evaluate((progress) => (progress as HTMLProgressElement).value)
+  ).toBe(100);
   await expect(page.locator("#feed-status")).toContainText("Your post was shared.");
+  await expect(page.locator("#post-image-upload-progress")).toBeHidden();
 
   expect(state.uploadedImage).not.toBeNull();
   expect(state.uploadedImage?.path).toMatch(/\.webp$/);
@@ -171,6 +170,53 @@ test("optimizes composer photos to WebP before upload", async ({ page }) => {
   expect(state.uploadedImage?.bytes).toBeLessThan(5 * 1024 * 1024);
   expect(state.uploadedImage?.bytes).toBeLessThan(pngBuffer.byteLength);
   expect(state.postImageAltTexts).toEqual(["A colorful abstract pattern."]);
+});
+
+test("shows a friendly toast when a selected photo exceeds 5 MB", async ({ page }) => {
+  await mockSupabase(page);
+  await loginAs(page);
+  await page.getByRole("button", { name: "Photo/Video" }).click();
+  await page.locator("#post-image").setInputFiles({
+    name: "oversized-photo.png",
+    mimeType: "image/png",
+    buffer: Buffer.alloc(5 * 1024 * 1024 + 1),
+  });
+
+  await expect(page.locator("#bookmark-toast")).toHaveText(
+    "Each photo must be 5 MB or smaller. Please choose smaller files.",
+  );
+  await expect(page.locator("#feed-status")).toContainText("5 MB or smaller");
+  await expect(page.locator("#post-image-preview")).toBeHidden();
+});
+
+test("lets people swipe across selected photo previews", async ({ page }) => {
+  await mockSupabase(page);
+  await loginAs(page);
+  await page.getByRole("button", { name: "Photo/Video" }).click();
+  const pngDataUrl = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 800;
+    canvas.height = 600;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas is unavailable in the test browser.");
+    context.fillStyle = "#5064d8";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/png");
+  });
+  const pngBuffer = Buffer.from(pngDataUrl.split(",")[1], "base64");
+  await page.locator("#post-image").setInputFiles([
+    { name: "first-photo.png", mimeType: "image/png", buffer: pngBuffer },
+    { name: "second-photo.png", mimeType: "image/png", buffer: pngBuffer },
+  ]);
+
+  const previewList = page.locator("#post-image-preview-list");
+  await expect(previewList.locator(".post-image-preview-item")).toHaveCount(2);
+  await expect(previewList).toHaveCSS("overflow-x", "auto");
+  await expect(previewList).toHaveCSS("scroll-snap-type", /x mandatory/);
+  await previewList.evaluate((list) => {
+    list.scrollLeft = list.clientWidth;
+  });
+  await expect.poll(() => previewList.evaluate((list) => list.scrollLeft)).toBeGreaterThan(0);
 });
 
 test("shows a rate-limit message on the eleventh post", async ({ page }) => {

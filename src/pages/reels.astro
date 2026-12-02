@@ -8,23 +8,25 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   activePage="reels"
 >
   <main class="reels-main">
+    <a class="reels-home-link" href="/social">Back to feed</a>
     <p id="reels-status" class="reels-status" role="status" aria-live="polite">Loading Reels…</p>
     <section id="reels-list" class="reels-list" aria-label="Recent video posts"></section>
   </main>
 </SocialLayout>
 
 <script>
+  import { createAvatarElement } from "../lib/avatar";
   import { supabase } from "../lib/supabase";
   import {
     isPostVideoMedia,
     signPostVideoMediaBatch,
-    type SignedPostVideoMedia,
   } from "../lib/post-videos";
 
   interface ReelRow {
     post_id: string;
     author_id: string;
     author_name: string;
+    author_username: string | null;
     author_avatar_url: string | null;
     title: string;
     excerpt: string;
@@ -73,6 +75,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     return isPostVideoMedia(media)
       && typeof row.author_id === "string"
       && typeof row.author_name === "string"
+      && (typeof row.author_username === "string" || row.author_username === null)
       && (typeof row.author_avatar_url === "string" || row.author_avatar_url === null)
       && typeof row.title === "string"
       && typeof row.excerpt === "string"
@@ -101,6 +104,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     video.loop = true;
     video.preload = "none";
     video.poster = reel.thumbnail_src;
+    if (reel.height < reel.width) video.classList.add("reel-landscape");
     video.setAttribute("aria-label", `Video by ${reel.author_name}: ${reel.title}`);
 
     const thumbnail = document.createElement("img");
@@ -108,12 +112,13 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     thumbnail.src = reel.thumbnail_src;
     thumbnail.alt = `Video thumbnail for ${reel.title}`;
     thumbnail.loading = "lazy";
+    if (reel.height < reel.width) thumbnail.classList.add("reel-landscape");
 
     const playButton = document.createElement("button");
     playButton.className = "reel-sound-button";
     playButton.type = "button";
-    playButton.textContent = "Tap for sound";
-    playButton.setAttribute("aria-label", "Unmute video and show player controls");
+    playButton.textContent = "Unmute";
+    playButton.setAttribute("aria-label", "Unmute video");
     const playbackStatus = document.createElement("span");
     playbackStatus.className = "reel-playback-status";
     playbackStatus.hidden = true;
@@ -121,9 +126,13 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
     const overlay = document.createElement("div");
     overlay.className = "reel-overlay";
+    const authorRow = document.createElement("div");
+    authorRow.className = "reel-author-row";
+    const avatar = createAvatarElement(reel.author_name, reel.author_avatar_url, "reel-author-avatar");
     const author = document.createElement("strong");
     author.className = "reel-author";
-    author.textContent = reel.author_name;
+    author.textContent = reel.author_username ? `@${reel.author_username}` : reel.author_name;
+    authorRow.append(avatar, author);
     const date = document.createElement("time");
     date.dateTime = reel.created_at;
     date.textContent = formatDate(reel.created_at);
@@ -135,25 +144,36 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     const duration = document.createElement("span");
     duration.className = "reel-duration";
     duration.textContent = `${Math.ceil(reel.duration_seconds)} sec`;
-    overlay.append(author, date, title, excerpt, duration);
+    overlay.append(authorRow, date, title, excerpt, duration);
 
     let sourceLoaded = false;
+    const updateSoundButton = () => {
+      playButton.textContent = video.muted ? "Unmute" : "Mute";
+      playButton.setAttribute("aria-label", `${video.muted ? "Unmute" : "Mute"} video`);
+    };
     const play = async (withSound: boolean) => {
       if (!sourceLoaded) {
         video.src = reel.video_src;
         sourceLoaded = true;
       }
       video.muted = !withSound;
-      if (withSound) video.controls = true;
+      updateSoundButton();
       try {
         await video.play();
         playbackStatus.hidden = true;
-        if (withSound) playButton.hidden = true;
       } catch (error) {
         console.info("Reel autoplay was blocked by the browser:", error);
         playbackStatus.textContent = "Tap to play this video.";
         playbackStatus.hidden = false;
       }
+    };
+    const toggleSound = () => {
+      if (video.paused) {
+        void play(video.muted);
+        return;
+      }
+      video.muted = !video.muted;
+      updateSoundButton();
     };
 
     video.addEventListener("playing", () => {
@@ -164,10 +184,8 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       playbackStatus.textContent = "This video could not be played.";
       playbackStatus.hidden = false;
     });
-    video.addEventListener("click", () => {
-      if (video.muted) void play(true);
-    });
-    playButton.addEventListener("click", () => void play(true));
+    video.addEventListener("click", toggleSound);
+    playButton.addEventListener("click", toggleSound);
 
     item.append(video, thumbnail, overlay, playButton, playbackStatus);
     if (typeof IntersectionObserver === "undefined") {

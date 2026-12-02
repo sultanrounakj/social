@@ -130,7 +130,8 @@ grant select (id, post_id, author_name, body, created_at) on public.post_comment
 grant delete on public.post_comments to authenticated;
 grant insert (post_id, user_id, body) on public.post_comments to authenticated;
 
-create or replace function public.get_social_post_interactions(p_post_ids uuid[])
+drop function if exists public.get_social_post_interactions(uuid[]);
+create function public.get_social_post_interactions(p_post_ids uuid[])
 returns table (
   post_id uuid,
   like_count bigint,
