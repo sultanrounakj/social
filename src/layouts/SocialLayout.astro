@@ -562,7 +562,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
         }
       });
       await refreshAccount().catch((error: unknown) => {
-        console.error("Could not load sidebar account details:", error);
+        console.error("XP Progress Fetch Error:", error);
         setLiveStatus("Your account details could not be loaded.");
       });
 
@@ -689,7 +689,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
             },
             () => {
               void refreshAccount().catch((error: unknown) => {
-                console.error("Could not refresh sidebar XP progress:", error);
+                console.error("XP Progress Fetch Error:", error);
                 setLiveStatus("Your XP progress could not be refreshed.");
               });
             },

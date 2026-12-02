@@ -2895,7 +2895,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       return true;
     } catch (error) {
       if (requestSequence !== feedLoadSequence) return false;
-      console.error("Could not load social feed data:", error);
+      console.error("Social Feed Fetch Error:", error);
       if (!append && currentFeedEntries.length === 0) feedList.replaceChildren();
       setStatus("Failed to load feed. Please retry.", "error");
       retryButton.hidden = false;

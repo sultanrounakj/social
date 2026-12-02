@@ -1,6 +1,7 @@
 begin;
 
 drop function if exists public.get_social_feed(text, text, integer);
+drop function if exists public.get_social_feed(text, text, text, integer, integer);
 
 do $$
 begin

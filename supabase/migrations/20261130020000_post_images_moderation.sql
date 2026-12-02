@@ -34,8 +34,7 @@ insert into public.post_images (post_id, image_path)
 select post.id, post.image_path
 from public.posts as post
 where post.image_path is not null
-on conflict (post_id) do update
-set image_path = excluded.image_path;
+on conflict do nothing;
 
 create or replace function public.sync_social_post_image_record()
 returns trigger

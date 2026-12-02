@@ -22,7 +22,11 @@ create index if not exists profiles_recent_genz_idx
   on public.profiles (created_at desc)
   where role = 'genz' and deleted_at is null;
 
-create or replace function public.social_recent_visible_engagements(p_viewer_id uuid)
+drop function if exists public.get_new_voices(uuid, integer);
+drop function if exists public.get_trending_posts(uuid, integer);
+drop function if exists public.social_recent_visible_engagements(uuid);
+
+create function public.social_recent_visible_engagements(p_viewer_id uuid)
 returns table (
   post_id uuid,
   author_id uuid,

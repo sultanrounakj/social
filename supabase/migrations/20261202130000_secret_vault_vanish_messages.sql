@@ -17,6 +17,9 @@ alter table public.direct_messages
   add column if not exists vanish_viewed_at timestamptz;
 
 alter table public.direct_messages
+  drop constraint if exists direct_messages_media_pair_check;
+
+alter table public.direct_messages
   add constraint direct_messages_media_pair_check
   check ((media_path is null) = (media_type is null));
 
@@ -70,6 +73,9 @@ alter table public.notifications
     'follow_request', 'follow', 'follow_accepted', 'like', 'comment',
     'message', 'mention', 'screenshot_alert'
   ));
+alter table public.notifications
+  drop constraint if exists notifications_screenshot_unique;
+drop index if exists public.notifications_screenshot_unique;
 alter table public.notifications
   add constraint notifications_screenshot_unique
   unique (recipient_id, direct_message_id, type);

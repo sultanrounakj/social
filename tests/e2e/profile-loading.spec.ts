@@ -4,10 +4,18 @@ import { loginAs, mockSupabase } from "./helpers/mock-supabase";
 test("loads profile and empty follow requests when optional badges fail", async ({ page }) => {
   await mockSupabase(page, { failProfileBadges: true });
   await loginAs(page);
+  let profileReadAuthorization: string | undefined;
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (request.method() === "GET" && url.pathname === "/rest/v1/profiles") {
+      profileReadAuthorization = request.headers().authorization;
+    }
+  });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/profile", { waitUntil: "domcontentloaded" });
 
   await expect(page.locator("#profile-handle")).toHaveText("@e2e-user");
+  await expect.poll(() => profileReadAuthorization).toMatch(/^Bearer \S+$/);
   await expect(page.locator("#profile-bio")).toHaveValue("");
   await expect(page.locator("#request-count")).toHaveText("0");
   await expect(page.locator("#request-list .people-empty")).toHaveText("No follow requests yet.");

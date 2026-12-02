@@ -100,7 +100,7 @@ alter table public.posts
 grant insert (audience) on public.posts to authenticated;
 
 drop function if exists public.create_social_poll_post(uuid, text, text, text, text[], integer);
-create function public.create_social_poll_post(
+create or replace function public.create_social_poll_post(
   p_author_id uuid,
   p_question text,
   p_category text,

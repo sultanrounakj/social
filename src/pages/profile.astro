@@ -861,7 +861,7 @@ import Avatar from "../components/Avatar.astro";
       .eq("id", currentUser.id)
       .maybeSingle();
     if (profileError) {
-      console.error("Could not load the authenticated user's profile:", profileError);
+      console.error("Profile Fetch Error:", profileError);
       if (profileError.code === "PGRST204" || profileError.code === "42703") {
         throw new Error("Apply the AI Mates profile-gender migration in Supabase to enable this profile setting.");
       }
@@ -875,7 +875,7 @@ import Avatar from "../components/Avatar.astro";
         .eq("id", currentUser.id)
         .maybeSingle());
       if (profileError) {
-        console.error("Could not reload the authenticated user's profile:", profileError);
+        console.error("Profile Fetch Retry Error:", profileError);
         throw profileError;
       }
       if (!profile) throw new Error("Your profile is not available yet. Please refresh and try again.");
