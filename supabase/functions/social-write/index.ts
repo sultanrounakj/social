@@ -23,6 +23,12 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const isText = (value: unknown, maxLength: number): value is string =>
   typeof value === "string" && value.trim().length > 0 && value.length <= maxLength;
+const isOptionalText = (value: unknown, maxLength: number) =>
+  value === undefined
+  || value === null
+  || (typeof value === "string" && value.length <= maxLength);
+const optionalText = (value: unknown) =>
+  typeof value === "string" ? value.trim() : "";
 
 const isUuid = (value: unknown): value is string =>
   typeof value === "string"
@@ -2631,7 +2637,7 @@ const handleSocialWrite = async (
     case "create_page_post": {
       if (
         !isUuid(payload.page_id)
-        || !isText(payload.title, 140)
+        || !isOptionalText(payload.title, 140)
         || typeof payload.category !== "string"
         || payload.category.length > 40
         || payload.category.trim().length < 1
@@ -2667,7 +2673,7 @@ const handleSocialWrite = async (
       const { data: post, error: postError } = await adminClient.from("posts").insert({
         author_id: userData.user.id,
         page_id: payload.page_id,
-        title: payload.title.trim(),
+        title: optionalText(payload.title),
         category: payload.category.trim(),
         excerpt: payload.excerpt.trim(),
         status: "published",
@@ -3349,7 +3355,7 @@ const handleSocialWrite = async (
         !isPostStatus(postStatus)
         || !isPostAudience(audience)
         || scheduledAt === undefined
-        || !isText(payload.title, 140)
+        || !isOptionalText(payload.title, 140)
         || typeof payload.category !== "string"
         || payload.category.length > 40
         || typeof payload.excerpt !== "string"
@@ -3377,7 +3383,7 @@ const handleSocialWrite = async (
         ...(postId ? { id: postId } : {}),
         author_id: userData.user.id,
         category: payload.category,
-        title: payload.title.trim(),
+        title: optionalText(payload.title),
         excerpt: payload.excerpt.trim(),
         ...(postImages.length ? { image_path: postImages[0].image_path } : {}),
         status: postStatus,
@@ -3433,7 +3439,7 @@ const handleSocialWrite = async (
         || !isPostAudience(audience)
         || scheduledAt === undefined
         || !isUuid(postId)
-        || !isText(payload.title, 140)
+        || !isOptionalText(payload.title, 140)
         || typeof payload.category !== "string"
         || payload.category.length > 40
         || typeof payload.excerpt !== "string"
@@ -3546,7 +3552,7 @@ const handleSocialWrite = async (
         id: postId,
         author_id: userData.user.id,
         category: payload.category,
-        title: payload.title.trim(),
+        title: optionalText(payload.title),
         excerpt: payload.excerpt.trim(),
         status: postStatus,
         audience,
@@ -3595,7 +3601,7 @@ const handleSocialWrite = async (
         !isUuid(postId)
         || !isPostStatus(postStatus)
         || scheduledAt === undefined
-        || !isText(payload.title, 140)
+        || !isOptionalText(payload.title, 140)
         || typeof payload.category !== "string"
         || payload.category.length > 40
         || typeof payload.excerpt !== "string"
@@ -3615,7 +3621,7 @@ const handleSocialWrite = async (
       const { data, error } = await userClient
         .from("posts")
         .update({
-          title: payload.title.trim(),
+          title: optionalText(payload.title),
           category: payload.category.trim(),
           excerpt: payload.excerpt.trim(),
           status: postStatus,

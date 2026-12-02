@@ -60,7 +60,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
                     </label>
                     <p id="page-posting-note" class="form-help page-posting-note" hidden>Page posts are public text updates and use your existing 10 posts per hour limit.</p>
                     <div class="post-form-row">
-                      <input name="title" type="text" maxlength="140" placeholder="Post title" aria-label="Post title" required />
+                      <input name="title" type="text" maxlength="140" placeholder="Post title (optional)" aria-label="Post title" />
                       <select name="category" aria-label="Post category" required>
                         <option value="Building">Building</option>
                         <option value="Design">Design</option>
@@ -678,7 +678,6 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   let pollAdded = false;
   let mediaExpanded = false;
   let scheduleExpanded = false;
-  let generatedComposerTitle = "";
   let selectedVideo: SelectedVideo | null = null;
   let quoteSourcePost: FeedPost | null = null;
   let currentInteractions = new Map<string, PostInteraction>();
@@ -718,18 +717,6 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     status.textContent = text;
     status.dataset.kind = kind;
     status.hidden = !text;
-  };
-
-  const updateGeneratedComposerTitle = () => {
-    const firstLine = postExcerptInput.value.trim().split(/\r?\n/, 1)[0]?.slice(0, 140) ?? "";
-    const fallbackTitle = firstLine
-      || (selectedPostImages.length || imageInput.files?.length ? "Photo update" : "")
-      || (selectedVideo || videoInput.files?.length ? "Video update" : "")
-      || (pollAdded ? "Quick poll" : "");
-    if (!postTitleInput.value.trim() || postTitleInput.value === generatedComposerTitle) {
-      postTitleInput.value = fallbackTitle;
-      generatedComposerTitle = fallbackTitle;
-    }
   };
 
   const hasComposerContent = () => Boolean(
@@ -950,7 +937,6 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   };
 
   const updatePageComposerMode = () => {
-    updateGeneratedComposerTitle();
     const pageId = postIdentitySelect.value;
     const hasThread = threadComposerList.childElementCount > 0;
     const hasContent = hasComposerContent();
@@ -1904,6 +1890,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
   const makePost = (post: FeedPost, interaction: PostInteraction) => {
     const article = document.createElement("article");
+    const postLabel = post.title || "this post";
     article.className = "feed-post";
     article.id = post.reposted_by ? `repost-${post.feed_item_id}` : `post-${post.id}`;
     article.dataset.postId = post.id;
@@ -1984,11 +1971,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       header.append(avatar, byline, category);
     }
 
-    const title = document.createElement("h2");
-    title.className = "post-title";
-    appendSocialTextLinks(title, post.title, visibleMentionUsernames);
-    article.append(header, title);
-
+    article.append(header);
     const titlePrefixIsRepeated = post.title.length > 0
       && post.excerpt.startsWith(post.title)
       && (
@@ -1996,13 +1979,17 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         || post.title.length === 140
         || /\s/.test(post.excerpt[post.title.length] ?? "")
       );
-    const visibleExcerpt = titlePrefixIsRepeated
-      ? post.excerpt.slice(post.title.length).trimStart()
-      : post.excerpt;
-    if (visibleExcerpt) {
+    if (post.title && !titlePrefixIsRepeated) {
+      const title = document.createElement("h2");
+      title.className = "post-title";
+      appendSocialTextLinks(title, post.title, visibleMentionUsernames);
+      article.append(title);
+    }
+
+    if (post.excerpt) {
       const excerpt = document.createElement("p");
       excerpt.className = "post-excerpt";
-      appendSocialTextLinks(excerpt, visibleExcerpt, visibleMentionUsernames);
+      appendSocialTextLinks(excerpt, post.excerpt, visibleMentionUsernames);
       article.append(excerpt);
     }
 
@@ -2045,7 +2032,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
           ? "post-image post-image-blurred"
           : "post-image";
         image.alt = postImage.alt_text.trim()
-          || `Photo ${index + 1} of ${postImages.length} attached to ${post.title}`;
+          || `Photo ${index + 1} of ${postImages.length} attached to ${postLabel}`;
         image.loading = "lazy";
         image.decoding = "async";
         image.hidden = true;
@@ -2070,10 +2057,10 @@ import SocialLayout from "../layouts/SocialLayout.astro";
           ),
         };
       });
-      article.append(createPostCarousel(slides, `Photos attached to ${post.title}`));
+      article.append(createPostCarousel(slides, `Photos attached to ${postLabel}`));
     }
     const videoMedia = currentPostVideos.get(post.id);
-    if (videoMedia) article.append(makePostVideoFrame(videoMedia, post.title));
+    if (videoMedia) article.append(makePostVideoFrame(videoMedia, postLabel));
 
     const editForm = document.createElement("form");
     editForm.className = "post-edit-form";
@@ -2083,7 +2070,6 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     titleInput.name = "title";
     titleInput.type = "text";
     titleInput.maxLength = 140;
-    titleInput.required = true;
     titleInput.value = post.title;
     const titleLabel = document.createElement("label");
     titleLabel.className = "post-edit-field";
@@ -2216,7 +2202,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     const shareButton = document.createElement("button");
     shareButton.className = "post-action";
     shareButton.type = "button";
-    shareButton.setAttribute("aria-label", `Share ${post.title}`);
+    shareButton.setAttribute("aria-label", `Share ${postLabel}`);
     shareButton.append(
       makePostActionIcon("M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"),
       makePostActionLabel("Share"),
@@ -2225,7 +2211,11 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       const url = new URL(`/social#post-${encodeURIComponent(post.id)}`, window.location.origin).href;
       try {
         if (navigator.share) {
-          await navigator.share({ title: post.title, text: post.excerpt || post.title, url });
+          await navigator.share({
+            title: post.title || "iConi post",
+            text: post.excerpt || postLabel,
+            url,
+          });
         } else if (navigator.clipboard) {
           await navigator.clipboard.writeText(url);
           setStatus("Post link copied.", "success");
@@ -2251,7 +2241,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     const reportForm = document.createElement("form");
     reportForm.className = "post-report-form";
     reportForm.hidden = true;
-    reportForm.setAttribute("aria-label", `Report ${post.title}`);
+    reportForm.setAttribute("aria-label", `Report ${postLabel}`);
     const reasonLabel = document.createElement("label");
     reasonLabel.className = "post-edit-field";
     reasonLabel.textContent = "Why are you reporting this post?";
@@ -2344,7 +2334,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     const panel = document.createElement("section");
     panel.className = "comment-panel";
     panel.hidden = true;
-    panel.setAttribute("aria-label", `Replies to ${post.title}`);
+    panel.setAttribute("aria-label", `Replies to ${postLabel}`);
     const commentList = document.createElement("div");
     commentList.className = "comment-list";
     if (interaction.comments.length) {
@@ -2365,7 +2355,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     commentInput.maxLength = 240;
     commentInput.required = true;
     commentInput.placeholder = "Write a reply…";
-    commentInput.setAttribute("aria-label", `Write a reply to ${post.title}`);
+    commentInput.setAttribute("aria-label", `Write a reply to ${postLabel}`);
     const commentSuggestions = document.createElement("div");
     commentSuggestions.className = "social-suggestions";
     commentSuggestions.id = `comment-suggestions-${++autocompleteInstanceId}`;
@@ -2405,9 +2395,12 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     quoteSourcePreview.replaceChildren();
     const author = document.createElement("strong");
     author.textContent = post.author_name;
-    const title = document.createElement("p");
-    appendSocialTextLinks(title, post.title, visibleMentionUsernames);
-    quoteSourcePreview.append(author, title);
+    quoteSourcePreview.append(author);
+    if (post.title) {
+      const title = document.createElement("p");
+      appendSocialTextLinks(title, post.title, visibleMentionUsernames);
+      quoteSourcePreview.append(title);
+    }
     if (post.excerpt) {
       const excerpt = document.createElement("p");
       appendSocialTextLinks(excerpt, post.excerpt, visibleMentionUsernames);
@@ -4450,7 +4443,6 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   postForm.addEventListener("reset", () => {
     mediaExpanded = false;
     scheduleExpanded = false;
-    generatedComposerTitle = "";
     queueMicrotask(updatePageComposerMode);
   });
   mediaToggleButton.addEventListener("click", () => {

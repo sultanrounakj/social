@@ -24,17 +24,28 @@ test("creates a post successfully", async ({ page }) => {
   await expect.poll(() => socialWriteAuthorization).toMatch(/^Bearer \S+$/);
   expect(submittedPayload).toMatchObject({
     action: "create_post",
-    payload: { excerpt },
+    payload: { title: "", excerpt },
   });
 });
 
-test("does not repeat the generated title in a post body", async ({ page }) => {
+test("renders the full body without a heading when the title repeats its prefix", async ({ page }) => {
   await mockSupabase(page, { includeInteractionPost: true, includePostWithRepeatedTitle: true });
   await loginAs(page);
 
   const post = page.locator(".feed-post").first();
-  await expect(post.locator(".post-title")).toHaveText("A single line typed once.");
-  await expect(post.locator(".post-excerpt")).toHaveCount(0);
+  await expect(post.locator(".post-title")).toHaveCount(0);
+  await expect(post.locator(".post-excerpt")).toHaveText(
+    "A single line typed once.\nThe rest of the post remains visible.",
+  );
+});
+
+test("renders an explicit title when it differs from the body", async ({ page }) => {
+  await mockSupabase(page, { includeInteractionPost: true });
+  await loginAs(page);
+
+  const post = page.locator(".feed-post").first();
+  await expect(post.locator(".post-title")).toHaveText("E2E fixture post");
+  await expect(post.locator(".post-excerpt")).toHaveText("A post used by the Playwright interaction test.");
 });
 
 test("ignores duplicate post submissions while the request is pending", async ({ page }) => {

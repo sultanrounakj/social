@@ -495,7 +495,7 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
           options.failFeedLoad
             ? { code: "XX000", message: "simulated feed RPC failure" }
             : options.includePostWithRepeatedTitle
-              ? [fixturePost("A single line typed once.", "A single line typed once.")]
+              ? [fixturePost("A single line typed once.", "A single line typed once.\nThe rest of the post remains visible.")]
               : options.includeInteractionPost ? [fixturePost()] : [],
           options.failFeedLoad ? 500 : 200,
         );
