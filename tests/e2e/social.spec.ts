@@ -6,19 +6,35 @@ test("creates a post successfully", async ({ page }) => {
   await loginAs(page);
 
   let socialWriteAuthorization: string | undefined;
+  let submittedPayload: unknown;
   page.on("request", (request) => {
     if (
       request.method() === "POST"
       && new URL(request.url()).pathname === "/functions/v1/social-write"
     ) {
       socialWriteAuthorization = request.headers().authorization;
+      submittedPayload = request.postDataJSON();
     }
   });
-  await page.locator("#post-excerpt").fill("A post created in the E2E test.");
+  const excerpt = "A post created in the E2E test.";
+  await page.locator("#post-excerpt").fill(excerpt);
   await page.locator("#post-submit").click();
 
   await expect(page.locator("#feed-status")).toContainText("Your post was shared.");
   await expect.poll(() => socialWriteAuthorization).toMatch(/^Bearer \S+$/);
+  expect(submittedPayload).toMatchObject({
+    action: "create_post",
+    payload: { excerpt },
+  });
+});
+
+test("does not repeat the generated title in a post body", async ({ page }) => {
+  await mockSupabase(page, { includeInteractionPost: true, includePostWithRepeatedTitle: true });
+  await loginAs(page);
+
+  const post = page.locator(".feed-post").first();
+  await expect(post.locator(".post-title")).toHaveText("A single line typed once.");
+  await expect(post.locator(".post-excerpt")).toHaveCount(0);
 });
 
 test("ignores duplicate post submissions while the request is pending", async ({ page }) => {

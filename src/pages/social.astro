@@ -1989,10 +1989,20 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     appendSocialTextLinks(title, post.title, visibleMentionUsernames);
     article.append(header, title);
 
-    if (post.excerpt) {
+    const titlePrefixIsRepeated = post.title.length > 0
+      && post.excerpt.startsWith(post.title)
+      && (
+        post.excerpt.length === post.title.length
+        || post.title.length === 140
+        || /\s/.test(post.excerpt[post.title.length] ?? "")
+      );
+    const visibleExcerpt = titlePrefixIsRepeated
+      ? post.excerpt.slice(post.title.length).trimStart()
+      : post.excerpt;
+    if (visibleExcerpt) {
       const excerpt = document.createElement("p");
       excerpt.className = "post-excerpt";
-      appendSocialTextLinks(excerpt, post.excerpt, visibleMentionUsernames);
+      appendSocialTextLinks(excerpt, visibleExcerpt, visibleMentionUsernames);
       article.append(excerpt);
     }
 

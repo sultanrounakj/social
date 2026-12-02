@@ -15,6 +15,7 @@ type TestRole = "user" | "admin";
 interface MockOptions {
   role?: TestRole;
   includeInteractionPost?: boolean;
+  includePostWithRepeatedTitle?: boolean;
   includeAIUsage?: boolean;
   failFeedLoad?: boolean;
   failProfileHandles?: boolean;
@@ -86,7 +87,7 @@ const userFor = (role: TestRole) => {
   };
 };
 
-const fixturePost = () => ({
+const fixturePost = (title = "E2E fixture post", excerpt = "A post used by the Playwright interaction test.") => ({
   feed_entry_type: "post",
   feed_item_id: postId,
   feed_created_at: publishedAt,
@@ -98,8 +99,8 @@ const fixturePost = () => ({
   author_name: "E2E Fixture Author",
   author_avatar_url: null,
   category: "General",
-  title: "E2E fixture post",
-  excerpt: "A post used by the Playwright interaction test.",
+  title,
+  excerpt,
   image_path: null,
   image_moderation_status: "ok",
   status: "published",
@@ -493,7 +494,9 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
           route,
           options.failFeedLoad
             ? { code: "XX000", message: "simulated feed RPC failure" }
-            : options.includeInteractionPost ? [fixturePost()] : [],
+            : options.includePostWithRepeatedTitle
+              ? [fixturePost("A single line typed once.", "A single line typed once.")]
+              : options.includeInteractionPost ? [fixturePost()] : [],
           options.failFeedLoad ? 500 : 200,
         );
       } else if (rpcName === "get_social_post_interactions") {
