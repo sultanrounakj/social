@@ -31,4 +31,6 @@ test("page-level headings stay inset from the center column border", async ({ pa
   await expect(heading).toHaveCSS("padding-right", "20px");
   await expect(heading).toHaveCSS("padding-bottom", "24px");
   await expect(heading).toHaveCSS("padding-left", "20px");
+  await expect(page.locator(".arcade-main > section").first()).toHaveAttribute("id", "roast-board");
+  await expect(page.locator("#roast-board")).toHaveCSS("background-image", /linear-gradient/);
 });

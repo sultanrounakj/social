@@ -190,9 +190,23 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     feed.replaceChildren();
     feed.setAttribute("aria-busy", "false");
     if (data.length === 0) {
-      const empty = document.createElement("p");
-      empty.className = "tea-feed-empty";
-      empty.textContent = "It’s quiet in here. Be the first to leave a kind confession.";
+      const empty = document.createElement("div");
+      empty.className = "tea-feed-empty-state";
+      const message = document.createElement("p");
+      message.className = "tea-feed-empty";
+      message.textContent = "It’s quiet in here. Be the first to leave a kind confession.";
+      const action = document.createElement("button");
+      action.className = "tea-empty-action";
+      action.type = "button";
+      action.textContent = "Spill the first tea";
+      action.addEventListener("click", () => {
+        contentInput.scrollIntoView({
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+          block: "center",
+        });
+        contentInput.focus({ preventScroll: true });
+      });
+      empty.append(message, action);
       feed.append(empty);
       return;
     }
@@ -401,7 +415,10 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   .confession-upvote { display: inline-flex; align-items: center; gap: 6px; }
   .confession-upvote > span:first-child { color: #c7f080; font-size: 12px; }
   .confession-spill { color: #bcb0f7 !important; }
+  .tea-feed-empty-state { display: grid; justify-items: center; gap: 12px; }
   .tea-feed-empty { margin: 0; padding: 26px; border: 1px dashed #ffffff22; border-radius: 13px; color: #a3a0c1; font-size: 10px; line-height: 1.7; text-align: center; }
+  .tea-empty-action { min-height: 42px; padding: 0 18px; border: 1px solid #b5c976; border-radius: 10px; background: linear-gradient(120deg, #c9f27a, #9bdf84); box-shadow: 0 8px 22px #bde9822d; color: #17231b; font: inherit; font-size: 10px; font-weight: 850; transition: transform .18s ease, box-shadow .18s ease; }
+  .tea-empty-action:hover { transform: translateY(-2px); box-shadow: 0 12px 27px #bde98249; }
 
   @media (max-width: 700px) {
     .tea-room-page { padding-bottom: 30px; }

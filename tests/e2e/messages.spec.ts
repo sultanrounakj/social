@@ -163,9 +163,17 @@ test("records and sends a vanish voice note", async ({ page }) => {
   const state = await mockSupabase(page, { includeMessageConversations: true });
   await mockVoiceNotePlayback(page);
   await loginAs(page);
+  await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/messages");
   await page.getByRole("button", { name: /Mira Chen/ }).click();
 
+  await expect(page.locator(".message-input-row > #message-body")).toBeVisible();
+  await expect(page.locator(".message-vanish-toggle")).toHaveAttribute(
+    "title",
+    "Send a disappearing voice note or photo.",
+  );
+  await expect(page.locator(".message-vanish-toggle")).toContainText("Vanish");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.locator("#voice-note-record").click();
   await expect(page.locator("#voice-note-status")).toContainText("Recording");
   await page.locator("#voice-note-record").click();

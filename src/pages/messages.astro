@@ -55,7 +55,14 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         <p id="deleted-account-note" class="people-empty" hidden>This account has been deleted. You can no longer send messages.</p>
         <form id="message-form" class="message-form">
           <label class="visually-hidden" for="message-body">Write a message</label>
-          <textarea id="message-body" name="body" maxlength="2000" rows="2" placeholder="Write a message…"></textarea>
+          <div class="message-input-row">
+            <textarea id="message-body" name="body" maxlength="2000" rows="2" placeholder="Write a message…"></textarea>
+            <label class="message-mode-toggle message-vanish-toggle" title="Send a disappearing voice note or photo.">
+              <input id="vanish-mode-toggle" type="checkbox" />
+              <span aria-hidden="true">🔥</span>
+              <span>Vanish</span>
+            </label>
+          </div>
           <div class="message-attachment-controls">
             <label class="message-file-picker" for="message-media">Add photo or video
               <input id="message-media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" />
@@ -67,10 +74,6 @@ import SocialLayout from "../layouts/SocialLayout.astro";
               </svg>
               <span>Record voice note</span>
             </button>
-            <label class="message-mode-toggle">
-              <input id="vanish-mode-toggle" type="checkbox" />
-              <span>Vanish Mode</span>
-            </label>
             <label class="message-mode-toggle">
               <input id="send-to-vault" type="checkbox" />
               <span>Send media to Secret Vault</span>

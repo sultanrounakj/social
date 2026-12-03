@@ -287,8 +287,9 @@ test("shows the premium three-column timeline and mobile navigation drawer", asy
   await expect(page.locator("#feed-heading")).toHaveText("Home");
   await expect(page.locator("#feed-type-toggle button")).toHaveText(["For you", "Following"]);
   await expect(page.locator(".feed-sidebar-nav > a")).toHaveText([
-    "Home", "Explore", "Reels", "Arcade", "Notifications0", "Messages0", "Lists", "Bookmarks", "Profile0",
+    "Home", "Explore", "Reels", "Arcade", "Tea Room", "Notifications0", "Messages0", "Lists", "Bookmarks", "Profile0",
   ]);
+  await expect(page.locator(".feed-more-panel a").filter({ hasText: "Tea Room" })).toHaveCount(0);
   const activeNavLink = page.locator(".feed-sidebar-nav > a[aria-current='page']");
   await expect(activeNavLink).toHaveCSS("background-color", "rgba(37, 99, 235, 0.1)");
   await expect(activeNavLink).toHaveCSS("font-size", "18px");
@@ -312,6 +313,8 @@ test("shows the premium three-column timeline and mobile navigation drawer", asy
   await expect(page.locator(".feed-sidebar-right")).toBeHidden();
   await expect(page.locator(".feed-bottom-nav")).toBeVisible();
   await expect(page.locator(".feed-bottom-nav a")).toHaveCount(5);
+  await expect(page.locator(".feed-bottom-nav a[href='/tea-room']")).toContainText("Tea Room");
+  await expect(page.locator(".feed-bottom-nav a").filter({ hasText: "Spaces" })).toHaveCount(0);
   await expect(page.locator("#feed-mobile-menu-button")).toBeVisible();
   await page.locator("#feed-mobile-menu-button").click();
   await expect(page.locator(".feed-sidebar-left")).toBeVisible();

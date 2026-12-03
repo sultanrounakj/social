@@ -14,10 +14,27 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       <p>Small, thoughtful ways to take a break and connect with the community.</p>
     </header>
 
-    <section class="feed-card arcade-coming-soon" aria-labelledby="arcade-coming-heading">
-      <span class="arcade-coming-label">Coming soon</span>
-      <h2 id="arcade-coming-heading">A little more play is on its way.</h2>
-      <p>Community challenges and friendly games are in the works. Your profile achievements will live here too.</p>
+    <section id="roast-board" class="feed-card arcade-roast-card arcade-roast-featured" aria-labelledby="roast-toast-heading">
+      <div class="arcade-roast-heading">
+        <div>
+          <p class="social-kicker">Daily community game · Featured</p>
+          <h2 id="roast-toast-heading">Roast or Toast</h2>
+          <p>Send a playful roast or a little appreciation to someone on today’s rotating board.</p>
+        </div>
+        <span class="arcade-roast-mark" aria-hidden="true">🔥</span>
+      </div>
+      <div class="arcade-roast-opt-in">
+        <div>
+          <strong>Want to be featured?</strong>
+          <span>Opt in to appear on the daily Roast Board. You can leave any time.</span>
+        </div>
+        <button id="roast-toast-opt-in" class="secondary-button" type="button" disabled>Loading…</button>
+      </div>
+      <p class="arcade-roast-guidelines">Keep it light: no threats, slurs, or identifying details. Messages are limited to 100 characters and filtered for abuse.</p>
+      <p id="roast-toast-status" class="arcade-roast-status" role="status" aria-live="polite">Checking your sign-in…</p>
+      <div id="roast-toast-board" class="arcade-roast-board" aria-live="polite" aria-busy="true">
+        <p class="arcade-roast-empty">Loading today’s board…</p>
+      </div>
     </section>
 
     <section class="feed-card arcade-game-card" aria-labelledby="arcade-game-heading">
@@ -43,27 +60,10 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       </p>
     </section>
 
-    <section id="roast-board" class="feed-card arcade-roast-card" aria-labelledby="roast-toast-heading">
-      <div class="arcade-roast-heading">
-        <div>
-          <p class="social-kicker">Daily community game</p>
-          <h2 id="roast-toast-heading">Roast or Toast</h2>
-          <p>Send a playful roast or a little appreciation to someone on today’s rotating board.</p>
-        </div>
-        <span class="arcade-roast-mark" aria-hidden="true">🔥</span>
-      </div>
-      <div class="arcade-roast-opt-in">
-        <div>
-          <strong>Want to be featured?</strong>
-          <span>Opt in to appear on the daily Roast Board. You can leave any time.</span>
-        </div>
-        <button id="roast-toast-opt-in" class="secondary-button" type="button" disabled>Loading…</button>
-      </div>
-      <p class="arcade-roast-guidelines">Keep it light: no threats, slurs, or identifying details. Messages are limited to 100 characters and filtered for abuse.</p>
-      <p id="roast-toast-status" class="arcade-roast-status" role="status" aria-live="polite">Checking your sign-in…</p>
-      <div id="roast-toast-board" class="arcade-roast-board" aria-live="polite" aria-busy="true">
-        <p class="arcade-roast-empty">Loading today’s board…</p>
-      </div>
+    <section class="feed-card arcade-coming-soon" aria-labelledby="arcade-coming-heading">
+      <span class="arcade-coming-label">Coming soon</span>
+      <h2 id="arcade-coming-heading">A little more play is on its way.</h2>
+      <p>Community challenges and friendly games are in the works. Your profile achievements will live here too.</p>
     </section>
   </main>
 </SocialLayout>

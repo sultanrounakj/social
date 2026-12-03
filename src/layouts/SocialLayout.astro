@@ -73,7 +73,7 @@ const selectedPage = activePage === "none"
   ? pathActivePage[Astro.url.pathname] ?? "none"
   : activePage;
 const isActivePage = (page: NonNullable<Props["activePage"]>) => selectedPage === page;
-const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/jobs", "/write", "/reels", "/arcade", "/ai-mates", "/tea-room"]
+const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/jobs", "/write", "/reels", "/arcade", "/ai-mates"]
   .includes(Astro.url.pathname)
   || Astro.url.pathname === "/more"
   || Astro.url.pathname.startsWith("/settings/")
@@ -153,6 +153,10 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 3.9 3.1l1 4.2a2 2 0 0 1-3.2 2l-2.2-1.8h-5.1l-2.2 1.8a2 2 0 0 1-3.2-2l1-4.2A4 4 0 0 1 7 8Z" /><path class="nav-icon-detail" d="M8 11v4m-2-2h4m6-1h.01M18 14h.01" /></svg>
             <span>Arcade</span>
           </a>
+          <a href="/tea-room" aria-current={isActivePage("tea-room") ? "page" : undefined}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Zm13 2h2a2.5 2.5 0 0 1 0 5h-2M7 5c0-1 1-1 1-2m4 2c0-1 1-1 1-2" /></svg>
+            <span>Tea Room</span>
+          </a>
           <a id="notification-nav-link" href="/notifications" aria-current={isActivePage("notifications") ? "page" : undefined}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4" /></svg>
             <span>Notifications</span>
@@ -190,7 +194,6 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
               <a href="/events" aria-current={isActivePage("events") ? "page" : undefined}>Events</a>
               <a href="/write" aria-current={isActivePage("articles") ? "page" : undefined}>Articles</a>
               <a href="/ai-mates" aria-current={isActivePage("ai-mates") ? "page" : undefined}>AI Mates</a>
-              <a href="/tea-room" aria-current={isActivePage("tea-room") ? "page" : undefined}>Tea Room <span aria-label="Anonymous confessions">· Anonymous</span></a>
               <details class="feed-settings-group" open={Astro.url.pathname.startsWith("/settings/")}>
                 <summary>Settings</summary>
                 <div class="feed-settings-links">
@@ -316,9 +319,9 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
         <span>Search</span>
       </a>
-      <a href="/groups" aria-current={isActivePage("groups") ? "page" : undefined}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5S9.6 5.8 12 3.5Z" /></svg>
-        <span>Spaces</span>
+      <a href="/tea-room" aria-current={isActivePage("tea-room") ? "page" : undefined}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Zm13 2h2a2.5 2.5 0 0 1 0 5h-2M7 5c0-1 1-1 1-2m4 2c0-1 1-1 1-2" /></svg>
+        <span>Tea Room</span>
       </a>
       <a href="/notifications" aria-current={isActivePage("notifications") ? "page" : undefined}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4" /></svg>

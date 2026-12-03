@@ -127,4 +127,11 @@ test("shows anonymous confessions, routes writes through the function, and fits 
   await page.locator(".confession-spill").first().click();
   await expect(page).toHaveURL(/\/messages\?spill=1$/);
   await expect(page.locator("#messages-status")).toContainText("Choose a conversation to prepare this anonymous confession");
+
+  confessions.splice(0);
+  await page.goto("/tea-room");
+  const firstTeaButton = page.getByRole("button", { name: "Spill the first tea" });
+  await expect(firstTeaButton).toBeVisible();
+  await firstTeaButton.click();
+  await expect(page.locator("#confession-content")).toBeFocused();
 });
