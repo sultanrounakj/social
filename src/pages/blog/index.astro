@@ -1,0 +1,219 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+import { getPublishedBlogs, type PublishedBlogSummary } from "../../lib/public-seo";
+
+let hasLoadError = false;
+let blogs: PublishedBlogSummary[] = [];
+try {
+  blogs = await getPublishedBlogs();
+} catch (error) {
+  hasLoadError = true;
+  Astro.response.status = 503;
+  console.error("Could not load the iConi Journal:", error);
+}
+---
+
+<SocialLayout
+  title="The iConi Blog"
+  description="Thoughtful guides to privacy, online communities, and the iConi social space."
+  robots={hasLoadError ? "noindex, nofollow" : "index, follow"}
+  ogUrl={new URL("/blog", Astro.site).href}
+  activePage="none"
+  structuredData={{
+    "@context": "https://schema.org",
+    "@type": "Blog",
+    name: "The iConi Blog",
+    description: "Thoughtful guides to privacy, online communities, and the iConi social space.",
+    url: new URL("/blog", Astro.site).href,
+    publisher: { "@type": "Organization", name: "iConi", url: Astro.site?.href },
+  }}
+>
+  <main class="social-main blog-index">
+    <header class="blog-hero">
+      <p class="social-kicker">Ideas for a better social space</p>
+      <h1>The iConi <span>Journal.</span></h1>
+      <p>Practical perspectives on digital privacy, community, and the way we connect online.</p>
+    </header>
+
+    {hasLoadError ? (
+      <section class="feed-card blog-empty" role="status">
+        <h2>Articles are taking a breather.</h2>
+        <p>Please try again shortly.</p>
+      </section>
+    ) : blogs.length ? (
+      <section class="blog-grid" aria-label="Published articles">
+        {blogs.map((blog) => (
+          <article class="feed-card blog-card">
+            <a class="blog-card-link" href={`/blog/${encodeURIComponent(blog.slug)}`}>
+              <div class="blog-card-art" aria-hidden="true">
+                <span>iConi</span>
+                <span class="blog-card-orbit"></span>
+              </div>
+              <div class="blog-card-copy">
+                <p class="blog-card-date">
+                  {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(blog.published_at))}
+                </p>
+                <h2>{blog.title}</h2>
+                <p>{blog.meta_description}</p>
+                <span class="blog-read-link">Read article <span aria-hidden="true">→</span></span>
+              </div>
+            </a>
+          </article>
+        ))}
+      </section>
+    ) : (
+      <section class="feed-card blog-empty">
+        <h2>Good ideas are on the way.</h2>
+        <p>We’re preparing the first articles for the iConi Journal.</p>
+      </section>
+    )}
+  </main>
+</SocialLayout>
+
+<style>
+  .blog-index {
+    max-width: 1120px;
+    padding-block: 36px 72px;
+  }
+
+  .blog-hero {
+    max-width: 760px;
+    margin: 0 auto 34px;
+    text-align: center;
+  }
+
+  .blog-hero h1 {
+    margin: 8px 0 12px;
+    color: #172033;
+    font-size: clamp(2.6rem, 7vw, 5rem);
+    letter-spacing: -0.07em;
+    line-height: 1;
+  }
+
+  .blog-hero h1 span {
+    color: #4263eb;
+  }
+
+  .blog-hero > p:last-child {
+    margin: 0 auto;
+    max-width: 600px;
+    color: #667085;
+    font-size: 1.08rem;
+    line-height: 1.7;
+  }
+
+  .blog-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .blog-card {
+    overflow: hidden;
+    padding: 0;
+    border: 1px solid #e8ebf2;
+    border-radius: 22px;
+    box-shadow: 0 14px 40px rgb(34 51 84 / 7%);
+    transition: transform 180ms ease, box-shadow 180ms ease;
+  }
+
+  .blog-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 48px rgb(34 51 84 / 12%);
+  }
+
+  .blog-card-link {
+    display: block;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .blog-card-art {
+    position: relative;
+    display: grid;
+    min-height: 180px;
+    overflow: hidden;
+    place-items: center;
+    color: white;
+    background:
+      radial-gradient(ellipse at 68% 32%, rgb(183 193 255 / 90%), transparent 28%),
+      radial-gradient(ellipse at 24% 82%, rgb(123 239 208 / 72%), transparent 34%),
+      linear-gradient(135deg, #172b65, #5876ea 56%, #a9b5ff);
+  }
+
+  .blog-card-art > span:first-child {
+    z-index: 1;
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.05em;
+  }
+
+  .blog-card-orbit {
+    position: absolute;
+    width: 210px;
+    aspect-ratio: 1;
+    border: 1px solid rgb(255 255 255 / 48%);
+    border-radius: 50%;
+    box-shadow: 0 0 45px rgb(255 255 255 / 25%), inset 0 0 38px rgb(255 255 255 / 15%);
+    transform: translate(35%, -22%);
+  }
+
+  .blog-card-copy {
+    padding: 22px;
+  }
+
+  .blog-card-date {
+    margin: 0 0 10px;
+    color: #75809a;
+    font-size: 0.82rem;
+  }
+
+  .blog-card h2 {
+    margin: 0 0 10px;
+    color: #172033;
+    font-size: 1.25rem;
+    letter-spacing: -0.035em;
+    line-height: 1.3;
+  }
+
+  .blog-card-copy > p:not(.blog-card-date) {
+    color: #667085;
+    line-height: 1.65;
+  }
+
+  .blog-read-link {
+    display: inline-flex;
+    gap: 8px;
+    margin-top: 6px;
+    color: #3158d7;
+    font-weight: 700;
+  }
+
+  .blog-empty {
+    max-width: 720px;
+    margin: 40px auto;
+    padding: 36px;
+    text-align: center;
+  }
+
+  .blog-empty h2 {
+    margin-top: 0;
+  }
+
+  @media (max-width: 820px) {
+    .blog-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 560px) {
+    .blog-index {
+      padding-top: 22px;
+    }
+
+    .blog-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -19,6 +19,32 @@ export interface PublishedArticleSeo {
   published_at: string;
 }
 
+export interface BlogFaqSeo {
+  question: string;
+  answer: string;
+}
+
+export interface PublishedBlogSeo {
+  id: string;
+  title: string;
+  slug: string;
+  meta_description: string;
+  cover_image_url: string | null;
+  keywords: string[];
+  content_md: string;
+  faq: BlogFaqSeo[];
+  published_at: string;
+}
+
+export interface PublishedBlogSummary {
+  id: string;
+  title: string;
+  slug: string;
+  meta_description: string;
+  cover_image_url: string | null;
+  published_at: string;
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -107,6 +133,58 @@ const articleFromRow = (row: unknown): PublishedArticleSeo | null => {
   };
 };
 
+const blogFromRow = (row: unknown): PublishedBlogSeo | null => {
+  if (!isRecord(row)) return null;
+  if (
+    typeof row.id !== "string"
+    || typeof row.title !== "string"
+    || typeof row.slug !== "string"
+    || typeof row.meta_description !== "string"
+    || (typeof row.cover_image_url !== "string" && row.cover_image_url !== null)
+    || typeof row.content_md !== "string"
+    || !Array.isArray(row.keywords)
+    || !Array.isArray(row.faq)
+    || typeof row.published_at !== "string"
+  ) return null;
+
+  const keywords = row.keywords.filter((keyword): keyword is string => typeof keyword === "string");
+  const faq = row.faq.flatMap((entry) => {
+    if (!isRecord(entry) || typeof entry.question !== "string" || typeof entry.answer !== "string") return [];
+    return [{ question: entry.question, answer: entry.answer }];
+  });
+  return {
+    id: row.id,
+    title: row.title,
+    slug: row.slug,
+    meta_description: row.meta_description,
+    cover_image_url: row.cover_image_url,
+    keywords,
+    content_md: row.content_md,
+    faq,
+    published_at: row.published_at,
+  };
+};
+
+const blogSummaryFromRow = (row: unknown): PublishedBlogSummary | null => {
+  if (!isRecord(row)) return null;
+  if (
+    typeof row.id !== "string"
+    || typeof row.title !== "string"
+    || typeof row.slug !== "string"
+    || typeof row.meta_description !== "string"
+    || (typeof row.cover_image_url !== "string" && row.cover_image_url !== null)
+    || typeof row.published_at !== "string"
+  ) return null;
+  return {
+    id: row.id,
+    title: row.title,
+    slug: row.slug,
+    meta_description: row.meta_description,
+    cover_image_url: row.cover_image_url,
+    published_at: row.published_at,
+  };
+};
+
 const publicProfileEndpoint = (url: string, functionName: string) =>
   `${url}/rest/v1/rpc/${functionName}`;
 
@@ -154,6 +232,36 @@ export const getPublishedArticleBySlug = async (slug: string) => {
   return rows.map(articleFromRow).find((article) => article !== null) ?? null;
 };
 
+export const getPublishedBlogs = async (limit = 30) => {
+  const { url, anonKey } = publicSupabaseConfig();
+  const query = new URLSearchParams({
+    select: "id,title,slug,meta_description,cover_image_url,published_at",
+    status: "eq.published",
+    order: "published_at.desc",
+    limit: String(Math.max(1, Math.min(100, Math.trunc(limit)))),
+  });
+  const response = await fetch(`${url}/rest/v1/blogs?${query}`, {
+    headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+  });
+  const rows = await parseRows(response, "published blogs");
+  return rows.map(blogSummaryFromRow).filter((blog): blog is PublishedBlogSummary => blog !== null);
+};
+
+export const getPublishedBlogBySlug = async (slug: string) => {
+  const { url, anonKey } = publicSupabaseConfig();
+  const query = new URLSearchParams({
+    select: "id,title,slug,meta_description,cover_image_url,keywords,faq,content_md,published_at",
+    slug: `eq.${slug}`,
+    status: "eq.published",
+    limit: "1",
+  });
+  const response = await fetch(`${url}/rest/v1/blogs?${query}`, {
+    headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+  });
+  const rows = await parseRows(response, "published blog data");
+  return rows.map(blogFromRow).find((blog) => blog !== null) ?? null;
+};
+
 export const getPublicSitemapUrls = async (origin: string) => {
   const { url, anonKey } = publicSupabaseConfig();
   const headers = {
@@ -165,7 +273,7 @@ export const getPublicSitemapUrls = async (origin: string) => {
     status: "eq.published",
     order: "slug.asc",
   });
-  const [profileRows, articleRows] = await Promise.all([
+  const [profileRows, articleRows, blogRows] = await Promise.all([
     fetchAllRows(
       publicProfileEndpoint(url, "get_public_profile_seo"),
       "public profile sitemap data",
@@ -179,9 +287,16 @@ export const getPublicSitemapUrls = async (origin: string) => {
       headers,
       "GET",
     ),
+    fetchAllRows(
+      `${url}/rest/v1/blogs?${articleQuery}`,
+      "published blog sitemap data",
+      headers,
+      "GET",
+    ),
   ]);
   const entries = [
     new URL("/", origin).href,
+    new URL("/blog", origin).href,
     ...profileRows.flatMap((row) => {
       const profile = profileFromRow(row);
       return profile ? [new URL(`/member/${encodeURIComponent(profile.handle)}`, origin).href] : [];
@@ -189,6 +304,10 @@ export const getPublicSitemapUrls = async (origin: string) => {
     ...articleRows.flatMap((row) => {
       const article = isRecord(row) && typeof row.slug === "string" ? row.slug : null;
       return article ? [new URL(`/articles/${encodeURIComponent(article)}`, origin).href] : [];
+    }),
+    ...blogRows.flatMap((row) => {
+      const blog = isRecord(row) && typeof row.slug === "string" ? row.slug : null;
+      return blog ? [new URL(`/blog/${encodeURIComponent(blog)}`, origin).href] : [];
     }),
   ];
   return [...new Set(entries)].sort();

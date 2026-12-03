@@ -68,6 +68,8 @@ const pathActivePage: Record<string, NonNullable<Props["activePage"]>> = {
   "/admin/ai-usage": "admin",
   "/admin/health": "admin",
   "/admin/analytics": "admin",
+  "/admin/blogs": "admin",
+  "/admin/user-activity": "admin",
 };
 const selectedPage = activePage === "none"
   ? pathActivePage[Astro.url.pathname] ?? "none"
@@ -213,6 +215,8 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
                 <a id="admin-ai-usage-link" href="/admin/ai-usage" aria-current={isActivePage("admin") && Astro.url.pathname === "/admin/ai-usage" ? "page" : undefined} hidden>AI usage</a>
                 <a id="admin-health-link" href="/admin/health" aria-current={isActivePage("admin") && Astro.url.pathname === "/admin/health" ? "page" : undefined} hidden>System health</a>
                 <a id="admin-analytics-link" href="/admin/analytics" aria-current={isActivePage("admin") && Astro.url.pathname === "/admin/analytics" ? "page" : undefined} hidden>Analytics</a>
+                <a id="admin-blogs-link" href="/admin/blogs" aria-current={isActivePage("admin") && Astro.url.pathname === "/admin/blogs" ? "page" : undefined} hidden>Blog engine</a>
+                <a id="admin-user-activity-link" href="/admin/user-activity" aria-current={isActivePage("admin") && Astro.url.pathname === "/admin/user-activity" ? "page" : undefined} hidden>User activity</a>
               </section>
             </div>
           </details>
@@ -347,6 +351,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
   import { subscribeWithRetry } from "../lib/realtime";
   import { getXpProgress } from "../lib/xp";
   import { setAvatarElement } from "../lib/avatar";
+  import { logUserActivity } from "../lib/user-activity";
 
   const badge = document.querySelector<HTMLSpanElement>("#profile-request-badge");
   const notificationBadge = document.querySelector<HTMLSpanElement>("#notification-count-badge");
@@ -362,6 +367,8 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
   const adminAIUsageLink = document.querySelector<HTMLAnchorElement>("#admin-ai-usage-link");
   const adminHealthLink = document.querySelector<HTMLAnchorElement>("#admin-health-link");
   const adminAnalyticsLink = document.querySelector<HTMLAnchorElement>("#admin-analytics-link");
+  const adminBlogsLink = document.querySelector<HTMLAnchorElement>("#admin-blogs-link");
+  const adminUserActivityLink = document.querySelector<HTMLAnchorElement>("#admin-user-activity-link");
   const feedAdminTools = document.querySelector<HTMLElement>("#feed-admin-tools");
   const leftSidebar = document.querySelector<HTMLElement>("#feed-sidebar-left");
   const mobileMenuButton = document.querySelector<HTMLButtonElement>("#feed-mobile-menu-button");
@@ -380,7 +387,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
     !badge || !notificationBadge || !messageBadge || !liveStatus || !xpLevelToast ||
     !accountXp || !accountXpBar || !accountXpFill ||
     !adminReportsLink || !adminAuditLink || !adminVerifyLink || !adminAIUsageLink || !adminHealthLink ||
-    !adminAnalyticsLink ||
+    !adminAnalyticsLink || !adminBlogsLink || !adminUserActivityLink ||
     !leftSidebar || !mobileMenuButton || !mobileMenuCloseButton || !mobileMenuBackdrop ||
     !accountName || !accountHandle || accountAvatars.length === 0
   ) {
@@ -487,6 +494,61 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
   }
 
   const client = supabase;
+  let latestActivityAccessToken: string | null = null;
+  if (client) {
+    const { data: authState } = client.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        const accessToken = latestActivityAccessToken;
+        latestActivityAccessToken = null;
+        if (accessToken) void logUserActivity("logout", undefined, accessToken);
+      } else if (session?.access_token) {
+        latestActivityAccessToken = session.access_token;
+      }
+    });
+    window.addEventListener("pagehide", () => void authState.subscription.unsubscribe(), { once: true });
+
+    const pageForPath = (path: string) => {
+      const exactPages: Record<string, string> = {
+        "/social": "Home",
+        "/explore": "Explore",
+        "/search": "Search",
+        "/tea-room": "Tea Room",
+        "/arcade": "Arcade",
+        "/messages": "Messages",
+        "/reels": "Reels",
+        "/groups": "Groups",
+        "/jobs": "Jobs",
+        "/articles": "Articles",
+        "/events": "Events",
+        "/notifications": "Notifications",
+        "/saved": "Saved",
+        "/blog": "Journal",
+        "/profile": "Profile",
+        "/member": "Profile",
+      };
+      if (path.startsWith("/groups/")) return "Groups";
+      if (path.startsWith("/articles/")) return "Articles";
+      if (path.startsWith("/blog/")) return "Journal";
+      return exactPages[path] ?? null;
+    };
+    const activityPage = pageForPath(window.location.pathname);
+    if (activityPage) {
+      void logUserActivity("view_page", activityPage);
+      const sendPresence = () => {
+        if (!document.hidden) void logUserActivity("presence_ping", activityPage);
+      };
+      const presenceTimer = window.setInterval(sendPresence, 60_000);
+      const onVisibilityChange = () => {
+        if (!document.hidden) sendPresence();
+      };
+      document.addEventListener("visibilitychange", onVisibilityChange);
+      window.addEventListener("pagehide", () => {
+        window.clearInterval(presenceTimer);
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+      }, { once: true });
+    }
+  }
+
   logoutButtons.forEach((button) => {
     button.addEventListener("click", async () => {
       if (!client) {
@@ -651,6 +713,8 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
         adminAIUsageLink.hidden = isAdmin !== true;
         adminHealthLink.hidden = isAdmin !== true;
         adminAnalyticsLink.hidden = isAdmin !== true;
+        adminBlogsLink.hidden = isAdmin !== true;
+        adminUserActivityLink.hidden = isAdmin !== true;
         if (feedAdminTools) feedAdminTools.hidden = isAdmin !== true;
       };
 

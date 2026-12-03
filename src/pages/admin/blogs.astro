@@ -1,0 +1,517 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Blog management"
+  description="Review, preview, and manage AI-generated iConi Journal articles."
+  activePage="admin"
+>
+  <main class="social-main admin-blogs">
+    <header class="social-intro">
+      <p class="social-kicker">iConi administration</p>
+      <h1>Blog engine.</h1>
+      <p>Review generated articles, preview drafts, and publish new search-friendly content.</p>
+    </header>
+    <p id="admin-blogs-status" class="feed-status" role="status" aria-live="polite">
+      Checking administrator access…
+    </p>
+    <section id="admin-blogs-panel" class="feed-card admin-blogs-panel" hidden>
+      <div class="admin-blogs-toolbar">
+        <div>
+          <h2>Generated articles</h2>
+          <p id="admin-blogs-count">Loading articles…</p>
+        </div>
+        <button id="admin-blogs-generate" class="primary-button" type="button">
+          Generate article
+        </button>
+      </div>
+      <ul id="admin-blogs-list" class="admin-blogs-list" aria-label="Generated blog articles"></ul>
+      <button id="admin-blogs-load-more" class="secondary-button admin-blogs-load-more" type="button" hidden>
+        Load older articles
+      </button>
+    </section>
+    <dialog id="admin-blogs-preview" class="admin-blogs-dialog" aria-labelledby="admin-blogs-preview-title">
+      <div class="admin-blogs-dialog-header">
+        <h2 id="admin-blogs-preview-title"></h2>
+        <button id="admin-blogs-preview-close" class="secondary-button" type="button">Close</button>
+      </div>
+      <div id="admin-blogs-preview-content" class="article-markdown"></div>
+    </dialog>
+  </main>
+</SocialLayout>
+
+<script>
+  import DOMPurify from "dompurify";
+  import { marked } from "marked";
+  import { supabase } from "../../lib/supabase";
+
+  interface AdminBlog {
+    id: string;
+    title: string;
+    slug: string;
+    meta_description: string;
+    content_md: string;
+    status: "draft" | "published";
+    published_at: string | null;
+    created_at: string;
+  }
+
+  const status = document.querySelector<HTMLParagraphElement>("#admin-blogs-status");
+  const panel = document.querySelector<HTMLElement>("#admin-blogs-panel");
+  const count = document.querySelector<HTMLElement>("#admin-blogs-count");
+  const list = document.querySelector<HTMLUListElement>("#admin-blogs-list");
+  const loadMoreButton = document.querySelector<HTMLButtonElement>("#admin-blogs-load-more");
+  const generateButton = document.querySelector<HTMLButtonElement>("#admin-blogs-generate");
+  const previewDialog = document.querySelector<HTMLDialogElement>("#admin-blogs-preview");
+  const previewTitle = document.querySelector<HTMLHeadingElement>("#admin-blogs-preview-title");
+  const previewContent = document.querySelector<HTMLElement>("#admin-blogs-preview-content");
+  const previewClose = document.querySelector<HTMLButtonElement>("#admin-blogs-preview-close");
+
+  if (!status || !panel || !count || !list || !loadMoreButton || !generateButton || !previewDialog || !previewTitle || !previewContent || !previewClose) {
+    throw new Error("The blog administration page could not be initialized.");
+  }
+
+  const setStatus = (message: string, isError = false) => {
+    status.textContent = message;
+    status.dataset.kind = isError ? "error" : "info";
+    status.hidden = !message;
+  };
+
+  const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value);
+
+  const parseBlog = (value: unknown): AdminBlog | null => {
+    if (
+      !isRecord(value)
+      || typeof value.id !== "string"
+      || typeof value.title !== "string"
+      || typeof value.slug !== "string"
+      || typeof value.meta_description !== "string"
+      || typeof value.content_md !== "string"
+      || (value.status !== "draft" && value.status !== "published")
+      || (typeof value.published_at !== "string" && value.published_at !== null)
+      || typeof value.created_at !== "string"
+    ) return null;
+    return {
+      id: value.id,
+      title: value.title,
+      slug: value.slug,
+      meta_description: value.meta_description,
+      content_md: value.content_md,
+      status: value.status,
+      published_at: value.published_at,
+      created_at: value.created_at,
+    };
+  };
+
+  const errorMessage = (error: unknown) =>
+    isRecord(error) && typeof error.message === "string"
+      ? error.message
+      : "Something went wrong. Please try again.";
+
+  const formatDate = (value: string) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? "Date unavailable"
+      : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(date);
+  };
+
+  const createActionButton = (label: string, className: string, action: () => void) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = className;
+    button.textContent = label;
+    button.addEventListener("click", action);
+    return button;
+  };
+
+  const renderBlogs = (blogs: AdminBlog[]) => {
+    list.replaceChildren();
+    count.textContent = `${blogs.length} article${blogs.length === 1 ? "" : "s"} loaded`;
+    if (!blogs.length) {
+      const empty = document.createElement("li");
+      empty.className = "admin-blogs-empty";
+      empty.textContent = "No generated articles yet. Create the first one when you're ready.";
+      list.append(empty);
+      return;
+    }
+
+    for (const blog of blogs) {
+      const item = document.createElement("li");
+      item.className = "admin-blog-row";
+      const main = document.createElement("div");
+      main.className = "admin-blog-copy";
+      const heading = document.createElement("h3");
+      heading.textContent = blog.title;
+      const description = document.createElement("p");
+      description.textContent = blog.meta_description;
+      const date = document.createElement("time");
+      date.dateTime = blog.created_at;
+      date.textContent = `${blog.status === "published" ? "Published" : "Created"} ${formatDate(blog.published_at ?? blog.created_at)}`;
+      main.append(heading, description, date);
+
+      const actions = document.createElement("div");
+      actions.className = "admin-blog-actions";
+      const badge = document.createElement("span");
+      badge.className = `admin-blog-status admin-blog-status-${blog.status}`;
+      badge.textContent = blog.status;
+      const preview = createActionButton("Preview", "secondary-button", () => {
+        previewTitle.textContent = blog.title;
+        void (async () => {
+          const html = await marked.parse(blog.content_md);
+          previewContent.innerHTML = DOMPurify.sanitize(html);
+          previewDialog.showModal();
+        })().catch((error: unknown) => {
+          console.error("Could not render the blog preview:", error);
+          setStatus(`Could not render this article preview: ${errorMessage(error)}`, true);
+        });
+      });
+      actions.append(badge, preview);
+
+      if (blog.status === "published") {
+        const view = document.createElement("a");
+        view.className = "secondary-button admin-blog-view";
+        view.href = `/blog/${encodeURIComponent(blog.slug)}`;
+        view.textContent = "Open";
+        view.target = "_blank";
+        view.rel = "noopener noreferrer";
+        actions.append(view);
+      }
+
+      actions.append(createActionButton("Delete", "secondary-button admin-blog-delete", () => {
+        void deleteBlog(blog);
+      }));
+      item.append(main, actions);
+      list.append(item);
+    }
+  };
+
+  let blogs: AdminBlog[] = [];
+  let isLoading = false;
+  let isLoadingBlogs = false;
+  let hasMoreBlogs = false;
+  let nextOffset = 0;
+  const pageSize = 50;
+
+  const loadBlogs = async (reset = true) => {
+    if (!supabase) {
+      setStatus("Blog management is unavailable because Supabase is not configured.", true);
+      return;
+    }
+    if (isLoadingBlogs || (!reset && !hasMoreBlogs)) return;
+    isLoadingBlogs = true;
+    loadMoreButton.disabled = true;
+    if (reset) {
+      blogs = [];
+      nextOffset = 0;
+      hasMoreBlogs = false;
+      loadMoreButton.hidden = true;
+    }
+    try {
+      const { data, error } = await supabase
+        .from("blogs")
+        .select("id,title,slug,meta_description,content_md,status,published_at,created_at")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(nextOffset, nextOffset + pageSize - 1);
+      if (error) throw error;
+      if (!Array.isArray(data)) throw new Error("The blog list returned an unexpected response.");
+      const parsedBlogs = data.map(parseBlog);
+      if (parsedBlogs.some((blog) => blog === null)) throw new Error("The blog list contained invalid article data.");
+      const pageBlogs = parsedBlogs.filter((blog): blog is AdminBlog => blog !== null);
+      blogs = [...blogs, ...pageBlogs];
+      nextOffset += pageBlogs.length;
+      hasMoreBlogs = pageBlogs.length === pageSize;
+      renderBlogs(blogs);
+      loadMoreButton.hidden = !hasMoreBlogs;
+      panel.hidden = false;
+      setStatus("");
+    } finally {
+      isLoadingBlogs = false;
+      loadMoreButton.disabled = false;
+    }
+  };
+
+  const deleteBlog = async (blog: AdminBlog) => {
+    if (!supabase || !window.confirm(`Delete "${blog.title}"? This cannot be undone.`)) return;
+    try {
+      const { error } = await supabase.from("blogs").delete().eq("id", blog.id);
+      if (error) throw error;
+      blogs = blogs.filter((item) => item.id !== blog.id);
+      nextOffset = Math.max(0, nextOffset - 1);
+      renderBlogs(blogs);
+      setStatus("Article deleted.");
+    } catch (error) {
+      console.error("Could not delete the blog:", error);
+      setStatus(`Could not delete the article: ${errorMessage(error)}`, true);
+    }
+  };
+
+  const initialize = async () => {
+    if (!supabase) {
+      setStatus("Blog management is unavailable because Supabase is not configured.", true);
+      return;
+    }
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      window.location.replace("/login?next=%2Fadmin%2Fblogs");
+      return;
+    }
+    const { data: isAdmin, error: adminError } = await supabase.rpc("is_admin");
+    if (adminError) throw adminError;
+    if (isAdmin !== true) {
+      setStatus("403 — Administrator access is required to manage blogs.", true);
+      return;
+    }
+    await loadBlogs();
+  };
+
+  generateButton.addEventListener("click", async () => {
+    if (!supabase || isLoading) return;
+    isLoading = true;
+    generateButton.disabled = true;
+    generateButton.textContent = "Generating…";
+    setStatus("Creating and publishing a new article. This can take up to a minute.");
+    try {
+      const { data, error } = await supabase.functions.invoke("generate-blog", { body: {} });
+      if (error) throw error;
+      if (!isRecord(data) || typeof data.message !== "string") {
+        throw new Error("The blog generator returned an unexpected response.");
+      }
+      await loadBlogs();
+      setStatus(data.message);
+    } catch (error) {
+      console.error("Could not generate a blog:", error);
+      setStatus(`Could not generate an article: ${errorMessage(error)}`, true);
+    } finally {
+      isLoading = false;
+      generateButton.disabled = false;
+      generateButton.textContent = "Generate article";
+    }
+  });
+
+  loadMoreButton.addEventListener("click", () => {
+    void loadBlogs(false).catch((error: unknown) => {
+      console.error("Could not load older blogs:", error);
+      setStatus(`Could not load older articles: ${errorMessage(error)}`, true);
+    });
+  });
+
+  previewClose.addEventListener("click", () => previewDialog.close());
+  previewDialog.addEventListener("click", (event) => {
+    if (event.target === previewDialog) previewDialog.close();
+  });
+
+  void initialize().catch((error: unknown) => {
+    console.error("Could not initialize blog administration:", error);
+    setStatus(`Could not load blog management: ${errorMessage(error)}`, true);
+  });
+</script>
+
+<style>
+  .admin-blogs {
+    max-width: 1080px;
+  }
+
+  .admin-blogs-panel {
+    padding: clamp(18px, 3vw, 30px);
+  }
+
+  .admin-blogs-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .admin-blogs-toolbar h2 {
+    margin: 0;
+    color: #202b42;
+    font-size: 1.25rem;
+  }
+
+  .admin-blogs-toolbar p {
+    margin: 5px 0 0;
+    color: #748097;
+    font-size: 0.9rem;
+  }
+
+  .admin-blogs-toolbar .primary-button {
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 12px;
+    background: #4163e8;
+    color: white;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .admin-blogs-toolbar .primary-button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+  }
+
+  .admin-blogs-list {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .admin-blogs-load-more {
+    display: block;
+    min-height: 40px;
+    margin: 18px auto 0;
+    padding: 0 16px;
+    border: 1px solid #dfe4ee;
+    border-radius: 10px;
+    background: white;
+    color: #394761;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .admin-blogs-load-more[hidden] {
+    display: none;
+  }
+
+  .admin-blog-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 18px;
+    border: 1px solid #e8ebf2;
+    border-radius: 16px;
+    background: #fff;
+  }
+
+  .admin-blog-copy {
+    min-width: 0;
+  }
+
+  .admin-blog-copy h3 {
+    margin: 0 0 6px;
+    color: #202b42;
+    font-size: 1rem;
+  }
+
+  .admin-blog-copy p {
+    margin: 0 0 8px;
+    color: #68748a;
+    line-height: 1.5;
+  }
+
+  .admin-blog-copy time {
+    color: #8791a3;
+    font-size: 0.82rem;
+  }
+
+  .admin-blog-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .admin-blog-status {
+    border-radius: 999px;
+    padding: 5px 9px;
+    background: #f0f2f7;
+    color: #5f6b82;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: capitalize;
+  }
+
+  .admin-blog-status-published {
+    background: #e8f7ef;
+    color: #167447;
+  }
+
+  .admin-blog-actions .secondary-button {
+    min-height: 34px;
+    padding: 0 11px;
+    border: 1px solid #e0e5ef;
+    border-radius: 9px;
+    background: white;
+    color: #394761;
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .admin-blog-actions .admin-blog-delete {
+    color: #b42332;
+  }
+
+  .admin-blogs-empty {
+    padding: 28px;
+    border: 1px dashed #dce2ed;
+    border-radius: 14px;
+    color: #68748a;
+    text-align: center;
+  }
+
+  .admin-blogs-dialog {
+    width: min(840px, calc(100vw - 32px));
+    max-height: min(84vh, 900px);
+    overflow: auto;
+    padding: 26px;
+    border: 1px solid #e5e9f1;
+    border-radius: 20px;
+    color: #29364d;
+    box-shadow: 0 24px 80px rgb(22 32 52 / 25%);
+  }
+
+  .admin-blogs-dialog::backdrop {
+    background: rgb(17 24 39 / 55%);
+    backdrop-filter: blur(4px);
+  }
+
+  .admin-blogs-dialog-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .admin-blogs-dialog-header h2 {
+    margin: 0;
+    color: #202b42;
+  }
+
+  .admin-blogs-dialog-header button {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid #dfe4ee;
+    border-radius: 9px;
+    background: white;
+    color: #394761;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  @media (max-width: 700px) {
+    .admin-blogs-toolbar,
+    .admin-blog-row {
+      align-items: stretch;
+      flex-direction: column;
+    }
+
+    .admin-blog-actions {
+      justify-content: flex-start;
+    }
+  }
+</style>

@@ -1,0 +1,266 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+import { getPublishedBlogBySlug } from "../../lib/public-seo";
+import { renderBlogMarkdown } from "../../lib/blog-markdown";
+
+const { slug } = Astro.params;
+if (!slug) throw new Error("A blog URL is required.");
+let blog = null;
+let hasLoadError = false;
+try {
+  blog = await getPublishedBlogBySlug(slug);
+} catch (error) {
+  hasLoadError = true;
+  console.error(`Could not load blog "${slug}":`, error);
+  Astro.response.status = 503;
+}
+if (!blog && !hasLoadError) Astro.response.status = 404;
+
+const title = blog?.title ?? (hasLoadError ? "Journal temporarily unavailable" : "Article not found");
+const description = blog?.meta_description ?? (hasLoadError
+  ? "The iConi Journal is temporarily unavailable."
+  : "This iConi Journal article could not be found.");
+const canonical = new URL(`/blog/${encodeURIComponent(slug)}`, Astro.site).href;
+const fallbackImage = new URL("/og-iconi-banner.png", Astro.site).href;
+const cover = blog?.cover_image_url
+  ? (() => {
+      try {
+        const url = new URL(blog.cover_image_url, Astro.site);
+        return url.protocol === "https:" || url.protocol === "http:" ? url.href : fallbackImage;
+      } catch {
+        return fallbackImage;
+      }
+    })()
+  : fallbackImage;
+const schema = blog
+  ? {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Article",
+          headline: blog.title,
+          description: blog.meta_description,
+          image: cover,
+          datePublished: blog.published_at,
+          dateModified: blog.published_at,
+          author: { "@type": "Organization", name: "iConi Editorial" },
+          publisher: {
+            "@type": "Organization",
+            name: "iConi",
+            url: Astro.site?.href,
+            logo: { "@type": "ImageObject", url: fallbackImage },
+          },
+          mainEntityOfPage: canonical,
+          keywords: blog.keywords.join(", "),
+        },
+        ...(blog.faq.length
+          ? [{
+              "@type": "FAQPage",
+              mainEntity: blog.faq.map(({ question, answer }) => ({
+                "@type": "Question",
+                name: question,
+                acceptedAnswer: { "@type": "Answer", text: answer },
+              })),
+            }]
+          : []),
+      ],
+    }
+  : undefined;
+const articleHtml = blog ? await renderBlogMarkdown(blog.content_md) : "";
+---
+
+<SocialLayout
+  title={title}
+  description={description}
+  robots={blog ? "index, follow" : "noindex, nofollow"}
+  ogTitle={`${title} | iConi`}
+  ogDescription={description}
+  ogImage={cover}
+  ogUrl={canonical}
+  ogType="article"
+  structuredData={schema}
+>
+  <main class="social-main blog-reading">
+    <a class="job-back-link" href="/blog">← Back to the iConi Journal</a>
+    {blog ? (
+      <article class="feed-card blog-article">
+        <header class="blog-article-header">
+          <p class="social-kicker">The iConi Journal</p>
+          <h1>{blog.title}</h1>
+          <p class="blog-article-description">{blog.meta_description}</p>
+          <time datetime={blog.published_at}>
+            {new Intl.DateTimeFormat("en-IN", { dateStyle: "long" }).format(new Date(blog.published_at))}
+          </time>
+        </header>
+        {blog.cover_image_url && (
+          <img class="blog-cover" src={cover} alt="" loading="lazy" decoding="async" />
+        )}
+        <div class="article-markdown blog-markdown" set:html={articleHtml} />
+        <footer class="blog-article-cta">
+          <p>Make room for more meaningful connections.</p>
+          <a class="primary-button" href="/signup">Join iConi</a>
+        </footer>
+      </article>
+    ) : hasLoadError ? (
+      <section class="feed-card blog-not-found">
+        <h1>The Journal is taking a breather.</h1>
+        <p>Please try again shortly.</p>
+        <a class="primary-button" href="/blog">Back to the Journal</a>
+      </section>
+    ) : (
+      <section class="feed-card blog-not-found">
+        <h1>We couldn't find that article.</h1>
+        <p>It may have moved or is not published yet.</p>
+        <a class="primary-button" href="/blog">Explore the Journal</a>
+      </section>
+    )}
+  </main>
+</SocialLayout>
+
+<style>
+  .blog-reading {
+    max-width: 900px;
+    padding-block: 24px 70px;
+  }
+
+  .blog-article {
+    overflow: hidden;
+    margin-top: 18px;
+    padding: clamp(22px, 5vw, 60px);
+    border: 1px solid #e7eaf1;
+    border-radius: 26px;
+    box-shadow: 0 20px 64px rgb(27 43 78 / 8%);
+  }
+
+  .blog-article-header {
+    max-width: 740px;
+    margin: 0 auto 32px;
+  }
+
+  .blog-article-header h1 {
+    margin: 10px 0 14px;
+    color: #182238;
+    font-size: clamp(2rem, 5.2vw, 3.65rem);
+    letter-spacing: -0.06em;
+    line-height: 1.08;
+  }
+
+  .blog-article-description {
+    color: #5f6b82;
+    font-size: 1.13rem;
+    line-height: 1.7;
+  }
+
+  .blog-article-header time {
+    display: block;
+    margin-top: 20px;
+    color: #7b8498;
+    font-size: 0.9rem;
+  }
+
+  .blog-cover {
+    display: block;
+    width: 100%;
+    max-height: 420px;
+    margin: 0 auto 38px;
+    border-radius: 18px;
+    object-fit: cover;
+  }
+
+  .blog-markdown {
+    max-width: 740px;
+    margin: 0 auto;
+    color: #364258;
+    font-size: 1.04rem;
+    line-height: 1.85;
+    overflow-wrap: anywhere;
+  }
+
+  .blog-markdown :global(h2) {
+    margin: 2.2em 0 0.7em;
+    color: #182238;
+    font-size: clamp(1.45rem, 3vw, 1.9rem);
+    letter-spacing: -0.04em;
+    line-height: 1.25;
+  }
+
+  .blog-markdown :global(h3) {
+    margin: 1.8em 0 0.6em;
+    color: #24324c;
+    font-size: 1.25rem;
+  }
+
+  .blog-markdown :global(ul),
+  .blog-markdown :global(ol) {
+    padding-left: 1.35em;
+  }
+
+  .blog-markdown :global(li) {
+    margin: 0.45em 0;
+    padding-left: 0.25em;
+  }
+
+  .blog-markdown :global(blockquote) {
+    margin: 1.5em 0;
+    padding: 0.25em 0 0.25em 1.2em;
+    border-left: 3px solid #7288f5;
+    color: #586681;
+  }
+
+  .blog-markdown :global(a) {
+    color: #3158d7;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  .blog-markdown :global(code) {
+    border-radius: 5px;
+    padding: 0.12em 0.35em;
+    background: #f0f3f9;
+    font-size: 0.9em;
+  }
+
+  .blog-article-cta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    max-width: 740px;
+    margin: 48px auto 0;
+    padding-top: 26px;
+    border-top: 1px solid #e8ebf2;
+  }
+
+  .blog-article-cta p {
+    margin: 0;
+    color: #4f5c73;
+    font-weight: 600;
+  }
+
+  .blog-article-cta .primary-button,
+  .blog-not-found .primary-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 12px;
+    background: #4163e8;
+    color: white;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .blog-not-found {
+    margin-top: 18px;
+    padding: 36px;
+    text-align: center;
+  }
+
+  @media (max-width: 560px) {
+    .blog-article-cta {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+  }
+</style>

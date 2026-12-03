@@ -67,7 +67,11 @@ test("styles Explore cards, hashtags, and section spacing for the light theme", 
     "Privacy Policy",
   ]);
   await expect(page.locator(".site-footer-copyright")).toHaveText("© 2026 iConi.in. All rights reserved.");
-  await expect(page.locator(".site-footer-attribution")).toHaveText("Built by Rdelab Technologies");
+  await expect(page.locator(".site-footer-attribution")).toHaveText("Rdelab Technologies");
+  await expect(page.locator(".site-footer-meta")).toHaveCSS("display", "flex");
+  await expect(page.locator(".site-footer-meta")).toHaveCSS("justify-content", "center");
+  await expect(page.locator(".site-footer-meta")).toContainText("•");
+  await expect(page.locator(".site-footer-meta")).toHaveCSS("font-size", "14px");
   await expect(page.locator(".site-footer-links")).toHaveCSS("font-size", "14px");
   await expect(page.locator(".site-footer-links a").first()).toHaveCSS("color", "rgb(107, 114, 128)");
   await expect(page.locator('section[aria-labelledby="top-posts-heading"]')).toHaveCSS("row-gap", "16px");

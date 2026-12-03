@@ -1,0 +1,784 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="User activity"
+  description="Review recent, privacy-conscious user journeys on iConi."
+  activePage="admin"
+>
+  <main class="social-main admin-user-activity">
+    <header class="social-intro">
+      <p class="social-kicker">iConi administration</p>
+      <h1>User activity.</h1>
+      <p>A live, high-level view of how members move through the community.</p>
+    </header>
+
+    <p id="user-activity-status" class="feed-status" role="status" aria-live="polite">
+      Checking administrator access…
+    </p>
+
+    <section id="user-activity-panel" hidden>
+      <section class="feed-card activity-online-card" aria-labelledby="activity-online-heading">
+        <div class="activity-section-heading">
+          <div>
+            <p class="social-kicker">Right now</p>
+            <h2 id="activity-online-heading">Around iConi</h2>
+          </div>
+          <span id="activity-online-count" class="activity-online-count">0 online</span>
+        </div>
+        <ul id="activity-online-list" class="activity-online-list" aria-live="polite"></ul>
+      </section>
+
+      <section class="feed-card activity-feed-card" aria-labelledby="activity-feed-heading">
+        <div class="activity-section-heading">
+          <div>
+            <p class="social-kicker">Recent journeys</p>
+            <h2 id="activity-feed-heading">Activity feed</h2>
+          </div>
+          <button id="activity-refresh" class="secondary-button activity-refresh" type="button">Refresh</button>
+        </div>
+
+        <form id="activity-filters" class="activity-filters">
+          <label>
+            User ID
+            <input id="activity-user-filter" name="user_id" type="text" inputmode="text" autocomplete="off" placeholder="Exact UUID" />
+          </label>
+          <label>
+            Action
+            <select id="activity-action-filter" name="action_type">
+              <option value="">All actions</option>
+              <option value="login">Sign in</option>
+              <option value="view_page">Page viewed</option>
+              <option value="create_post">Post created</option>
+              <option value="join_group">Joined a group</option>
+              <option value="request_group_access">Requested group access</option>
+              <option value="logout">Sign out</option>
+            </select>
+          </label>
+          <label>
+            Date
+            <input id="activity-date-filter" name="date" type="date" />
+          </label>
+          <div class="activity-filter-actions">
+            <button class="primary-button" type="submit">Apply filters</button>
+            <button id="activity-clear-filters" class="secondary-button" type="button">Clear</button>
+          </div>
+        </form>
+
+        <ul id="activity-feed-list" class="activity-feed-list" aria-label="Recent user activity"></ul>
+        <p id="activity-feed-empty" class="activity-empty" hidden>No matching activity yet. Try another filter.</p>
+      </section>
+    </section>
+
+    <dialog id="activity-journey-dialog" class="activity-journey-dialog" aria-labelledby="activity-journey-title">
+      <header class="activity-journey-header">
+        <div>
+          <p class="social-kicker">Member timeline</p>
+          <h2 id="activity-journey-title">User journey</h2>
+        </div>
+        <button id="activity-journey-close" class="secondary-button" type="button">Close</button>
+      </header>
+      <p id="activity-journey-status" class="activity-journey-status" role="status" aria-live="polite"></p>
+      <ol id="activity-journey-list" class="activity-journey-list"></ol>
+    </dialog>
+  </main>
+</SocialLayout>
+
+<script>
+  import { supabase } from "../../lib/supabase";
+
+  interface ActivityItem {
+    log_id: string;
+    user_id: string;
+    username: string | null;
+    display_name: string;
+    action_type: string;
+    metadata: { page?: string };
+    ip_address: string | null;
+    created_at: string;
+    is_online: boolean;
+  }
+
+  interface OnlineUser {
+    user_id: string;
+    username: string | null;
+    display_name: string;
+    current_page: string;
+    last_seen_at: string;
+    ip_address: string | null;
+  }
+
+  const status = document.querySelector<HTMLParagraphElement>("#user-activity-status");
+  const panel = document.querySelector<HTMLElement>("#user-activity-panel");
+  const onlineList = document.querySelector<HTMLUListElement>("#activity-online-list");
+  const onlineCount = document.querySelector<HTMLElement>("#activity-online-count");
+  const feedList = document.querySelector<HTMLUListElement>("#activity-feed-list");
+  const feedEmpty = document.querySelector<HTMLParagraphElement>("#activity-feed-empty");
+  const filterForm = document.querySelector<HTMLFormElement>("#activity-filters");
+  const userFilter = document.querySelector<HTMLInputElement>("#activity-user-filter");
+  const actionFilter = document.querySelector<HTMLSelectElement>("#activity-action-filter");
+  const dateFilter = document.querySelector<HTMLInputElement>("#activity-date-filter");
+  const clearFiltersButton = document.querySelector<HTMLButtonElement>("#activity-clear-filters");
+  const refreshButton = document.querySelector<HTMLButtonElement>("#activity-refresh");
+  const journeyDialog = document.querySelector<HTMLDialogElement>("#activity-journey-dialog");
+  const journeyTitle = document.querySelector<HTMLHeadingElement>("#activity-journey-title");
+  const journeyStatus = document.querySelector<HTMLParagraphElement>("#activity-journey-status");
+  const journeyList = document.querySelector<HTMLOListElement>("#activity-journey-list");
+  const journeyClose = document.querySelector<HTMLButtonElement>("#activity-journey-close");
+
+  if (
+    !status || !panel || !onlineList || !onlineCount || !feedList || !feedEmpty || !filterForm
+    || !userFilter || !actionFilter || !dateFilter || !clearFiltersButton || !refreshButton
+    || !journeyDialog || !journeyTitle || !journeyStatus || !journeyList || !journeyClose
+  ) throw new Error("The user activity dashboard could not be initialized.");
+
+  const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value);
+
+  const parseActivity = (value: unknown): ActivityItem | null => {
+    if (
+      !isRecord(value)
+      || typeof value.log_id !== "string"
+      || typeof value.user_id !== "string"
+      || (typeof value.username !== "string" && value.username !== null)
+      || typeof value.display_name !== "string"
+      || typeof value.action_type !== "string"
+      || !isRecord(value.metadata)
+      || (typeof value.metadata.page !== "string" && value.metadata.page !== undefined)
+      || (typeof value.ip_address !== "string" && value.ip_address !== null)
+      || typeof value.created_at !== "string"
+      || !Number.isFinite(Date.parse(value.created_at))
+      || typeof value.is_online !== "boolean"
+    ) return null;
+    return {
+      log_id: value.log_id,
+      user_id: value.user_id,
+      username: value.username,
+      display_name: value.display_name,
+      action_type: value.action_type,
+      metadata: value.metadata,
+      ip_address: value.ip_address,
+      created_at: value.created_at,
+      is_online: value.is_online,
+    };
+  };
+
+  const parseOnlineUser = (value: unknown): OnlineUser | null => {
+    if (
+      !isRecord(value)
+      || typeof value.user_id !== "string"
+      || (typeof value.username !== "string" && value.username !== null)
+      || typeof value.display_name !== "string"
+      || typeof value.current_page !== "string"
+      || typeof value.last_seen_at !== "string"
+      || !Number.isFinite(Date.parse(value.last_seen_at))
+      || (typeof value.ip_address !== "string" && value.ip_address !== null)
+    ) return null;
+    return {
+      user_id: value.user_id,
+      username: value.username,
+      display_name: value.display_name,
+      current_page: value.current_page,
+      last_seen_at: value.last_seen_at,
+      ip_address: value.ip_address,
+    };
+  };
+
+  const errorMessage = (error: unknown) =>
+    isRecord(error) && typeof error.message === "string"
+      ? error.message
+      : "Something went wrong. Please try again.";
+
+  const setStatus = (message: string, isError = false) => {
+    status.textContent = message;
+    status.dataset.kind = isError ? "error" : "info";
+    status.hidden = !message;
+  };
+
+  const timeFormat = new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+  const formatTime = (date: string) => timeFormat.format(new Date(date));
+  const memberName = (user: Pick<ActivityItem, "username" | "display_name"> | Pick<OnlineUser, "username" | "display_name">) =>
+    user.username ? `@${user.username}` : user.display_name;
+
+  const actionDescription = (item: ActivityItem) => {
+    switch (item.action_type) {
+      case "login": return "signed in";
+      case "view_page": return `visited ${item.metadata.page ?? "a page"}`;
+      case "create_post": return "created a post";
+      case "join_group": return "joined a group";
+      case "request_group_access": return "requested access to a group";
+      case "logout": return "signed out";
+      default: return "was active";
+    }
+  };
+
+  const actionLabel = (action: string) => {
+    switch (action) {
+      case "login": return "Sign in";
+      case "view_page": return "Page viewed";
+      case "create_post": return "Post created";
+      case "join_group": return "Joined a group";
+      case "request_group_access": return "Requested group access";
+      case "logout": return "Sign out";
+      default: return action;
+    }
+  };
+
+  const createNetworkNote = (ipAddress: string | null) => {
+    const note = document.createElement("span");
+    note.className = "activity-network";
+    note.textContent = ipAddress ? `Approx. network ${ipAddress}` : "Network unavailable";
+    return note;
+  };
+
+  const openJourney = async (item: ActivityItem) => {
+    if (!supabase) return;
+    journeyTitle.textContent = `Journey for ${memberName(item)}`;
+    journeyStatus.textContent = "Putting the recent stops in order…";
+    journeyList.replaceChildren();
+    journeyDialog.showModal();
+    try {
+      const { data, error } = await supabase.rpc("admin_list_user_activity", {
+        p_user_id: item.user_id,
+        p_action_type: null,
+        p_since: null,
+        p_before: null,
+        p_limit: 200,
+      });
+      if (error) throw error;
+      if (!Array.isArray(data)) throw new Error("The user journey returned an unexpected response.");
+      const activities = data.map(parseActivity);
+      if (activities.some((activity) => activity === null)) {
+        throw new Error("The user journey contained invalid activity data.");
+      }
+      const steps = activities
+        .filter((activity): activity is ActivityItem => activity !== null)
+        .reverse();
+      journeyList.replaceChildren();
+      if (!steps.length) {
+        journeyStatus.textContent = "There aren't any recorded stops for this member yet.";
+        return;
+      }
+      for (const step of steps) {
+        const row = document.createElement("li");
+        const title = document.createElement("strong");
+        title.textContent = step.action_type === "view_page"
+          ? step.metadata.page ?? "Page viewed"
+          : actionLabel(step.action_type);
+        const time = document.createElement("time");
+        time.dateTime = step.created_at;
+        time.textContent = formatTime(step.created_at);
+        row.append(title, time);
+        journeyList.append(row);
+      }
+      journeyStatus.textContent = "A quick look at the places and moments that made up this visit.";
+    } catch (error) {
+      console.error("Could not load the user journey:", error);
+      journeyStatus.textContent = `Could not load this journey: ${errorMessage(error)}`;
+    }
+  };
+
+  const renderOnlineUsers = (users: OnlineUser[]) => {
+    onlineList.replaceChildren();
+    onlineCount.textContent = `${users.length} online`;
+    if (!users.length) {
+      const empty = document.createElement("li");
+      empty.className = "activity-empty";
+      empty.textContent = "No one has checked in over the last few minutes.";
+      onlineList.append(empty);
+      return;
+    }
+    for (const user of users) {
+      const item = document.createElement("li");
+      item.className = "activity-online-person";
+      const identity = document.createElement("div");
+      identity.className = "activity-online-identity";
+      const name = document.createElement("strong");
+      name.textContent = memberName(user);
+      const location = document.createElement("span");
+      location.textContent = `Looking around ${user.current_page}`;
+      const seen = document.createElement("time");
+      seen.dateTime = user.last_seen_at;
+      seen.textContent = `Active ${formatTime(user.last_seen_at)}`;
+      identity.append(name, location, seen);
+      item.append(identity, createNetworkNote(user.ip_address));
+      onlineList.append(item);
+    }
+  };
+
+  const renderActivity = (activities: ActivityItem[]) => {
+    feedList.replaceChildren();
+    feedEmpty.hidden = activities.length > 0;
+    for (const item of activities) {
+      const row = document.createElement("li");
+      row.className = "activity-feed-item";
+      const copy = document.createElement("div");
+      copy.className = "activity-feed-copy";
+      const line = document.createElement("p");
+      const member = document.createElement("strong");
+      member.textContent = memberName(item);
+      const action = document.createElement("span");
+      action.textContent = ` ${actionDescription(item)}.`;
+      line.append(member, action);
+      const details = document.createElement("div");
+      details.className = "activity-feed-meta";
+      const date = document.createElement("time");
+      date.dateTime = item.created_at;
+      date.textContent = formatTime(item.created_at);
+      details.append(date, createNetworkNote(item.ip_address));
+      if (item.is_online) {
+        const online = document.createElement("span");
+        online.className = "activity-online-indicator";
+        online.textContent = "Online";
+        details.append(online);
+      }
+      copy.append(line, details);
+      const journey = document.createElement("button");
+      journey.type = "button";
+      journey.className = "secondary-button activity-journey-button";
+      journey.textContent = "Journey";
+      journey.addEventListener("click", () => void openJourney(item));
+      row.append(copy, journey);
+      feedList.append(row);
+    }
+  };
+
+  const readFilters = () => {
+    const userId = userFilter.value.trim();
+    if (userId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
+      throw new Error("Enter a complete, valid User ID to filter by member.");
+    }
+    let since: string | null = null;
+    let before: string | null = null;
+    if (dateFilter.value) {
+      const [year, month, day] = dateFilter.value.split("-").map(Number);
+      const start = new Date(year, month - 1, day);
+      const end = new Date(year, month - 1, day + 1);
+      since = start.toISOString();
+      before = end.toISOString();
+    }
+    return {
+      userId: userId || null,
+      actionType: actionFilter.value || null,
+      since,
+      before,
+    };
+  };
+
+  const loadActivity = async () => {
+    if (!supabase) return;
+    try {
+      const filters = readFilters();
+      const { data, error } = await supabase.rpc("admin_list_user_activity", {
+        p_user_id: filters.userId,
+        p_action_type: filters.actionType,
+        p_since: filters.since,
+        p_before: filters.before,
+        p_limit: 100,
+      });
+      if (error) throw error;
+      if (!Array.isArray(data)) throw new Error("The activity feed returned an unexpected response.");
+      const activities = data.map(parseActivity);
+      if (activities.some((activity) => activity === null)) {
+        throw new Error("The activity feed contained invalid data.");
+      }
+      renderActivity(activities.filter((activity): activity is ActivityItem => activity !== null));
+      setStatus("");
+    } catch (error) {
+      console.error("Could not load user activity:", error);
+      setStatus(`Could not load activity: ${errorMessage(error)}`, true);
+    }
+  };
+
+  const loadOnlineUsers = async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase.rpc("admin_get_online_users");
+    if (error) throw error;
+    if (!Array.isArray(data)) throw new Error("The online members list returned an unexpected response.");
+    const users = data.map(parseOnlineUser);
+    if (users.some((user) => user === null)) throw new Error("The online members list contained invalid data.");
+    renderOnlineUsers(users.filter((user): user is OnlineUser => user !== null));
+  };
+
+  const refreshDashboard = async () => {
+    await loadActivity();
+    try {
+      await loadOnlineUsers();
+    } catch (error) {
+      console.error("Could not load online members:", error);
+      setStatus(`Could not refresh online members: ${errorMessage(error)}`, true);
+    }
+  };
+
+  const initialize = async () => {
+    const client = supabase;
+    if (!client) {
+      setStatus("User activity is unavailable because Supabase is not configured.", true);
+      return;
+    }
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      window.location.replace("/login?next=%2Fadmin%2Fuser-activity");
+      return;
+    }
+    const { data: isAdmin, error: adminError } = await client.rpc("is_admin");
+    if (adminError) throw adminError;
+    if (isAdmin !== true) {
+      setStatus("403 — Administrator access is required to view user activity.", true);
+      return;
+    }
+    panel.hidden = false;
+    await refreshDashboard();
+
+    const channel = client
+      .channel("admin-user-activity-live")
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "user_activity_logs",
+      }, (payload) => {
+        const inserted = payload.new;
+        if (isRecord(inserted) && inserted.action_type !== "presence_ping") {
+          void loadActivity();
+        }
+        void loadOnlineUsers().catch((error: unknown) => {
+          console.error("Could not refresh online members:", error);
+        });
+      })
+      .subscribe((subscriptionStatus) => {
+        if (subscriptionStatus === "CHANNEL_ERROR" || subscriptionStatus === "TIMED_OUT") {
+          console.warn(`User activity realtime subscription status: ${subscriptionStatus}`);
+        }
+      });
+    const pollingTimer = window.setInterval(() => {
+      void refreshDashboard();
+    }, 30_000);
+    window.addEventListener("pagehide", () => {
+      window.clearInterval(pollingTimer);
+      void client.removeChannel(channel);
+    }, { once: true });
+  };
+
+  filterForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void loadActivity();
+  });
+  clearFiltersButton.addEventListener("click", () => {
+    userFilter.value = "";
+    actionFilter.value = "";
+    dateFilter.value = "";
+    void loadActivity();
+  });
+  refreshButton.addEventListener("click", () => void refreshDashboard());
+  journeyClose.addEventListener("click", () => journeyDialog.close());
+  journeyDialog.addEventListener("click", (event) => {
+    if (event.target === journeyDialog) journeyDialog.close();
+  });
+
+  void initialize().catch((error: unknown) => {
+    console.error("Could not initialize user activity dashboard:", error);
+    setStatus(`Could not load user activity: ${errorMessage(error)}`, true);
+  });
+</script>
+
+<style>
+  .admin-user-activity {
+    max-width: 1080px;
+  }
+
+  .admin-user-activity h2 {
+    margin: 0;
+    color: #202b42;
+    font-size: 1.25rem;
+    letter-spacing: -0.035em;
+  }
+
+  .activity-online-card,
+  .activity-feed-card {
+    margin-bottom: 20px;
+    padding: clamp(18px, 3vw, 28px);
+  }
+
+  .activity-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+
+  .activity-section-heading .social-kicker {
+    margin: 0 0 5px;
+  }
+
+  .activity-online-count {
+    border-radius: 999px;
+    padding: 7px 12px;
+    background: #e9f8ef;
+    color: #167447;
+    font-size: 0.84rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .activity-online-list,
+  .activity-feed-list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .activity-online-person {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 16px;
+    border: 1px solid #e8ebf2;
+    border-radius: 14px;
+    background: #fbfcff;
+  }
+
+  .activity-online-identity {
+    display: grid;
+    gap: 3px;
+  }
+
+  .activity-online-identity strong {
+    color: #25324a;
+  }
+
+  .activity-online-identity span,
+  .activity-online-identity time {
+    color: #75809a;
+    font-size: 0.84rem;
+  }
+
+  .activity-network {
+    color: #7a8497;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  .activity-filters {
+    display: grid;
+    grid-template-columns: minmax(180px, 1.3fr) minmax(150px, 0.8fr) minmax(150px, 0.8fr) auto;
+    align-items: end;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 16px;
+    border-radius: 14px;
+    background: #f7f8fb;
+  }
+
+  .activity-filters label {
+    display: grid;
+    gap: 6px;
+    color: #59657b;
+    font-size: 0.82rem;
+    font-weight: 650;
+  }
+
+  .activity-filters input,
+  .activity-filters select {
+    width: 100%;
+    min-height: 40px;
+    border: 1px solid #dfe4ed;
+    border-radius: 9px;
+    padding: 0 10px;
+    background: white;
+    color: #26334b;
+    font: inherit;
+    font-size: 0.88rem;
+  }
+
+  .activity-filter-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .activity-filter-actions button,
+  .activity-refresh,
+  .activity-journey-button {
+    min-height: 40px;
+    padding: 0 13px;
+    border: 1px solid #dfe4ed;
+    border-radius: 9px;
+    background: white;
+    color: #35435c;
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .activity-filter-actions .primary-button {
+    border-color: #4263e8;
+    background: #4263e8;
+    color: white;
+  }
+
+  .activity-feed-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 15px 16px;
+    border: 1px solid #e9ecf2;
+    border-radius: 14px;
+    background: white;
+  }
+
+  .activity-feed-copy {
+    min-width: 0;
+  }
+
+  .activity-feed-copy > p {
+    margin: 0 0 7px;
+    color: #526078;
+    line-height: 1.5;
+  }
+
+  .activity-feed-copy strong {
+    color: #24314a;
+  }
+
+  .activity-feed-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    color: #818a9c;
+    font-size: 0.82rem;
+  }
+
+  .activity-online-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #167447;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  .activity-online-indicator::before {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #2ab875;
+    content: "";
+  }
+
+  .activity-empty {
+    padding: 20px;
+    color: #7a8497;
+    text-align: center;
+  }
+
+  .activity-journey-dialog {
+    width: min(620px, calc(100vw - 32px));
+    max-height: min(80vh, 760px);
+    overflow: auto;
+    padding: 24px;
+    border: 1px solid #e5e9f1;
+    border-radius: 20px;
+    color: #29364d;
+    box-shadow: 0 24px 80px rgb(22 32 52 / 25%);
+  }
+
+  .activity-journey-dialog::backdrop {
+    background: rgb(17 24 39 / 55%);
+    backdrop-filter: blur(4px);
+  }
+
+  .activity-journey-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .activity-journey-header .social-kicker {
+    margin: 0 0 5px;
+  }
+
+  .activity-journey-header button {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid #dfe4ee;
+    border-radius: 9px;
+    background: white;
+    color: #394761;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .activity-journey-status {
+    color: #707c91;
+    line-height: 1.55;
+  }
+
+  .activity-journey-list {
+    display: grid;
+    gap: 0;
+    margin: 22px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .activity-journey-list li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 50px;
+    padding: 10px 0 10px 22px;
+    border-left: 2px solid #dce4ff;
+  }
+
+  .activity-journey-list li::before {
+    position: absolute;
+    left: -6px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #5574ed;
+    content: "";
+  }
+
+  .activity-journey-list strong {
+    color: #2a3851;
+  }
+
+  .activity-journey-list time {
+    color: #828b9c;
+    font-size: 0.78rem;
+    text-align: right;
+  }
+
+  @media (max-width: 820px) {
+    .activity-filters {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 560px) {
+    .activity-online-person,
+    .activity-feed-item {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    .activity-filters {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

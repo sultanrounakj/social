@@ -75,6 +75,7 @@ if (!slug) throw new Error("A group URL is required.");
 <script>
   import { edgeFunctionMessage, rateLimitMessage } from "../../lib/edge-function";
   import { supabase } from "../../lib/supabase";
+  import { logUserActivity } from "../../lib/user-activity";
 
   interface GroupRow {
     id: string;
@@ -288,10 +289,12 @@ if (!slug) throw new Error("A group URL is required.");
         throw new Error(message ?? "Your group request could not be saved.");
       }
       if (data?.status === "pending") {
+        void logUserActivity("request_group_access", "Groups");
         if (access) access.request_status = "pending";
         renderMembershipActions();
         setStatus(status, "Your request to join is pending.");
       } else {
+        void logUserActivity("join_group", "Groups");
         window.location.reload();
       }
     }));
@@ -368,6 +371,7 @@ if (!slug) throw new Error("A group URL is required.");
         is_banned: false,
         can_moderate: false,
       };
+      void logUserActivity("request_group_access", "Groups");
       renderPrivateRequest();
       setStatus(status, "Your request to join is pending.");
     }));

@@ -51,3 +51,9 @@ verify_jwt = true
 
 [functions.email-digest]
 verify_jwt = true
+
+[functions.generate-blog]
+verify_jwt = true
+
+[functions.log-user-activity]
+verify_jwt = true

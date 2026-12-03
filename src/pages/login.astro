@@ -52,6 +52,7 @@ const nextPath = "/social";
   import { ensureProfileForUser, ProfileSetupError } from "../lib/profile";
   import { getSafeNextPath } from "../lib/auth-redirect";
   import { edgeFunctionMessage, edgeFunctionResponse, rateLimitMessage } from "../lib/edge-function";
+  import { logUserActivity } from "../lib/user-activity";
 
   const form = document.querySelector<HTMLFormElement>("#login-form");
   const submitButton = document.querySelector<HTMLButtonElement>("#login-submit");
@@ -136,6 +137,7 @@ const nextPath = "/social";
       if (userError) throw userError;
       if (!userData.user) throw new Error("Your session could not be verified. Please log in again.");
       await ensureProfileForUser(userData.user);
+      await logUserActivity("login");
       window.location.assign(nextPath);
     } catch (error) {
       setMessage(
