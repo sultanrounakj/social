@@ -1,3 +1,11 @@
-name = "iconi"
-compatibility_date = "2026-11-29"
+name = "social"
+compatibility_date = "2024-09-23"
 compatibility_flags = ["nodejs_compat"]
+# ...
+[vars]
+PUBLIC_SENTRY_DSN = "https://b70716898958855a54a5ecb1f6772875@o4512525998948352.ingest.us.sentry.io/4512531560136704"
+PUBLIC_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFmaXZqaG94ZHFuZW92b2p4Y2R4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4ODM4ODYsImV4cCI6MjExMTQ1OTg4Nn0._xRWHg-uNIO3tqD8xsj7Y-yo8oYb2olY0RieJXX9UEI"
+PUBLIC_SUPABASE_URL = "https://afivjhoxdqneovojxcdx.supabase.co"
+PUBLIC_VAPID_PUBLIC_KEY = "BCIwwboxMHBwQUnoWP6tA-9QzpPFVVILmJXRSPWWPqgrQy4N_fpAlqOY_apMJC35EvC2vsVfkF8_KluLT-83TQ4"
+SENTRY_AUTH_TOKEN = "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"
+# ...
