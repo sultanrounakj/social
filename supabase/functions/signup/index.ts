@@ -45,19 +45,31 @@ Deno.serve(async (request) => {
   try {
     body = await request.json();
   } catch {
-    return jsonResponse(400, { message: "Invalid sign-up request." });
+    return jsonResponse(400, { message: "The sign-up request is not valid JSON." });
   }
-  if (
-    !isRecord(body)
-    || typeof body.fullName !== "string"
-    || typeof body.username !== "string"
-    || typeof body.email !== "string"
-    || typeof body.password !== "string"
-    || typeof body.privateProfile !== "boolean"
-    || !Array.isArray(body.interests)
-    || typeof body.emailRedirectTo !== "string"
-  ) {
-    return jsonResponse(400, { message: "Complete the required account details." });
+  if (!isRecord(body)) {
+    return jsonResponse(400, { message: "The sign-up request must be a JSON object." });
+  }
+  if (typeof body.fullName !== "string" || !body.fullName.trim()) {
+    return jsonResponse(400, { message: "Enter your name to create an account." });
+  }
+  if (typeof body.username !== "string" || !body.username.trim()) {
+    return jsonResponse(400, { message: "Choose a username to create an account." });
+  }
+  if (typeof body.email !== "string" || !body.email.trim()) {
+    return jsonResponse(400, { message: "Enter your email address to create an account." });
+  }
+  if (typeof body.password !== "string" || !body.password) {
+    return jsonResponse(400, { message: "Enter a password to create an account." });
+  }
+  if (typeof body.privateProfile !== "boolean") {
+    return jsonResponse(400, { message: "Your profile privacy choice is missing. Please try again." });
+  }
+  if (!Array.isArray(body.interests)) {
+    return jsonResponse(400, { message: "Your interests must be sent as a list. Please choose them again." });
+  }
+  if (typeof body.emailRedirectTo !== "string" || !body.emailRedirectTo) {
+    return jsonResponse(400, { message: "The email confirmation link is missing. Please refresh and try again." });
   }
 
   const fullName = body.fullName.trim();
@@ -65,18 +77,30 @@ Deno.serve(async (request) => {
   const email = body.email.trim().toLowerCase();
   const password = body.password;
   const interests = body.interests;
+  if (fullName.length < 2 || fullName.length > 80) {
+    return jsonResponse(400, { message: "Your name must be between 2 and 80 characters." });
+  }
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+    return jsonResponse(400, { message: "Your username must be 3–20 letters, numbers, or underscores." });
+  }
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return jsonResponse(400, { message: "Enter a valid email address." });
+  }
+  if (password.length < 8) {
+    return jsonResponse(400, { message: "Your password must be at least 8 characters." });
+  }
+  if (password.length > 256) {
+    return jsonResponse(400, { message: "Your password must be no more than 256 characters." });
+  }
+  if (interests.length > 5) {
+    return jsonResponse(400, { message: "Choose no more than five interests." });
+  }
   if (
-    fullName.length < 2
-    || fullName.length > 80
-    || !/^[a-z0-9_]{3,20}$/.test(username)
-    || email.length > 254
-    || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-    || password.length < 8
-    || password.length > 256
-    || interests.length > 5
-    || interests.some((interest) => typeof interest !== "string" || interest.length > 40)
+    interests.some(
+      (interest) => typeof interest !== "string" || !interest.trim() || interest.length > 40,
+    )
   ) {
-    return jsonResponse(400, { message: "One or more account details are invalid." });
+    return jsonResponse(400, { message: "One or more selected interests are not valid. Please choose them again." });
   }
 
   const origin = request.headers.get("origin");

@@ -124,6 +124,12 @@ const nextPath = "/social";
     delete message.dataset.kind;
   };
 
+  const maskEmail = (email: string) => {
+    const [localPart, domain] = email.split("@");
+    if (!localPart || !domain) return email ? "[REDACTED]" : "";
+    return `${localPart.slice(0, 1)}***@${domain}`;
+  };
+
   const showInterests = () => {
     profileStep.hidden = true;
     profileStep.disabled = true;
@@ -213,22 +219,32 @@ const nextPath = "/social";
     let accountCreated = false;
 
     try {
+      const payload = {
+        fullName: fullName.value.trim(),
+        username: username.value.trim().toLowerCase(),
+        email: email.value.trim(),
+        password: password.value,
+        privateProfile: privateProfile.checked,
+        interests,
+        emailRedirectTo: new URL(
+          `/login?confirmed=1&next=${encodeURIComponent(nextPath)}`,
+          window.location.origin,
+        ).href,
+      };
+
+      if (import.meta.env.DEV) {
+        console.debug("[signup] request payload (email and password redacted)", {
+          ...payload,
+          email: maskEmail(payload.email),
+          password: payload.password ? "[REDACTED]" : "",
+        });
+      }
+
       const { data, error } = await supabase.functions.invoke<{
         user: User | null;
         session: Session | null;
       }>("signup", {
-        body: {
-          fullName: fullName.value.trim(),
-          username: username.value.trim().toLowerCase(),
-          email: email.value.trim(),
-          password: password.value,
-          privateProfile: privateProfile.checked,
-          interests,
-          emailRedirectTo: new URL(
-            `/login?confirmed=1&next=${encodeURIComponent(nextPath)}`,
-            window.location.origin,
-          ).href,
-        },
+        body: payload,
       });
 
       if (error) {
@@ -242,7 +258,10 @@ const nextPath = "/social";
         setMessage(
           response?.status === 409 || error.message.includes("profiles_username_ci_unique")
             ? "That username is already taken. Choose another one and try again."
-            : backendMessage ?? "Could not create your account. Check your details and try again.",
+            : backendMessage
+              ?? (error instanceof Error && error.message !== "Edge Function returned a non-2xx status code"
+                ? error.message
+                : "Could not create your account. Please try again."),
         );
         return;
       }
