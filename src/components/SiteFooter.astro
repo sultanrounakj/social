@@ -1,52 +1,107 @@
 <footer class="site-footer">
   <div class="site-footer-inner">
-    <div class="site-footer-bottom">
-      <p>© 2026 iConi.in. All rights reserved.</p>
-      <a href="/privacy">Privacy Policy</a>
-      <a href="/terms">Terms of Service</a>
-      <p>Built with <span aria-label="love">❤️</span> by <a href="#">Rdelab Technologies</a></p>
+    <div class="site-footer-row">
+      <nav class="site-footer-links" aria-label="Footer">
+        <a href="mailto:support@iconi.in">Support</a>
+        <a href="https://status.iconi.in">System Status</a>
+        <a href="mailto:careers@iconi.in">Careers</a>
+        <a href="/terms">Terms of Use</a>
+        <a href="mailto:security@iconi.in">Report Security Issues</a>
+        <a href="/privacy">Privacy Policy</a>
+      </nav>
+      <p class="site-footer-copyright">© 2026 iConi.in. All rights reserved.</p>
     </div>
+    <p class="site-footer-attribution">Built by Rdelab Technologies</p>
   </div>
 </footer>
 
 <style>
+  :global(body) {
+    display: flex;
+    min-height: 100vh;
+    flex-direction: column;
+  }
+
   .site-footer {
     width: 100%;
-    border-top: 1px solid #eff3f4;
-    background: transparent;
+    margin-top: auto;
+    border-top: 1px solid #e5e7eb;
+    background: #fff;
     color: #6b7280;
     font-family: "Inter", "Plus Jakarta Sans", sans-serif;
   }
 
   .site-footer-inner {
-    width: min(100% - 36px, 1000px);
+    width: min(100% - 40px, 1200px);
     margin: 0 auto;
+    padding: 18px 0 12px;
   }
 
-  .site-footer-bottom {
+  .site-footer-row {
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: space-between;
     flex-wrap: wrap;
-    gap: 16px;
-    padding: 14px 0;
-    color: #6b7280;
+    gap: 12px 24px;
+  }
+
+  .site-footer-links {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 18px;
     font-size: 14px;
     line-height: 1.5;
-    text-align: center;
   }
 
-  .site-footer-bottom p {
+  .site-footer-copyright {
     margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
   }
 
-  .site-footer-bottom a {
+  .site-footer-links a {
     color: inherit;
     text-decoration: none;
     transition: color .16s ease;
   }
 
-  .site-footer-bottom a:hover {
-    color: #345eea;
+  .site-footer-links a:hover,
+  .site-footer-links a:focus-visible {
+    color: #2563eb;
+  }
+
+  .site-footer-links a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  .site-footer-attribution {
+    margin: 8px 0 0;
+    color: #9ca3af;
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: right;
+  }
+
+  @media (max-width: 700px) {
+    .site-footer-inner {
+      width: min(100% - 32px, 560px);
+      padding: 18px 0 14px;
+    }
+
+    .site-footer-row {
+      justify-content: center;
+      text-align: center;
+    }
+
+    .site-footer-links {
+      justify-content: center;
+      column-gap: 14px;
+    }
+
+    .site-footer-attribution {
+      text-align: center;
+    }
   }
 </style>

@@ -98,9 +98,23 @@ test("shows anonymous confessions, routes writes through the function, and fits 
   await page.goto("/tea-room");
 
   await expect(page.getByRole("heading", { name: "The Tea Room." })).toBeVisible();
+  await expect(page.locator(".tea-room-page")).toHaveCSS("background-image", /linear-gradient/);
+  await expect(page.locator(".tea-compose")).toHaveCSS("backdrop-filter", "blur(12px)");
+  await expect(page.locator("#tea-room-heading")).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect(page.locator(".tea-section-heading h2").first()).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect(page.locator(".tea-compose-intro")).toHaveCSS("color", "rgb(209, 213, 219)");
+  await expect(page.locator("#confession-submit")).toHaveCSS("background-image", /linear-gradient/);
+  expect(await page.locator("#confession-content").evaluate((element) => getComputedStyle(element, "::placeholder").color))
+    .toBe("rgb(184, 192, 208)");
   await expect(page.locator(".tea-anonymity-note")).toContainText("No username or account ID is attached");
   await expect(page.locator("#confession-feed")).toContainText("I miss the people I met in my first year.");
   await expect(page.locator("#confession-feed")).not.toContainText("@");
+  await expect(page.locator(".confession-card")).toHaveCSS("background-image", /radial-gradient/);
+  await expect(page.locator(".confession-content")).toHaveCSS("color", "rgb(255, 255, 255)");
+  const upvoteButton = page.getByRole("button", { name: /Upvote confession/ });
+  await expect(upvoteButton).toHaveCSS("color", "rgb(209, 213, 219)");
+  await upvoteButton.hover();
+  await expect(upvoteButton).toHaveCSS("color", "rgb(251, 146, 60)");
   await page.getByRole("button", { name: /Upvote confession/ }).click();
   await expect(page.locator(".upvote-count")).toHaveText("6");
 
@@ -132,6 +146,7 @@ test("shows anonymous confessions, routes writes through the function, and fits 
   await page.goto("/tea-room");
   const firstTeaButton = page.getByRole("button", { name: "Spill the first tea" });
   await expect(firstTeaButton).toBeVisible();
+  await expect(firstTeaButton).toHaveCSS("background-image", /linear-gradient/);
   await firstTeaButton.click();
   await expect(page.locator("#confession-content")).toBeFocused();
 });

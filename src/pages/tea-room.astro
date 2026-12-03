@@ -310,15 +310,42 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
 <style>
   .tea-room-page {
-    --tea-ink: #f4f2ff;
-    --tea-muted: #a6a4c4;
+    --tea-ink: #fff;
+    --tea-muted: #d1d5db;
     --tea-purple: #a78bfa;
     --tea-blue: #7c9cff;
     --tea-lime: #c9f27a;
-    --tea-card: #141629;
     --tea-line: #ffffff19;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid #ffffff12;
+    border-radius: 26px;
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+    box-shadow: 0 24px 70px #080b1b35;
     color: var(--tea-ink);
-    padding-bottom: 48px;
+    padding: 28px 28px 48px;
+  }
+  .tea-room-page::before {
+    position: absolute;
+    z-index: 0;
+    inset: -18%;
+    background:
+      radial-gradient(ellipse at 18% 22%, #8b5cf62e 0, transparent 34%),
+      radial-gradient(ellipse at 84% 61%, #2563eb2b 0, transparent 32%),
+      radial-gradient(ellipse at 48% 100%, #6d28d91b 0, transparent 38%);
+    content: "";
+    filter: blur(26px);
+    pointer-events: none;
+    animation: tea-room-glow-drift 18s ease-in-out infinite alternate;
+  }
+  .tea-room-page > * {
+    position: relative;
+    z-index: 1;
+  }
+  @keyframes tea-room-glow-drift {
+    from { transform: translate3d(-1%, -1%, 0) scale(.98); }
+    to { transform: translate3d(1%, 1%, 0) scale(1.02); }
   }
 
   .tea-hero {
@@ -348,16 +375,16 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     mask-image: linear-gradient(90deg, transparent, #000 65%);
   }
   .tea-hero-copy { position: relative; z-index: 1; max-width: 610px; }
-  .tea-kicker { margin: 0 0 11px; color: #aa9aff; font-size: 9px; font-weight: 850; letter-spacing: 1.7px; text-transform: uppercase; }
+  .tea-kicker { margin: 0 0 11px; color: #c4b5fd; font-size: 10px; font-weight: 850; letter-spacing: 1.7px; text-transform: uppercase; }
   .tea-kicker span { margin-right: 5px; color: var(--tea-lime); }
-  .tea-hero h1 { margin: 0; color: #faf8ff; font-family: "Bricolage Grotesque", Inter, sans-serif; font-size: clamp(49px, 6vw, 75px); font-weight: 800; line-height: .96; letter-spacing: -.07em; }
+  .tea-hero h1 { margin: 0; color: #fff; font-family: "Bricolage Grotesque", Inter, sans-serif; font-size: clamp(49px, 6vw, 75px); font-weight: 800; line-height: .96; letter-spacing: -.07em; }
   .tea-hero h1 > span { color: var(--tea-lime); }
-  .tea-hero-copy > p:not(.tea-kicker) { max-width: 455px; margin: 14px 0 20px; color: #b6b5d1; font-size: 12px; line-height: 1.8; }
+  .tea-hero-copy > p:not(.tea-kicker) { max-width: 455px; margin: 14px 0 20px; color: #d1d5db; font-size: 13px; line-height: 1.8; }
   .tea-anonymity-note { display: flex; max-width: 410px; align-items: center; gap: 11px; padding: 10px 12px; border: 1px solid #c5b6ff2b; border-radius: 12px; background: #ffffff0a; backdrop-filter: blur(12px); }
   .tea-mask { display: grid; width: 31px; height: 31px; flex: 0 0 auto; place-items: center; border: 1px solid #b9a8ff63; border-radius: 10px; background: #a78bfa1b; color: #c0b0ff; font-size: 14px; }
   .tea-anonymity-note > span:last-child { display: grid; gap: 3px; }
-  .tea-anonymity-note strong { color: #f6f3ff; font-size: 9px; }
-  .tea-anonymity-note small { color: #aaa7c5; font-size: 7px; line-height: 1.5; }
+  .tea-anonymity-note strong { color: #fff; font-size: 10px; }
+  .tea-anonymity-note small { color: #d1d5db; font-size: 9px; line-height: 1.5; }
   .tea-cup-art { position: relative; display: grid; height: 225px; place-items: center; }
   .tea-cup { position: relative; z-index: 2; display: grid; width: 112px; height: 91px; place-items: center; margin-top: 21px; border: 1px solid #e8ddff8a; border-radius: 13px 13px 39px 39px; background: linear-gradient(145deg, #d2c4ff, #8374db 60%, #6055b8); box-shadow: inset 0 -12px 18px #37327855, 0 20px 34px #06061668; transform: perspective(200px) rotateX(-4deg); }
   .tea-cup::after { position: absolute; top: 16px; right: -24px; width: 30px; height: 37px; border: 7px solid #a798ef; border-left: 0; border-radius: 0 50% 50% 0; content: ""; }
@@ -371,71 +398,80 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   .tea-art-spark { position: absolute; color: #c9bdff; }
   .spark-one { top: 44px; left: 12%; font-size: 22px; }
   .spark-two { right: 3%; bottom: 66px; color: #d3ef91; font-size: 15px; }
-  .tea-hero-footnote { position: absolute; right: 26px; bottom: 20px; color: #817fa5; font-size: 6px; font-weight: 800; letter-spacing: 1.2px; }
+  .tea-hero-footnote { position: absolute; right: 26px; bottom: 20px; color: #d1d5db; font-size: 8px; font-weight: 800; letter-spacing: 1.2px; }
 
-  .tea-compose, .tea-feed-section { margin-top: 24px; padding: 26px; border: 1px solid #7d72bf38; border-radius: 21px; background: linear-gradient(145deg, #15172b, #101321); box-shadow: 0 14px 38px #16172a20, inset 0 1px #ffffff09; }
+  .tea-compose, .tea-feed-section { margin-top: 24px; padding: 26px; border: 1px solid #ffffff1a; border-radius: 21px; background: #ffffff0d; box-shadow: 0 18px 48px #02061755, inset 0 1px #ffffff16; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .tea-compose:focus-within { border-color: #a78bfa80; box-shadow: 0 0 0 1px #8b5cf63d, 0 0 34px #7c3aed2e, 0 18px 48px #02061755, inset 0 1px #ffffff20; }
   .tea-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
-  .tea-section-heading h2 { margin: 0; color: #f4f2ff; font-family: "Bricolage Grotesque", Inter, sans-serif; font-size: clamp(23px, 3vw, 31px); font-weight: 750; letter-spacing: -.055em; }
+  .tea-section-heading h2 { margin: 0; color: #fff; font-family: "Bricolage Grotesque", Inter, sans-serif; font-size: clamp(23px, 3vw, 31px); font-weight: 750; letter-spacing: -.055em; }
+  :global(body.social-feed-page .feed-page-layout) .tea-room-page .tea-hero h1,
+  :global(body.social-feed-page .feed-page-layout) .tea-room-page .tea-section-heading h2 { color: #fff; font-family: "Bricolage Grotesque", Inter, sans-serif; font-weight: 750; }
+  :global(body.social-feed-page .feed-page-layout) .tea-room-page .tea-hero h1 > span { color: #fff; }
   .tea-section-heading .tea-kicker { margin-bottom: 7px; }
-  .tea-counter-badge { padding: 7px 9px; border: 1px solid #a894f84d; border-radius: 999px; background: #a894f815; color: #b8aaff; font-size: 7px; font-weight: 850; letter-spacing: .8px; white-space: nowrap; }
-  .tea-compose-intro { max-width: 600px; margin: 10px 0 20px; color: var(--tea-muted); font-size: 10px; line-height: 1.75; }
+  .tea-counter-badge { padding: 7px 9px; border: 1px solid #a894f84d; border-radius: 999px; background: #a894f815; color: #ddd6fe; font-size: 9px; font-weight: 850; letter-spacing: .8px; white-space: nowrap; }
+  .tea-compose-intro { max-width: 600px; margin: 10px 0 20px; color: var(--tea-muted); font-size: 12px; line-height: 1.75; }
   #confession-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
-  .tea-field-label { margin-top: 3px; color: #c2c0dc; font-size: 8px; font-weight: 750; }
-  #confession-tag, #confession-content { width: 100%; border: 1px solid #ffffff1e; border-radius: 10px; outline: none; background: #0c0f1d; color: #eeecff; font: inherit; }
-  #confession-tag { min-height: 41px; padding: 0 12px; color-scheme: dark; font-size: 10px; }
-  #confession-content { min-height: 105px; padding: 12px; resize: vertical; font-size: 10px; line-height: 1.7; }
-  #confession-tag:focus, #confession-content:focus { border-color: #9c87ff; box-shadow: 0 0 0 3px #8b75f529; }
-  #confession-content::placeholder { color: #767791; }
+  .tea-field-label { margin-top: 3px; color: #e5e7eb; font-size: 10px; font-weight: 750; }
+  #confession-tag, #confession-content { width: 100%; border: 1px solid #ffffff2b; border-radius: 10px; outline: none; background: #252943; color: #fff; font: inherit; }
+  #confession-tag { min-height: 44px; padding: 0 12px; color-scheme: dark; font-size: 12px; }
+  #confession-content { min-height: 118px; padding: 13px; resize: vertical; font-size: 12px; line-height: 1.7; }
+  #confession-tag:focus, #confession-content:focus { border-color: #a78bfa; box-shadow: 0 0 0 3px #8b5cf64d, 0 0 22px #7c3aed29; }
+  #confession-content::placeholder { color: #b8c0d0; opacity: 1; }
   .tea-form-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 2px; }
-  .tea-form-footer p { max-width: 460px; margin: 0; color: #9392af; font-size: 8px; line-height: 1.7; }
-  #confession-submit { display: inline-flex; min-height: 40px; flex: 0 0 auto; align-items: center; justify-content: center; gap: 8px; padding: 0 15px; border: 1px solid #b5c976; border-radius: 10px; background: linear-gradient(120deg, #c9f27a, #9bdf84); box-shadow: 0 8px 22px #bde9822d; color: #17231b; font-size: 10px; font-weight: 850; transition: transform .18s ease, box-shadow .18s ease; }
-  #confession-submit:hover { transform: translateY(-2px); box-shadow: 0 12px 27px #bde98249; }
+  .tea-form-footer p { max-width: 460px; margin: 0; color: #d1d5db; font-size: 10px; line-height: 1.7; }
+  #confession-submit { display: inline-flex; min-height: 42px; flex: 0 0 auto; align-items: center; justify-content: center; gap: 8px; padding: 0 17px; border: 1px solid #a78bfa; border-radius: 10px; background: linear-gradient(115deg, #7c3aed, #2563eb); box-shadow: 0 8px 24px #6d28d952; color: #fff; font-size: 11px; font-weight: 850; transition: transform .18s ease, box-shadow .18s ease, filter .18s ease; }
+  #confession-submit:hover { transform: translateY(-2px); box-shadow: 0 12px 30px #7c3aed80; filter: brightness(1.12); }
   #confession-submit:disabled { cursor: wait; opacity: .65; transform: none; }
-  .tea-status { margin: 13px 0 0; color: #b6b1db; font-size: 9px; line-height: 1.6; }
+  .tea-status { margin: 13px 0 0; color: #d1d5db; font-size: 11px; line-height: 1.6; }
   .tea-status[data-kind="error"] { color: #ff9aab; }
   .tea-status[data-kind="success"] { color: #c9f27a; }
 
   .tea-feed-section { padding-bottom: 20px; }
   .tea-feed-mark { color: #b2a1ff; font-size: 22px; }
-  .tea-anon-reminder { display: flex; align-items: center; gap: 7px; margin: 9px 0 17px; color: #9291af; font-size: 8px; }
+  .tea-anon-reminder { display: flex; align-items: center; gap: 7px; margin: 9px 0 17px; color: #d1d5db; font-size: 10px; }
   .tea-anon-reminder > span { color: #c3b4ff; }
   .confession-feed { display: grid; gap: 12px; }
-  .confession-card { position: relative; padding: 18px 19px 14px; overflow: hidden; border: 1px solid #a38ce527; border-radius: 15px; background: radial-gradient(ellipse at 100% 0%, #332b5840, transparent 48%), #181a30; box-shadow: 0 9px 22px #0809152b; }
-  .confession-card::before { position: absolute; top: 0; left: 0; width: 2px; height: 100%; background: linear-gradient(#b8a5ff, #7d98ff, transparent); content: ""; opacity: .75; }
-  .confession-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .confession-anon-badge { display: inline-flex; align-items: center; gap: 6px; color: #bbb6dd; font-size: 8px; font-weight: 750; }
-  .confession-tag { padding: 5px 8px; border: 1px solid #b6a2ff3d; border-radius: 999px; background: #a78bfa12; color: #c6b8ff; font-size: 7px; font-weight: 750; }
-  .confession-content { max-width: 790px; margin: 16px 0 18px; color: #eeedfa; font-family: "Bricolage Grotesque", Inter, sans-serif; font-size: clamp(14px, 2vw, 18px); font-weight: 500; line-height: 1.65; overflow-wrap: anywhere; }
-  .confession-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid #ffffff10; }
-  .confession-card-footer > time { color: #85849f; font-size: 7px; }
-  .confession-actions { display: flex; align-items: center; gap: 7px; }
-  .confession-actions button { min-height: 31px; padding: 0 10px; border: 1px solid #ffffff1c; border-radius: 8px; background: #ffffff08; color: #c2bfdc; font-size: 8px; font-weight: 750; transition: border-color .2s ease, background .2s ease, color .2s ease; }
-  .confession-actions button:hover { border-color: #a998ee75; background: #a894f818; color: #e8e1ff; }
-  .confession-actions button:disabled { cursor: wait; opacity: .55; }
-  .confession-upvote { display: inline-flex; align-items: center; gap: 6px; }
-  .confession-upvote > span:first-child { color: #c7f080; font-size: 12px; }
-  .confession-spill { color: #bcb0f7 !important; }
-  .tea-feed-empty-state { display: grid; justify-items: center; gap: 12px; }
-  .tea-feed-empty { margin: 0; padding: 26px; border: 1px dashed #ffffff22; border-radius: 13px; color: #a3a0c1; font-size: 10px; line-height: 1.7; text-align: center; }
-  .tea-empty-action { min-height: 42px; padding: 0 18px; border: 1px solid #b5c976; border-radius: 10px; background: linear-gradient(120deg, #c9f27a, #9bdf84); box-shadow: 0 8px 22px #bde9822d; color: #17231b; font: inherit; font-size: 10px; font-weight: 850; transition: transform .18s ease, box-shadow .18s ease; }
-  .tea-empty-action:hover { transform: translateY(-2px); box-shadow: 0 12px 27px #bde98249; }
+  .tea-room-page :global(.confession-card) { position: relative; padding: 18px 19px 14px; overflow: hidden; border: 1px solid #ffffff20; border-radius: 15px; background: radial-gradient(ellipse at 100% 0%, #43387959, transparent 48%), #ffffff09; box-shadow: 0 9px 22px #08091545; transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
+  .tea-room-page :global(.confession-card:hover) { transform: translateY(-2px); border-color: #a78bfa70; box-shadow: 0 14px 30px #08091565; }
+  .tea-room-page :global(.confession-card::before) { position: absolute; top: 0; left: 0; width: 2px; height: 100%; background: linear-gradient(#b8a5ff, #7d98ff, transparent); content: ""; opacity: .75; }
+  .tea-room-page :global(.confession-card::after) { position: absolute; top: 0; right: 19px; left: 19px; height: 1px; background: linear-gradient(90deg, transparent, #a78bfa99, #60a5fa80, transparent); content: ""; }
+  .tea-room-page :global(.confession-card-top) { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .tea-room-page :global(.confession-anon-badge) { display: inline-flex; align-items: center; gap: 6px; color: #d1d5db; font-size: 9px; font-weight: 750; }
+  .tea-room-page :global(.confession-tag) { padding: 5px 8px; border: 1px solid #b6a2ff55; border-radius: 999px; background: #a78bfa20; color: #e0d7ff; font-size: 9px; font-weight: 750; }
+  .tea-room-page :global(.confession-content) { max-width: 790px; margin: 16px 0 18px; color: #fff; font-family: "Bricolage Grotesque", Inter, sans-serif; font-size: clamp(14px, 2vw, 18px); font-weight: 500; line-height: 1.65; overflow-wrap: anywhere; }
+  .tea-room-page :global(.confession-card-footer) { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid #ffffff10; }
+  .tea-room-page :global(.confession-card-footer > time) { color: #cbd5e1; font-size: 9px; }
+  .tea-room-page :global(.confession-actions) { display: flex; align-items: center; gap: 7px; }
+  .tea-room-page :global(.confession-actions button) { min-height: 34px; padding: 0 10px; border: 1px solid #ffffff24; border-radius: 8px; background: #ffffff0c; color: #d1d5db; font-size: 10px; font-weight: 750; transition: transform .2s ease, border-color .2s ease, background .2s ease, color .2s ease, box-shadow .2s ease; }
+  .tea-room-page :global(.confession-actions button:hover) { border-color: #a998ee75; background: #a894f818; color: #e8e1ff; }
+  .tea-room-page :global(.confession-actions button:disabled) { cursor: wait; opacity: .55; }
+  .tea-room-page :global(.confession-upvote) { display: inline-flex; align-items: center; gap: 6px; }
+  .tea-room-page :global(.confession-upvote > span:first-child) { color: #cbd5e1; font-size: 13px; transition: color .2s ease; }
+  .tea-room-page :global(.confession-actions .confession-upvote:hover) { transform: translateY(-2px) scale(1.03); border-color: #fb923c; background: #7c2d1238; box-shadow: 0 0 18px #f9731640; color: #fb923c; }
+  .tea-room-page :global(.confession-actions .confession-upvote:hover > span:first-child) { color: #fb7185; }
+  .tea-room-page :global(.confession-spill) { color: #bcb0f7 !important; }
+  .tea-room-page :global(.tea-feed-empty-state) { display: grid; justify-items: center; gap: 12px; }
+  .tea-room-page :global(.tea-feed-empty) { margin: 0; padding: 26px; border: 1px dashed #ffffff30; border-radius: 13px; color: #d1d5db; font-size: 12px; line-height: 1.7; text-align: center; }
+  .tea-room-page :global(.tea-empty-action) { min-height: 42px; padding: 0 18px; border: 1px solid #a78bfa; border-radius: 10px; background: linear-gradient(115deg, #7c3aed, #2563eb); box-shadow: 0 8px 24px #6d28d952; color: #fff; font: inherit; font-size: 11px; font-weight: 850; transition: transform .18s ease, box-shadow .18s ease, filter .18s ease; }
+  .tea-room-page :global(.tea-empty-action:hover) { transform: translateY(-2px); box-shadow: 0 12px 30px #7c3aed80; filter: brightness(1.12); }
 
   @media (max-width: 700px) {
-    .tea-room-page { padding-bottom: 30px; }
+    .tea-room-page { padding: 16px 14px 30px; border-radius: 0 0 20px 20px; }
     .tea-hero { min-height: 0; grid-template-columns: minmax(0, 1fr) 104px; gap: 0; padding: 26px 20px 35px; border-radius: 20px; }
     .tea-hero h1 { font-size: clamp(43px, 11vw, 58px); }
-    .tea-hero-copy > p:not(.tea-kicker) { max-width: 340px; font-size: 10px; }
+    .tea-hero-copy > p:not(.tea-kicker) { max-width: 340px; font-size: 12px; }
     .tea-anonymity-note { align-items: flex-start; gap: 8px; padding: 9px; }
-    .tea-anonymity-note small { font-size: 6px; }
+    .tea-anonymity-note small { font-size: 8px; }
     .tea-cup-art { height: 154px; transform: scale(.62); transform-origin: center; }
     .tea-cup-art { margin-left: -23px; }
-    .tea-hero-footnote { right: 15px; bottom: 13px; font-size: 5px; }
+    .tea-hero-footnote { right: 15px; bottom: 13px; font-size: 7px; letter-spacing: .7px; }
     .tea-compose, .tea-feed-section { margin-top: 15px; padding: 20px 16px 16px; border-radius: 17px; }
     .tea-section-heading h2 { font-size: 25px; }
     .tea-counter-badge { padding: 6px 7px; font-size: 6px; }
-    .tea-compose-intro { font-size: 9px; }
+    .tea-compose-intro { font-size: 11px; }
     .tea-form-footer { align-items: flex-start; flex-direction: column; }
     #confession-submit { align-self: stretch; }
+    .tea-compose, .tea-feed-section { padding: 21px 17px; }
     .confession-card { padding: 15px 14px 12px; }
     .confession-content { font-size: 14px; }
     .confession-actions button { min-height: 35px; }

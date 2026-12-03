@@ -58,7 +58,18 @@ test("styles Explore cards, hashtags, and section spacing for the light theme", 
   await expect(page.locator("#trending-hashtags-heading")).toHaveCSS("color", "rgb(10, 10, 10)");
   await expect(page.locator(".social-intro")).toHaveCSS("padding", "24px 20px");
   await expect(page.locator("#explore-status")).toHaveCSS("padding", "12px 16px");
-  await expect(page.locator(".site-footer")).toContainText("Built with ❤️ by Rdelab Technologies");
+  await expect(page.locator(".site-footer-links a")).toHaveText([
+    "Support",
+    "System Status",
+    "Careers",
+    "Terms of Use",
+    "Report Security Issues",
+    "Privacy Policy",
+  ]);
+  await expect(page.locator(".site-footer-copyright")).toHaveText("© 2026 iConi.in. All rights reserved.");
+  await expect(page.locator(".site-footer-attribution")).toHaveText("Built by Rdelab Technologies");
+  await expect(page.locator(".site-footer-links")).toHaveCSS("font-size", "14px");
+  await expect(page.locator(".site-footer-links a").first()).toHaveCSS("color", "rgb(107, 114, 128)");
   await expect(page.locator('section[aria-labelledby="top-posts-heading"]')).toHaveCSS("row-gap", "16px");
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
