@@ -18,7 +18,7 @@ interface Props {
   ogUrl?: string;
   ogType?: "website" | "article";
   structuredData?: Record<string, unknown>;
-  activePage?: "feed" | "explore" | "reels" | "arcade" | "profile" | "professional-profile" | "resume-settings" | "saved" | "drafts" | "groups" | "pages" | "events" | "jobs" | "articles" | "notifications" | "messages" | "ai-mates" | "tea-room" | "privacy" | "privacy-settings" | "security" | "account" | "notification-settings" | "admin" | "search" | "more" | "none";
+  activePage?: "feed" | "explore" | "reels" | "arcade" | "profile" | "professional-profile" | "resume-settings" | "saved" | "drafts" | "groups" | "pages" | "events" | "jobs" | "articles" | "blog" | "notifications" | "messages" | "ai-mates" | "tea-room" | "privacy" | "privacy-settings" | "security" | "account" | "notification-settings" | "admin" | "search" | "more" | "none";
 }
 
 const {
@@ -46,7 +46,7 @@ const pathActivePage: Record<string, NonNullable<Props["activePage"]>> = {
   "/messages": "messages",
   "/ai-mates": "ai-mates",
   "/tea-room": "tea-room",
-  "/privacy": "privacy",
+  "/settings/people": "privacy",
   "/settings/privacy": "privacy-settings",
   "/settings/security": "security",
   "/settings/account": "account",
@@ -60,6 +60,7 @@ const pathActivePage: Record<string, NonNullable<Props["activePage"]>> = {
   "/events": "events",
   "/jobs": "jobs",
   "/write": "articles",
+  "/blog": "blog",
   "/search": "search",
   "/more": "more",
   "/admin/reports": "admin",
@@ -72,12 +73,14 @@ const pathActivePage: Record<string, NonNullable<Props["activePage"]>> = {
   "/admin/user-activity": "admin",
 };
 const selectedPage = activePage === "none"
-  ? pathActivePage[Astro.url.pathname] ?? "none"
+  ? pathActivePage[Astro.url.pathname]
+    ?? (Astro.url.pathname.startsWith("/blog/") ? "blog" : "none")
   : activePage;
 const isActivePage = (page: NonNullable<Props["activePage"]>) => selectedPage === page;
-const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/jobs", "/write", "/reels", "/arcade", "/ai-mates"]
+const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/jobs", "/write", "/blog", "/reels", "/arcade", "/ai-mates"]
   .includes(Astro.url.pathname)
   || Astro.url.pathname === "/more"
+  || Astro.url.pathname.startsWith("/blog/")
   || Astro.url.pathname.startsWith("/settings/")
   || Astro.url.pathname.startsWith("/admin/");
 ---
@@ -195,6 +198,10 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
               <a href="/pages" aria-current={isActivePage("pages") ? "page" : undefined}>Pages</a>
               <a href="/events" aria-current={isActivePage("events") ? "page" : undefined}>Events</a>
               <a href="/write" aria-current={isActivePage("articles") ? "page" : undefined}>Articles</a>
+              <a class="feed-blog-link" href="/blog" aria-current={isActivePage("blog") ? "page" : undefined}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v12.5H7A2 2 0 0 1 5 17.5z" /><path d="M5 17.5A2.5 2.5 0 0 1 7.5 15H19M9 8h6m-6 3h6" /></svg>
+                <span>Blog</span>
+              </a>
               <a href="/ai-mates" aria-current={isActivePage("ai-mates") ? "page" : undefined}>AI Mates</a>
               <details class="feed-settings-group" open={Astro.url.pathname.startsWith("/settings/")}>
                 <summary>Settings</summary>
@@ -202,6 +209,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
                   <a href="/settings/profile" aria-current={isActivePage("professional-profile") ? "page" : undefined}>Profile settings</a>
                   <a href="/settings/notifications" aria-current={isActivePage("notification-settings") ? "page" : undefined}>Notifications</a>
                   <a href="/settings/privacy" aria-current={isActivePage("privacy-settings") ? "page" : undefined}>Privacy</a>
+                  <a href="/settings/people" aria-current={isActivePage("privacy") ? "page" : undefined}>Blocked &amp; restricted</a>
                   <a href="/settings/security" aria-current={isActivePage("security") ? "page" : undefined}>Security</a>
                   <a href="/settings/account" aria-current={isActivePage("account") ? "page" : undefined}>Account</a>
                   <a href="/settings/resume" aria-current={isActivePage("resume-settings") ? "page" : undefined}>Resumes</a>

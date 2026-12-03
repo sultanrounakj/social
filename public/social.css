@@ -2352,6 +2352,8 @@ summary:focus-visible, [tabindex]:not([tabindex="-1"]):focus-visible {
   font-size: 13px;
   font-weight: 600;
 }
+.social-feed-page .feed-more-panel > a.feed-blog-link { display: flex; align-items: center; gap: 8px; }
+.social-feed-page .feed-blog-link svg { width: 16px; height: 16px; flex: 0 0 16px; fill: none; stroke: currentColor; stroke-width: 1.7; }
 .social-feed-page .feed-more-panel > a[aria-current="page"],
 .social-feed-page .feed-settings-links a[aria-current="page"] { color: var(--feed-blue); font-weight: 800; }
 .social-feed-page .feed-settings-group { margin: 0; }
