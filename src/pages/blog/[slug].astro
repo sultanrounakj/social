@@ -1,5 +1,5 @@
 ---
-import SocialLayout from "../../layouts/SocialLayout.astro";
+import BlogLayout from "../../layouts/BlogLayout.astro";
 import { getPublishedBlogBySlug } from "../../lib/public-seo";
 import { renderBlogMarkdown } from "../../lib/blog-markdown";
 
@@ -69,7 +69,7 @@ const schema = blog
 const articleHtml = blog ? await renderBlogMarkdown(blog.content_md) : "";
 ---
 
-<SocialLayout
+<BlogLayout
   title={title}
   description={description}
   robots={blog ? "index, follow" : "noindex, nofollow"}
@@ -80,12 +80,12 @@ const articleHtml = blog ? await renderBlogMarkdown(blog.content_md) : "";
   ogType="article"
   structuredData={schema}
 >
-  <main class="social-main blog-reading">
-    <a class="job-back-link" href="/blog">← Back to the iConi Journal</a>
+  <main class="blog-main blog-reading">
+    <a class="blog-back-link" href="/blog">← Back to the iConi Journal</a>
     {blog ? (
-      <article class="feed-card blog-article">
+      <article class="blog-article">
         <header class="blog-article-header">
-          <p class="social-kicker">The iConi Journal</p>
+          <p class="publication-kicker">The iConi Journal</p>
           <h1>{blog.title}</h1>
           <p class="blog-article-description">{blog.meta_description}</p>
           <time datetime={blog.published_at}>
@@ -95,40 +95,72 @@ const articleHtml = blog ? await renderBlogMarkdown(blog.content_md) : "";
         {blog.cover_image_url && (
           <img class="blog-cover" src={cover} alt="" loading="lazy" decoding="async" />
         )}
-        <div class="article-markdown blog-markdown" set:html={articleHtml} />
+        <div class="blog-markdown" set:html={articleHtml} />
         <footer class="blog-article-cta">
-          <p>Make room for more meaningful connections.</p>
-          <a class="primary-button" href="/signup">Join iConi</a>
+          <div>
+            <p class="blog-cta-kicker">Your next chapter starts here</p>
+            <p>Bring your stories. Find your people.</p>
+          </div>
+          <a class="publication-button" href="/signup">Join the Tea Party <span aria-hidden="true">↗</span></a>
         </footer>
       </article>
     ) : hasLoadError ? (
-      <section class="feed-card blog-not-found">
+      <section class="blog-not-found">
         <h1>The Journal is taking a breather.</h1>
         <p>Please try again shortly.</p>
-        <a class="primary-button" href="/blog">Back to the Journal</a>
+        <a class="publication-button" href="/blog">Back to the Journal</a>
       </section>
     ) : (
-      <section class="feed-card blog-not-found">
+      <section class="blog-not-found">
         <h1>We couldn't find that article.</h1>
         <p>It may have moved or is not published yet.</p>
-        <a class="primary-button" href="/blog">Explore the Journal</a>
+        <a class="publication-button" href="/blog">Explore the Journal</a>
       </section>
     )}
   </main>
-</SocialLayout>
+</BlogLayout>
 
 <style>
+  .blog-main {
+    width: min(100% - 48px, 1180px);
+    flex: 1;
+    margin: 0 auto;
+  }
+
   .blog-reading {
-    max-width: 900px;
-    padding-block: 24px 70px;
+    max-width: 920px;
+    padding-block: 34px 80px;
+  }
+
+  .publication-kicker {
+    margin: 0;
+    color: #4263eb;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .blog-back-link {
+    display: inline-flex;
+    margin-bottom: 12px;
+    color: #55627a;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .blog-back-link:hover,
+  .blog-back-link:focus-visible {
+    color: #3158d7;
   }
 
   .blog-article {
-    overflow: hidden;
     margin-top: 18px;
     padding: clamp(22px, 5vw, 60px);
     border: 1px solid #e7eaf1;
     border-radius: 26px;
+    background: #fff;
     box-shadow: 0 20px 64px rgb(27 43 78 / 8%);
   }
 
@@ -143,6 +175,10 @@ const articleHtml = blog ? await renderBlogMarkdown(blog.content_md) : "";
     font-size: clamp(2rem, 5.2vw, 3.65rem);
     letter-spacing: -0.06em;
     line-height: 1.08;
+  }
+
+  .blog-article-header > .publication-kicker {
+    margin: 0;
   }
 
   .blog-article-description {
@@ -171,9 +207,14 @@ const articleHtml = blog ? await renderBlogMarkdown(blog.content_md) : "";
     max-width: 740px;
     margin: 0 auto;
     color: #364258;
-    font-size: 1.04rem;
-    line-height: 1.85;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.05rem, 2vw, 1.16rem);
+    line-height: 1.9;
     overflow-wrap: anywhere;
+  }
+
+  .blog-markdown :global(p) {
+    margin: 1.15em 0;
   }
 
   .blog-markdown :global(h2) {
@@ -220,15 +261,37 @@ const articleHtml = blog ? await renderBlogMarkdown(blog.content_md) : "";
     font-size: 0.9em;
   }
 
+  .blog-markdown :global(pre) {
+    overflow-x: auto;
+    border: 1px solid #e8ebf2;
+    border-radius: 12px;
+    padding: 18px;
+    background: #f7f8fb;
+    font-size: 0.9em;
+  }
+
+  .blog-markdown :global(img) {
+    max-width: 100%;
+    height: auto;
+    border-radius: 14px;
+  }
+
   .blog-article-cta {
+    position: sticky;
+    bottom: 16px;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 20px;
     max-width: 740px;
     margin: 48px auto 0;
-    padding-top: 26px;
-    border-top: 1px solid #e8ebf2;
+    padding: 18px 20px;
+    border: 1px solid rgb(222 228 242 / 92%);
+    border-radius: 18px;
+    background: rgb(255 255 255 / 94%);
+    box-shadow: 0 16px 45px rgb(27 43 78 / 14%);
+    backdrop-filter: blur(16px);
   }
 
   .blog-article-cta p {
@@ -237,12 +300,22 @@ const articleHtml = blog ? await renderBlogMarkdown(blog.content_md) : "";
     font-weight: 600;
   }
 
-  .blog-article-cta .primary-button,
-  .blog-not-found .primary-button {
+  .blog-cta-kicker {
+    margin-bottom: 4px !important;
+    color: #7b8498 !important;
+    font-size: 0.75rem;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .publication-button {
     display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
     justify-content: center;
     min-height: 44px;
+    gap: 9px;
     padding: 0 20px;
     border-radius: 12px;
     background: #4163e8;
@@ -251,16 +324,54 @@ const articleHtml = blog ? await renderBlogMarkdown(blog.content_md) : "";
     text-decoration: none;
   }
 
+  .publication-button:hover {
+    background: #3153d0;
+  }
+
   .blog-not-found {
     margin-top: 18px;
     padding: 36px;
+    border: 1px solid #e7eaf1;
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 16px 45px rgb(27 43 78 / 8%);
     text-align: center;
   }
 
+  .blog-not-found h1 {
+    margin-top: 0;
+    color: #182238;
+    font-size: clamp(1.8rem, 5vw, 2.4rem);
+    letter-spacing: -0.05em;
+  }
+
+  .blog-not-found p {
+    color: #667085;
+    line-height: 1.7;
+  }
+
+  .blog-not-found .publication-button {
+    margin-top: 10px;
+  }
+
   @media (max-width: 560px) {
+    .blog-main {
+      width: min(100% - 32px, 1180px);
+    }
+
+    .blog-article {
+      padding: 22px;
+      border-radius: 20px;
+    }
+
     .blog-article-cta {
-      align-items: flex-start;
+      align-items: stretch;
       flex-direction: column;
+      padding: 16px;
+    }
+
+    .blog-article-cta .publication-button {
+      width: 100%;
     }
   }
 </style>

@@ -1,9 +1,20 @@
 ---
-import SocialLayout from "../../layouts/SocialLayout.astro";
+import BlogLayout from "../../layouts/BlogLayout.astro";
 import { getPublishedBlogs, type PublishedBlogSummary } from "../../lib/public-seo";
 
 let hasLoadError = false;
 let blogs: PublishedBlogSummary[] = [];
+
+const safeCoverImage = (imageUrl: string | null) => {
+  if (!imageUrl) return null;
+  try {
+    const url = new URL(imageUrl, Astro.site);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch {
+    return null;
+  }
+};
+
 try {
   blogs = await getPublishedBlogs();
 } catch (error) {
@@ -13,12 +24,11 @@ try {
 }
 ---
 
-<SocialLayout
+<BlogLayout
   title="The iConi Blog"
   description="Thoughtful guides to privacy, online communities, and the iConi social space."
   robots={hasLoadError ? "noindex, nofollow" : "index, follow"}
   ogUrl={new URL("/blog", Astro.site).href}
-  activePage="none"
   structuredData={{
     "@context": "https://schema.org",
     "@type": "Blog",
@@ -28,52 +38,73 @@ try {
     publisher: { "@type": "Organization", name: "iConi", url: Astro.site?.href },
   }}
 >
-  <main class="social-main blog-index">
+  <main class="blog-main blog-index">
     <header class="blog-hero">
-      <p class="social-kicker">Ideas for a better social space</p>
+      <p class="publication-kicker">Ideas for a better social space</p>
       <h1>The iConi <span>Journal.</span></h1>
       <p>Practical perspectives on digital privacy, community, and the way we connect online.</p>
     </header>
 
     {hasLoadError ? (
-      <section class="feed-card blog-empty" role="status">
+      <section class="blog-empty" role="status">
         <h2>Articles are taking a breather.</h2>
         <p>Please try again shortly.</p>
       </section>
     ) : blogs.length ? (
       <section class="blog-grid" aria-label="Published articles">
-        {blogs.map((blog) => (
-          <article class="feed-card blog-card">
-            <a class="blog-card-link" href={`/blog/${encodeURIComponent(blog.slug)}`}>
-              <div class="blog-card-art" aria-hidden="true">
-                <span>iConi</span>
-                <span class="blog-card-orbit"></span>
-              </div>
-              <div class="blog-card-copy">
-                <p class="blog-card-date">
-                  {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(blog.published_at))}
-                </p>
-                <h2>{blog.title}</h2>
-                <p>{blog.meta_description}</p>
-                <span class="blog-read-link">Read article <span aria-hidden="true">→</span></span>
-              </div>
-            </a>
-          </article>
-        ))}
+        {blogs.map((blog) => {
+          const coverImage = safeCoverImage(blog.cover_image_url);
+          return (
+            <article class="blog-card">
+              <a class="blog-card-link" href={`/blog/${encodeURIComponent(blog.slug)}`}>
+                {coverImage ? (
+                  <img class="blog-card-cover" src={coverImage} alt="" loading="lazy" decoding="async" />
+                ) : (
+                  <div class="blog-card-art" aria-hidden="true">
+                    <span>iConi</span>
+                    <span class="blog-card-orbit"></span>
+                  </div>
+                )}
+                <div class="blog-card-copy">
+                  <p class="blog-card-date">
+                    {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(blog.published_at))}
+                  </p>
+                  <h2>{blog.title}</h2>
+                  <p>{blog.meta_description}</p>
+                  <span class="blog-read-link">Read more <span aria-hidden="true">→</span></span>
+                </div>
+              </a>
+            </article>
+          );
+        })}
       </section>
     ) : (
-      <section class="feed-card blog-empty">
+      <section class="blog-empty">
         <h2>Good ideas are on the way.</h2>
         <p>We’re preparing the first articles for the iConi Journal.</p>
       </section>
     )}
   </main>
-</SocialLayout>
+</BlogLayout>
 
 <style>
+  .blog-main {
+    width: min(100% - 48px, 1180px);
+    flex: 1;
+    margin: 0 auto;
+  }
+
   .blog-index {
-    max-width: 1120px;
     padding-block: 36px 72px;
+  }
+
+  .publication-kicker {
+    margin: 0;
+    color: #4263eb;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
   }
 
   .blog-hero {
@@ -113,6 +144,7 @@ try {
     padding: 0;
     border: 1px solid #e8ebf2;
     border-radius: 22px;
+    background: #fff;
     box-shadow: 0 14px 40px rgb(34 51 84 / 7%);
     transition: transform 180ms ease, box-shadow 180ms ease;
   }
@@ -127,6 +159,13 @@ try {
     height: 100%;
     color: inherit;
     text-decoration: none;
+  }
+
+  .blog-card-cover {
+    display: block;
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
   }
 
   .blog-card-art {
@@ -193,7 +232,11 @@ try {
   .blog-empty {
     max-width: 720px;
     margin: 40px auto;
-    padding: 36px;
+    padding: clamp(24px, 5vw, 40px);
+    border: 1px solid #e8ebf2;
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 14px 40px rgb(34 51 84 / 7%);
     text-align: center;
   }
 
@@ -208,6 +251,10 @@ try {
   }
 
   @media (max-width: 560px) {
+    .blog-main {
+      width: min(100% - 32px, 1180px);
+    }
+
     .blog-index {
       padding-top: 22px;
     }

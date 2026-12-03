@@ -60,6 +60,20 @@ const mockBlogApi = async (page: Page, initialBlogs: Record<string, unknown>[]) 
   });
 };
 
+test("published blog routes are public and use the standalone publication layout", async ({ page }) => {
+  await page.goto("/blog", { waitUntil: "domcontentloaded" });
+
+  await expect(page).not.toHaveURL(/\/login/);
+  await expect(page.locator(".publication-header")).toBeVisible();
+  await expect(page.locator(".publication-join")).toHaveAttribute("href", "/signup");
+  await expect(page.locator(".feed-sidebar-left, .feed-sidebar-right")).toHaveCount(0);
+
+  await page.goto("/blog/public-access-check", { waitUntil: "domcontentloaded" });
+  await expect(page).not.toHaveURL(/\/login/);
+  await expect(page.locator(".publication-header")).toBeVisible();
+  await expect(page.locator(".feed-sidebar-left, .feed-sidebar-right")).toHaveCount(0);
+});
+
 test("denies regular users access to blog management without loading articles", async ({ page }) => {
   await mockSupabase(page, { role: "user" });
   await loginAs(page);
