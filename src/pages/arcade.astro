@@ -4,7 +4,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
 <SocialLayout
   title="iConi Arcade"
-  description="A preview of the iConi Arcade, with community challenges and lightweight games coming soon."
+  description="Take a quick break, play Tap Sprint, and send playful community roasts and compliments on the daily board."
   activePage="arcade"
 >
   <main class="social-main arcade-main">
@@ -42,19 +42,333 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         Press Start sprint when you’re ready.
       </p>
     </section>
+
+    <section id="roast-board" class="feed-card arcade-roast-card" aria-labelledby="roast-toast-heading">
+      <div class="arcade-roast-heading">
+        <div>
+          <p class="social-kicker">Daily community game</p>
+          <h2 id="roast-toast-heading">Roast or Toast</h2>
+          <p>Send a playful roast or a little appreciation to someone on today’s rotating board.</p>
+        </div>
+        <span class="arcade-roast-mark" aria-hidden="true">🔥</span>
+      </div>
+      <div class="arcade-roast-opt-in">
+        <div>
+          <strong>Want to be featured?</strong>
+          <span>Opt in to appear on the daily Roast Board. You can leave any time.</span>
+        </div>
+        <button id="roast-toast-opt-in" class="secondary-button" type="button" disabled>Loading…</button>
+      </div>
+      <p class="arcade-roast-guidelines">Keep it light: no threats, slurs, or identifying details. Messages are limited to 100 characters and filtered for abuse.</p>
+      <p id="roast-toast-status" class="arcade-roast-status" role="status" aria-live="polite">Checking your sign-in…</p>
+      <div id="roast-toast-board" class="arcade-roast-board" aria-live="polite" aria-busy="true">
+        <p class="arcade-roast-empty">Loading today’s board…</p>
+      </div>
+    </section>
   </main>
 </SocialLayout>
 
 <script>
+  import { supabase } from "../lib/supabase";
+  import { edgeFunctionMessage, rateLimitMessage } from "../lib/edge-function";
+
   const startButton = document.querySelector<HTMLButtonElement>("#arcade-start");
   const tapButton = document.querySelector<HTMLButtonElement>("#arcade-tap");
   const scoreLabel = document.querySelector<HTMLElement>("#arcade-score");
   const timeLabel = document.querySelector<HTMLElement>("#arcade-time-left");
   const statusLabel = document.querySelector<HTMLParagraphElement>("#arcade-game-status");
+  const roastToastStatus = document.querySelector<HTMLParagraphElement>("#roast-toast-status");
+  const roastToastOptInButton = document.querySelector<HTMLButtonElement>("#roast-toast-opt-in");
+  const roastToastBoard = document.querySelector<HTMLDivElement>("#roast-toast-board");
 
-  if (!startButton || !tapButton || !scoreLabel || !timeLabel || !statusLabel) {
+  if (
+    !startButton || !tapButton || !scoreLabel || !timeLabel || !statusLabel
+    || !roastToastStatus || !roastToastOptInButton || !roastToastBoard
+  ) {
     throw new Error("The Arcade mini-game could not be initialized.");
   }
+
+  type RoastToastType = "roast" | "toast";
+  interface RoastToastBoardRow {
+    target_user_id: string;
+    username: string | null;
+    display_name: string;
+    avatar_url: string | null;
+    event_id: string | null;
+    event_type: RoastToastType | null;
+    event_text: string | null;
+    event_created_at: string | null;
+  }
+
+  let currentUserId: string | null = null;
+  let optedIn = false;
+
+  const setRoastToastStatus = (message: string, kind: "error" | "success" | "info" = "info") => {
+    roastToastStatus.textContent = message;
+    roastToastStatus.dataset.kind = kind;
+    roastToastStatus.hidden = !message;
+  };
+
+  const isBoardRow = (value: unknown): value is RoastToastBoardRow => {
+    if (typeof value !== "object" || value === null) return false;
+    const row = value as Record<string, unknown>;
+    return typeof row.target_user_id === "string"
+      && (typeof row.username === "string" || row.username === null)
+      && typeof row.display_name === "string"
+      && (typeof row.avatar_url === "string" || row.avatar_url === null)
+      && (typeof row.event_id === "string" || row.event_id === null)
+      && (row.event_type === "roast" || row.event_type === "toast" || row.event_type === null)
+      && (typeof row.event_text === "string" || row.event_text === null)
+      && (typeof row.event_created_at === "string" || row.event_created_at === null);
+  };
+
+  const invokeRoastToast = async (body: Record<string, unknown>): Promise<unknown> => {
+    if (!supabase) throw new Error("Roast & Toast is not connected in this build.");
+    const { data, error } = await supabase.functions.invoke<unknown>("roast_toast", { body });
+    if (error) {
+      throw new Error(
+        rateLimitMessage(error, "Roast & Toast")
+          ?? await edgeFunctionMessage(error)
+          ?? (error instanceof Error ? error.message : "Roast & Toast is temporarily unavailable."),
+      );
+    }
+    return data;
+  };
+
+  const createBoardCard = (rows: RoastToastBoardRow[]) => {
+    const first = rows[0];
+    const card = document.createElement("article");
+    card.className = "arcade-roast-person";
+    card.dataset.targetUserId = first.target_user_id;
+
+    const header = document.createElement("header");
+    header.className = "arcade-roast-person-heading";
+    const avatar = document.createElement("span");
+    avatar.className = "arcade-roast-avatar";
+    avatar.textContent = first.display_name.trim().charAt(0).toUpperCase() || "i";
+    avatar.setAttribute("aria-hidden", "true");
+    const identity = document.createElement("div");
+    identity.className = "arcade-roast-identity";
+    const name = document.createElement("strong");
+    name.textContent = first.display_name;
+    const handle = document.createElement("span");
+    handle.textContent = first.username ? `@${first.username}` : "Community member";
+    identity.append(name, handle);
+    header.append(avatar, identity);
+    card.append(header);
+
+    const recentEvents = rows.filter((row) => row.event_id !== null);
+    if (recentEvents.length) {
+      const recentList = document.createElement("div");
+      recentList.className = "arcade-roast-recent";
+      for (const event of recentEvents) {
+        const note = document.createElement("p");
+        const label = document.createElement("strong");
+        label.textContent = event.event_type === "roast" ? "🔥 Roast" : "✨ Toast";
+        const text = document.createElement("span");
+        text.textContent = event.event_text ?? "";
+        note.append(label, text);
+        recentList.append(note);
+      }
+      card.append(recentList);
+    } else {
+      const empty = document.createElement("p");
+      empty.className = "arcade-roast-recent-empty";
+      empty.textContent = "The board is fresh. Be the first to send some good energy.";
+      card.append(empty);
+    }
+
+    if (first.target_user_id !== currentUserId) {
+      const form = document.createElement("form");
+      form.className = "arcade-roast-form";
+      form.dataset.targetUserId = first.target_user_id;
+
+      const type = document.createElement("select");
+      type.name = "type";
+      type.setAttribute("aria-label", `Choose Roast or Toast for ${first.display_name}`);
+      const toastOption = document.createElement("option");
+      toastOption.value = "toast";
+      toastOption.textContent = "✨ Toast";
+      const roastOption = document.createElement("option");
+      roastOption.value = "roast";
+      roastOption.textContent = "🔥 Playful roast";
+      type.append(toastOption, roastOption);
+
+      const text = document.createElement("textarea");
+      text.name = "text";
+      text.maxLength = 100;
+      text.minLength = 1;
+      text.required = true;
+      text.placeholder = "Keep it kind and clever…";
+      text.setAttribute("aria-label", `Your Roast or Toast for ${first.display_name} (100 characters max)`);
+
+      const footer = document.createElement("div");
+      footer.className = "arcade-roast-form-footer";
+      const count = document.createElement("span");
+      count.className = "arcade-roast-char-count";
+      count.textContent = "0 / 100";
+      const submit = document.createElement("button");
+      submit.type = "submit";
+      submit.className = "primary-button";
+      submit.textContent = "Send Toast · +5 XP";
+      type.addEventListener("change", () => {
+        submit.textContent = type.value === "toast" ? "Send Toast · +5 XP" : "Send Roast · +2 XP";
+      });
+      text.addEventListener("input", () => {
+        count.textContent = `${Array.from(text.value).length} / 100`;
+      });
+      footer.append(count, submit);
+      form.append(type, text, footer);
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        void submitRoastToast(form, type, text, submit, count);
+      });
+      card.append(form);
+    } else {
+      const ownCardNote = document.createElement("p");
+      ownCardNote.className = "arcade-roast-own-note";
+      ownCardNote.textContent = "This is your spot on today’s board.";
+      card.append(ownCardNote);
+    }
+
+    return card;
+  };
+
+  const renderBoard = (rows: RoastToastBoardRow[]) => {
+    roastToastBoard.replaceChildren();
+    roastToastBoard.setAttribute("aria-busy", "false");
+    if (!rows.length) {
+      const empty = document.createElement("p");
+      empty.className = "arcade-roast-empty";
+      empty.textContent = optedIn
+        ? "You’re opted in. This rotating list changes daily—check back tomorrow for a new lineup."
+        : "No one is on today’s board yet. Opt in to be among the first.";
+      roastToastBoard.append(empty);
+      return;
+    }
+
+    const grouped = new Map<string, RoastToastBoardRow[]>();
+    for (const row of rows) {
+      const entries = grouped.get(row.target_user_id) ?? [];
+      entries.push(row);
+      grouped.set(row.target_user_id, entries);
+    }
+    for (const entries of grouped.values()) roastToastBoard.append(createBoardCard(entries));
+  };
+
+  const loadRoastToastBoard = async () => {
+    const result = await invokeRoastToast({ action: "board" });
+    if (typeof result !== "object" || result === null || !("board" in result) || !("optedIn" in result)
+      || !Array.isArray(result.board) || !result.board.every(isBoardRow) || typeof result.optedIn !== "boolean") {
+      throw new Error("The Roast Board returned an unexpected response.");
+    }
+    optedIn = result.optedIn;
+    roastToastOptInButton.disabled = false;
+    roastToastOptInButton.setAttribute("aria-pressed", String(optedIn));
+    roastToastOptInButton.textContent = optedIn ? "Leave the board" : "Opt in to be featured";
+    renderBoard(result.board);
+  };
+
+  const submitRoastToast = async (
+    form: HTMLFormElement,
+    type: HTMLSelectElement,
+    text: HTMLTextAreaElement,
+    submit: HTMLButtonElement,
+    count: HTMLElement,
+  ) => {
+    submit.disabled = true;
+    const sentType = type.value;
+    try {
+      await invokeRoastToast({
+        action: "submit",
+        targetUserId: form.dataset.targetUserId,
+        type: sentType,
+        text: text.value,
+      });
+      form.reset();
+      count.textContent = "0 / 100";
+      setRoastToastStatus(
+        sentType === "toast"
+          ? "Toast delivered. They earned +5 XP!"
+          : "Roast delivered. They earned +2 XP and you earned +1 XP!",
+        "success",
+      );
+      try {
+        await loadRoastToastBoard();
+      } catch (error) {
+        console.error("Roast & Toast was sent, but the board could not refresh:", error);
+        setRoastToastStatus("Your message was sent, but the board could not refresh. Please reload to see it.", "info");
+      }
+    } catch (error) {
+      setRoastToastStatus(error instanceof Error ? error.message : "Your message could not be sent.", "error");
+    } finally {
+      submit.disabled = false;
+    }
+  };
+
+  roastToastOptInButton.addEventListener("click", async () => {
+    roastToastOptInButton.disabled = true;
+    try {
+      const nextOptIn = !optedIn;
+      const result = await invokeRoastToast({ action: "opt_in", optedIn: nextOptIn });
+      if (typeof result !== "object" || result === null || !("optedIn" in result)
+        || result.optedIn !== nextOptIn) {
+        throw new Error("Your Roast Board preference could not be confirmed.");
+      }
+      optedIn = nextOptIn;
+      setRoastToastStatus(
+        optedIn ? "You’re on the daily Roast Board rotation." : "You’ve left the Roast Board.",
+        "success",
+      );
+      try {
+        await loadRoastToastBoard();
+      } catch (error) {
+        console.error("Roast Board preference saved, but the board could not refresh:", error);
+        roastToastOptInButton.disabled = false;
+        roastToastOptInButton.setAttribute("aria-pressed", String(optedIn));
+        roastToastOptInButton.textContent = optedIn ? "Leave the board" : "Opt in to be featured";
+        setRoastToastStatus("Your preference was saved, but the board could not refresh. Please reload to see the change.", "info");
+      }
+    } catch (error) {
+      setRoastToastStatus(error instanceof Error ? error.message : "Your Roast Board preference could not be saved.", "error");
+      roastToastOptInButton.disabled = false;
+    }
+  });
+
+  const initializeRoastToast = async () => {
+    if (!supabase) throw new Error("Roast & Toast is not connected in this build.");
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      roastToastOptInButton.disabled = true;
+      setRoastToastStatus("Sign in to join the daily Roast Board.", "info");
+      const loginLink = document.createElement("a");
+      loginLink.href = `/login?next=${encodeURIComponent("/arcade#roast-board")}`;
+      loginLink.textContent = " Sign in";
+      roastToastStatus.append(loginLink);
+      roastToastBoard.replaceChildren();
+      roastToastBoard.setAttribute("aria-busy", "false");
+      return;
+    }
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user) throw new Error("Sign in again to join the daily Roast Board.");
+    currentUserId = userData.user.id;
+    await loadRoastToastBoard();
+    setRoastToastStatus("Today’s board is ready. Keep it playful and kind.", "success");
+  };
+
+  void initializeRoastToast().catch((error: unknown) => {
+    console.error("Could not load Roast & Toast:", error);
+    roastToastOptInButton.disabled = true;
+    roastToastBoard.setAttribute("aria-busy", "false");
+    roastToastBoard.replaceChildren();
+    const empty = document.createElement("p");
+    empty.className = "arcade-roast-empty";
+    empty.textContent = "The Roast Board couldn’t load just now. Refresh the page to try again.";
+    roastToastBoard.append(empty);
+    setRoastToastStatus(error instanceof Error ? error.message : "Roast & Toast is temporarily unavailable.", "error");
+  });
 
   let score = 0;
   let timer: number | undefined;

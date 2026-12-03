@@ -34,6 +34,7 @@ interface MockOptions {
   isPanicked?: boolean;
   hasPanicPin?: boolean;
   includeVanishMessage?: boolean;
+  includeVanishVoiceNote?: boolean;
   onboardingCompleted?: boolean;
   failOnboardingStatus?: boolean;
   failPinSetup?: boolean;
@@ -53,6 +54,9 @@ interface MockState {
   vaultPin: string | null;
   screenshotAlertCount: number;
   vaultUploadCount: number;
+  voiceNoteUploadCount: number;
+  lastVoiceNoteVanish: boolean | null;
+  vanishVoiceNoteExpiryCount: number;
   onboardingCompleted: boolean;
   avatarUrl: string | null;
   username: string;
@@ -156,6 +160,9 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
     vaultPin: null,
     screenshotAlertCount: 0,
     vaultUploadCount: 0,
+    voiceNoteUploadCount: 0,
+    lastVoiceNoteVanish: null,
+    vanishVoiceNoteExpiryCount: 0,
     onboardingCompleted: options.onboardingCompleted ?? true,
     avatarUrl: null,
     username: role === "admin" ? "e2e-admin" : "e2e-user",
@@ -286,9 +293,17 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
         const formData = request.postData() ?? "";
         const action = formData.match(/name="action"\r\n\r\n([^\r\n]+)/)?.[1];
         const conversationId = formData.match(/name="conversation_id"\r\n\r\n([^\r\n]+)/)?.[1];
+        const messageText = formData.match(/name="body"\r\n\r\n([^\r\n]*)/)?.[1] ?? "";
+        const vanishMode = formData.match(/name="is_vanish_mode"\r\n\r\n([^\r\n]+)/)?.[1] === "true";
+        const mediaFilename = formData.match(/name="media"; filename="([^"]+)"/)?.[1];
         body = {
           action,
-          payload: { conversation_id: conversationId },
+          payload: {
+            conversation_id: conversationId,
+            body: messageText,
+            is_vanish_mode: vanishMode,
+            media_filename: mediaFilename,
+          },
         };
       }
       if (state.isPanicked && body.action !== "panic_unlock") {
@@ -388,11 +403,24 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
         await jsonResponse(route, { ok: true });
         return;
       }
+      if (body.action === "send_message" && typeof body.payload?.media_filename === "string") {
+        if (body.payload.media_filename.startsWith("voice-note.")) {
+          state.voiceNoteUploadCount += 1;
+          state.lastVoiceNoteVanish = body.payload.is_vanish_mode === true;
+        }
+        await jsonResponse(route, { ok: true });
+        return;
+      }
       if (body.action === "open_vanish_media") {
         await jsonResponse(route, {
           signed_url: "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=",
           expires_in: 10,
         });
+        return;
+      }
+      if (body.action === "expire_vanish_voice_note") {
+        state.vanishVoiceNoteExpiryCount += 1;
+        await jsonResponse(route, { ok: true });
         return;
       }
       if (body.action === "sign_dm_media") {
@@ -720,6 +748,21 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
           moderator_removed: false,
           media_path: `${postAuthorId}/dm/00000000-0000-4000-8000-000000000201/photo.webp`,
           media_type: "image/webp",
+          is_vanish_mode: true,
+          vanish_viewed_at: null,
+        });
+      }
+      if (options.includeVanishVoiceNote && selectedConversation === "00000000-0000-4000-8000-000000000201") {
+        fixtureMessages.push({
+          id: "00000000-0000-4000-8000-000000000304",
+          conversation_id: selectedConversation,
+          sender_id: postAuthorId,
+          body: "Voice note",
+          created_at: "2026-01-01T12:03:00.000Z",
+          read_at: null,
+          moderator_removed: false,
+          media_path: `${postAuthorId}/dm/00000000-0000-4000-8000-000000000201/voice-note.webm`,
+          media_type: "audio/webm",
           is_vanish_mode: true,
           vanish_viewed_at: null,
         });

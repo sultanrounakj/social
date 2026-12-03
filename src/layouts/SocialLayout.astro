@@ -18,7 +18,7 @@ interface Props {
   ogUrl?: string;
   ogType?: "website" | "article";
   structuredData?: Record<string, unknown>;
-  activePage?: "feed" | "explore" | "reels" | "arcade" | "profile" | "professional-profile" | "resume-settings" | "saved" | "drafts" | "groups" | "pages" | "events" | "jobs" | "articles" | "notifications" | "messages" | "ai-mates" | "privacy" | "privacy-settings" | "security" | "account" | "notification-settings" | "admin" | "search" | "more" | "none";
+  activePage?: "feed" | "explore" | "reels" | "arcade" | "profile" | "professional-profile" | "resume-settings" | "saved" | "drafts" | "groups" | "pages" | "events" | "jobs" | "articles" | "notifications" | "messages" | "ai-mates" | "tea-room" | "privacy" | "privacy-settings" | "security" | "account" | "notification-settings" | "admin" | "search" | "more" | "none";
 }
 
 const {
@@ -45,6 +45,7 @@ const pathActivePage: Record<string, NonNullable<Props["activePage"]>> = {
   "/notifications": "notifications",
   "/messages": "messages",
   "/ai-mates": "ai-mates",
+  "/tea-room": "tea-room",
   "/privacy": "privacy",
   "/settings/privacy": "privacy-settings",
   "/settings/security": "security",
@@ -72,7 +73,7 @@ const selectedPage = activePage === "none"
   ? pathActivePage[Astro.url.pathname] ?? "none"
   : activePage;
 const isActivePage = (page: NonNullable<Props["activePage"]>) => selectedPage === page;
-const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/jobs", "/write", "/reels", "/arcade", "/ai-mates"]
+const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/jobs", "/write", "/reels", "/arcade", "/ai-mates", "/tea-room"]
   .includes(Astro.url.pathname)
   || Astro.url.pathname === "/more"
   || Astro.url.pathname.startsWith("/settings/")
@@ -189,6 +190,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
               <a href="/events" aria-current={isActivePage("events") ? "page" : undefined}>Events</a>
               <a href="/write" aria-current={isActivePage("articles") ? "page" : undefined}>Articles</a>
               <a href="/ai-mates" aria-current={isActivePage("ai-mates") ? "page" : undefined}>AI Mates</a>
+              <a href="/tea-room" aria-current={isActivePage("tea-room") ? "page" : undefined}>Tea Room <span aria-label="Anonymous confessions">· Anonymous</span></a>
               <details class="feed-settings-group" open={Astro.url.pathname.startsWith("/settings/")}>
                 <summary>Settings</summary>
                 <div class="feed-settings-links">

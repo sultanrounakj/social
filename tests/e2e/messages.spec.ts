@@ -1,5 +1,48 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { loginAs, mockSupabase } from "./helpers/mock-supabase";
+
+const mockVoiceNotePlayback = async (page: Page) => {
+  await page.addInitScript(() => {
+    class FakeMediaRecorder {
+      state = "inactive";
+      mimeType = "audio/webm;codecs=opus";
+      ondataavailable: ((event: BlobEvent) => void) | null = null;
+      onstop: (() => void) | null = null;
+
+      static isTypeSupported() {
+        return true;
+      }
+
+      start() {
+        this.state = "recording";
+      }
+
+      stop() {
+        this.state = "inactive";
+        this.ondataavailable?.({
+          data: new Blob(["voice note"], { type: this.mimeType }),
+        } as BlobEvent);
+        this.onstop?.();
+      }
+    }
+
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: async () => new MediaStream() },
+    });
+    Object.defineProperty(window, "MediaRecorder", {
+      configurable: true,
+      value: FakeMediaRecorder,
+    });
+    Object.defineProperty(HTMLMediaElement.prototype, "play", {
+      configurable: true,
+      value: function (this: HTMLMediaElement) {
+        this.dispatchEvent(new Event("play"));
+        return Promise.resolve();
+      },
+    });
+  });
+};
 
 test("filters conversations and keeps the split chat responsive", async ({ page }) => {
   await mockSupabase(page, { includeMessageConversations: true });
@@ -28,6 +71,30 @@ test("filters conversations and keeps the split chat responsive", async ({ page 
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await expect(page.locator(".feed-bottom-nav")).toBeVisible();
+});
+
+test("prepares an anonymous Tea Room spill as a reviewable DM draft", async ({ page }) => {
+  await mockSupabase(page, { includeMessageConversations: true });
+  await loginAs(page);
+  await page.evaluate(() => {
+    sessionStorage.setItem(
+      "iconi:tea-room-share",
+      "#CollegeLife\nI miss the people I met in my first year.",
+    );
+  });
+  await page.goto("/messages?spill=1");
+
+  await expect(page.locator("#messages-status")).toContainText(
+    "Choose a conversation to prepare this anonymous confession",
+  );
+  await page.getByRole("button", { name: /Mira Chen/ }).click();
+  await expect(page.locator("#message-body")).toHaveValue(
+    /Anonymous Tea Room confession:\n#CollegeLife\nI miss the people I met in my first year\./,
+  );
+  await expect(page.locator("#messages-live-status")).toContainText(
+    "Review it before sending",
+  );
+  expect(await page.evaluate(() => sessionStorage.getItem("iconi:tea-room-share"))).toBeNull();
 });
 
 test("protects Secret Vault media behind the four-digit PIN", async ({ page }) => {
@@ -90,4 +157,57 @@ test("automatically removes opened vanish media after ten seconds", async ({ pag
   await expect(page.locator(".vanish-media-content")).toBeVisible();
   await page.clock.fastForward(10_000);
   await expect(page.locator(".vanish-expired")).toContainText("This vanish media has expired.");
+});
+
+test("records and sends a vanish voice note", async ({ page }) => {
+  const state = await mockSupabase(page, { includeMessageConversations: true });
+  await mockVoiceNotePlayback(page);
+  await loginAs(page);
+  await page.goto("/messages");
+  await page.getByRole("button", { name: /Mira Chen/ }).click();
+
+  await page.locator("#voice-note-record").click();
+  await expect(page.locator("#voice-note-status")).toContainText("Recording");
+  await page.locator("#voice-note-record").click();
+  await expect(page.locator("#voice-note-preview")).toBeVisible();
+  await page.locator("#vanish-mode-toggle").check();
+  await page.getByRole("button", { name: "Send vanish voice note" }).click();
+
+  await expect.poll(() => state.voiceNoteUploadCount).toBe(1);
+  expect(state.lastVoiceNoteVanish).toBe(true);
+});
+
+test("discards a voice recording when switching conversations", async ({ page }) => {
+  const state = await mockSupabase(page, { includeMessageConversations: true });
+  await mockVoiceNotePlayback(page);
+  await loginAs(page);
+  await page.goto("/messages");
+  await page.getByRole("button", { name: /Mira Chen/ }).click();
+
+  await page.locator("#voice-note-record").click();
+  await expect(page.locator("#voice-note-status")).toContainText("Recording");
+  await page.getByRole("button", { name: /Tomas Rivera/ }).click();
+
+  await expect(page.locator("#chat-name")).toHaveText("Tomas Rivera");
+  await expect(page.locator("#voice-note-preview")).toBeHidden();
+  expect(state.voiceNoteUploadCount).toBe(0);
+});
+
+test("plays and expires a vanish voice note when playback ends", async ({ page }) => {
+  const state = await mockSupabase(page, {
+    includeMessageConversations: true,
+    includeVanishVoiceNote: true,
+  });
+  await mockVoiceNotePlayback(page);
+  await loginAs(page);
+  await page.goto("/messages");
+  await page.getByRole("button", { name: /Mira Chen/ }).click();
+
+  await page.getByRole("button", { name: /Tap to listen/ }).click();
+  await expect(page.locator(".dm-voice-player[data-playing='true']")).toBeVisible();
+  await page.locator(".dm-voice-player audio").evaluate((audio) => {
+    audio.dispatchEvent(new Event("ended"));
+  });
+  await expect(page.locator(".vanish-expired")).toContainText("This vanish voice note has expired.");
+  await expect.poll(() => state.vanishVoiceNoteExpiryCount).toBe(1);
 });

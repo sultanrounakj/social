@@ -22,7 +22,7 @@ const preferenceFor = (type: string): string | null => {
   if (type === "follow" || type === "follow_request" || type === "follow_accepted") return "follow_push";
   if (type === "message") return "dm_push";
   if (type === "mention") return "mention_push";
-  if (type === "comment" || type === "like") return "comments_push";
+  if (type === "comment" || type === "like" || type === "roast" || type === "toast") return "comments_push";
   return null;
 };
 
@@ -36,6 +36,8 @@ const notificationCopy = (type: string, actor: string, postTitle: string | null)
     case "mention": return { title: "You were mentioned", body: `${actor} mentioned you in a post.` };
     case "comment": return { title: "New comment", body: `${actor} replied to${post}.` };
     case "like": return { title: "New like", body: `${actor} liked${post}.` };
+    case "roast": return { title: "Roast & Toast", body: "🔥 Someone just roasted you! Tap to see." };
+    case "toast": return { title: "Roast & Toast", body: "✨ Someone just toasted you! Tap to see." };
     default: return { title: "New notification", body: `${actor} sent you a notification.` };
   }
 };
@@ -43,6 +45,7 @@ const notificationCopy = (type: string, actor: string, postTitle: string | null)
 const destinationFor = (type: string, actorId: string | null, postId: string | null) => {
   if (type === "follow_request") return "/profile#follow-requests";
   if (type === "message") return "/messages";
+  if (type === "roast" || type === "toast") return "/arcade#roast-board";
   if (type === "like" || type === "comment" || type === "mention") {
     return postId ? `/social#post-${encodeURIComponent(postId)}` : "/social";
   }

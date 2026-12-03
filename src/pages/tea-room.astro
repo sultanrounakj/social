@@ -1,0 +1,436 @@
+---
+import SocialLayout from "../layouts/SocialLayout.astro";
+---
+
+<SocialLayout
+  title="Tea Room"
+  description="Read and share anonymous confessions in iConi's Tea Room."
+  activePage="tea-room"
+>
+  <main class="social-main tea-room-page">
+    <section class="tea-hero" aria-labelledby="tea-room-heading">
+      <div class="tea-orbit tea-orbit-one" aria-hidden="true"></div>
+      <div class="tea-orbit tea-orbit-two" aria-hidden="true"></div>
+      <div class="tea-hero-copy">
+        <p class="tea-kicker"><span aria-hidden="true">✦</span> iConi after hours</p>
+        <h1 id="tea-room-heading">The Tea Room<span>.</span></h1>
+        <p>Little truths, big feelings, and stories that stay in the room.</p>
+        <div class="tea-anonymity-note">
+          <span class="tea-mask" aria-hidden="true">◉</span>
+          <span><strong>Anonymous posts. Not people.</strong><small>These are confessions, not profiles. No username or account ID is attached.</small></span>
+        </div>
+      </div>
+      <div class="tea-cup-art" aria-hidden="true">
+        <span class="tea-steam steam-one"></span><span class="tea-steam steam-two"></span><span class="tea-steam steam-three"></span>
+        <span class="tea-cup"><i>✦</i></span><span class="tea-saucer"></span>
+        <span class="tea-art-spark spark-one">✧</span><span class="tea-art-spark spark-two">✦</span>
+      </div>
+      <span class="tea-hero-footnote">NO NAMES. NO PROFILES. JUST THE TEA.</span>
+    </section>
+
+    <section class="tea-compose" aria-labelledby="tea-compose-heading">
+      <div class="tea-section-heading">
+        <div><p class="tea-kicker">Your turn to spill</p><h2 id="tea-compose-heading">Leave a little tea.</h2></div>
+        <span class="tea-counter-badge">5 SPILLS / DAY</span>
+      </div>
+      <p class="tea-compose-intro">Share a thought, a moment, or something you’ve been holding onto. Keep it kind—and keep identifying details out.</p>
+      <form id="confession-form">
+        <label class="tea-field-label" for="confession-tag">Choose a broad topic</label>
+        <select id="confession-tag" name="collegeOrCityTag" required>
+          <option value="#CollegeLife">#CollegeLife</option>
+          <option value="#OfficeDrama">#OfficeDrama</option>
+          <option value="#Relationships">#Relationships</option>
+          <option value="#Friendships">#Friendships</option>
+          <option value="#CityLife">#CityLife</option>
+          <option value="#WorkLife">#WorkLife</option>
+          <option value="#Other">#Other</option>
+        </select>
+        <label class="tea-field-label" for="confession-content">What’s on your mind?</label>
+        <textarea id="confession-content" name="content" rows="4" minlength="10" maxlength="1200" placeholder="The thing I’ve been meaning to say…" required></textarea>
+        <div class="tea-form-footer">
+          <p>Don’t include names, handles, contact info, or details that could identify you or someone else.</p>
+          <button id="confession-submit" type="submit"><span aria-hidden="true">✦</span> Spill it</button>
+        </div>
+      </form>
+      <p id="tea-room-status" class="tea-status" role="status" aria-live="polite">Checking your sign-in…</p>
+    </section>
+
+    <section class="tea-feed-section" aria-labelledby="tea-feed-heading">
+      <div class="tea-section-heading">
+        <div><p class="tea-kicker">Freshly poured</p><h2 id="tea-feed-heading">The latest spills.</h2></div>
+        <span class="tea-feed-mark" aria-hidden="true">✧</span>
+      </div>
+      <p class="tea-anon-reminder"><span aria-hidden="true">◉</span> Every card is an anonymous confession—not a user profile.</p>
+      <div id="confession-feed" class="confession-feed" aria-live="polite" aria-busy="true">
+        <p class="tea-feed-empty">Pouring the first cup…</p>
+      </div>
+    </section>
+  </main>
+</SocialLayout>
+
+<script>
+  import { supabase } from "../lib/supabase";
+  import { edgeFunctionMessage, rateLimitMessage } from "../lib/edge-function";
+
+  interface Confession {
+    id: string;
+    college_or_city_tag: string;
+    content: string;
+    created_at: string;
+    upvotes: number;
+  }
+
+  const form = document.querySelector<HTMLFormElement>("#confession-form");
+  const tagInput = document.querySelector<HTMLSelectElement>("#confession-tag");
+  const contentInput = document.querySelector<HTMLTextAreaElement>("#confession-content");
+  const submitButton = document.querySelector<HTMLButtonElement>("#confession-submit");
+  const status = document.querySelector<HTMLParagraphElement>("#tea-room-status");
+  const feed = document.querySelector<HTMLDivElement>("#confession-feed");
+
+  if (!form || !tagInput || !contentInput || !submitButton || !status || !feed) {
+    throw new Error("The Tea Room could not be initialized.");
+  }
+
+  const setStatus = (text: string, kind: "error" | "success" | "info" = "info") => {
+    status.textContent = text;
+    status.dataset.kind = kind;
+    status.hidden = !text;
+  };
+
+  const isConfession = (value: unknown): value is Confession => {
+    if (typeof value !== "object" || value === null) return false;
+    const confession = value as Record<string, unknown>;
+    return typeof confession.id === "string"
+      && typeof confession.college_or_city_tag === "string"
+      && typeof confession.content === "string"
+      && typeof confession.created_at === "string"
+      && typeof confession.upvotes === "number"
+      && Number.isSafeInteger(confession.upvotes)
+      && confession.upvotes >= 0;
+  };
+
+  const formatDate = (value: string) => {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) throw new Error("A confession has an invalid date.");
+    return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+  };
+
+  const buildCard = (confession: Confession) => {
+    const card = document.createElement("article");
+    card.className = "confession-card";
+    card.dataset.confessionId = confession.id;
+
+    const top = document.createElement("header");
+    top.className = "confession-card-top";
+    const badge = document.createElement("span");
+    badge.className = "confession-anon-badge";
+    badge.textContent = "◉ Anonymous confession";
+    const tag = document.createElement("span");
+    tag.className = "confession-tag";
+    tag.textContent = confession.college_or_city_tag;
+    top.append(badge, tag);
+
+    const body = document.createElement("p");
+    body.className = "confession-content";
+    body.textContent = confession.content;
+
+    const footer = document.createElement("footer");
+    footer.className = "confession-card-footer";
+    const date = document.createElement("time");
+    date.dateTime = confession.created_at;
+    date.textContent = formatDate(confession.created_at);
+
+    const actions = document.createElement("div");
+    actions.className = "confession-actions";
+    const upvote = document.createElement("button");
+    upvote.className = "confession-upvote";
+    upvote.type = "button";
+    upvote.setAttribute("aria-label", `Upvote confession, ${confession.upvotes} upvotes`);
+    const upvoteIcon = document.createElement("span");
+    upvoteIcon.setAttribute("aria-hidden", "true");
+    upvoteIcon.textContent = "↑";
+    const upvoteCount = document.createElement("span");
+    upvoteCount.className = "upvote-count";
+    upvoteCount.textContent = String(confession.upvotes);
+    upvote.append(upvoteIcon, upvoteCount);
+    upvote.addEventListener("click", () => void upvoteConfession(confession.id, upvote));
+
+    const spill = document.createElement("button");
+    spill.className = "confession-spill";
+    spill.type = "button";
+    spill.textContent = "Spill it";
+    spill.setAttribute("aria-label", "Share this anonymous confession in a DM");
+    spill.addEventListener("click", () => {
+      try {
+        sessionStorage.setItem("iconi:tea-room-share", `${confession.college_or_city_tag}\n${confession.content}`);
+        window.location.assign("/messages?spill=1");
+      } catch {
+        setStatus("This browser couldn’t prepare the DM draft. Please try again or copy the confession text.", "error");
+      }
+    });
+
+    actions.append(upvote, spill);
+    footer.append(date, actions);
+    card.append(top, body, footer);
+    return card;
+  };
+
+  const loadConfessions = async () => {
+    if (!supabase) throw new Error("Tea Room is not connected in this build.");
+    const { data, error } = await supabase
+      .from("confessions")
+      .select("id, college_or_city_tag, content, created_at, upvotes")
+      .order("created_at", { ascending: false })
+      .limit(40);
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.every(isConfession)) {
+      throw new Error("Tea Room returned an unexpected confession format.");
+    }
+
+    feed.replaceChildren();
+    feed.setAttribute("aria-busy", "false");
+    if (data.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "tea-feed-empty";
+      empty.textContent = "It’s quiet in here. Be the first to leave a kind confession.";
+      feed.append(empty);
+      return;
+    }
+
+    for (const confession of data) feed.append(buildCard(confession));
+  };
+
+  const invokeTeaRoom = async (body: { action: "submit"; collegeOrCityTag: string; content: string } | { action: "upvote"; confessionId: string }) => {
+    if (!supabase) throw new Error("Tea Room is not connected in this build.");
+    const { data, error } = await supabase.functions.invoke<unknown>("submit_confession", { body });
+    if (error) {
+      throw new Error(
+        rateLimitMessage(error, "Tea Room confessions")
+          ?? await edgeFunctionMessage(error)
+          ?? (error instanceof Error ? error.message : "Tea Room is temporarily unavailable."),
+      );
+    }
+    return data;
+  };
+
+  const upvoteConfession = async (confessionId: string, button: HTMLButtonElement) => {
+    button.disabled = true;
+    try {
+      const result = await invokeTeaRoom({ action: "upvote", confessionId });
+      if (typeof result !== "object" || result === null || !("upvotes" in result)
+        || typeof result.upvotes !== "number" || !Number.isSafeInteger(result.upvotes)) {
+        throw new Error("Tea Room returned an invalid upvote count.");
+      }
+      const count = button.querySelector<HTMLElement>(".upvote-count");
+      if (!count) throw new Error("The upvote control is unavailable.");
+      count.textContent = String(result.upvotes);
+      button.setAttribute("aria-label", `Upvote confession, ${result.upvotes} upvotes`);
+      setStatus("Your upvote is in. Thanks for being here.", "success");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Your upvote could not be saved.", "error");
+    } finally {
+      button.disabled = false;
+    }
+  };
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    setStatus("");
+    if (!form.reportValidity()) return;
+
+    submitButton.disabled = true;
+    submitButton.textContent = "Pouring…";
+    try {
+      const result = await invokeTeaRoom({
+        action: "submit",
+        collegeOrCityTag: tagInput.value,
+        content: contentInput.value,
+      });
+      if (typeof result !== "object" || result === null || !("confession" in result)
+        || !isConfession(result.confession)) {
+        throw new Error("Your confession was submitted, but Tea Room returned an unexpected response.");
+      }
+      form.reset();
+      feed.querySelector(".tea-feed-empty")?.remove();
+      feed.prepend(buildCard(result.confession));
+      feed.setAttribute("aria-busy", "false");
+      setStatus("Your confession is in the room—anonymous and without a profile.", "success");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Your confession could not be posted. Please try again.", "error");
+    } finally {
+      submitButton.disabled = false;
+      submitButton.innerHTML = '<span aria-hidden="true">✦</span> Spill it';
+    }
+  });
+
+  const initialize = async () => {
+    if (!supabase) {
+      throw new Error("Tea Room is not connected in this build.");
+    }
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+      return;
+    }
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user) {
+      window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+      return;
+    }
+    await loadConfessions();
+    setStatus("Your account is never shown beside a confession.", "success");
+  };
+
+  void initialize().catch((error: unknown) => {
+    console.error("Could not load Tea Room:", error);
+    feed.setAttribute("aria-busy", "false");
+    const empty = document.createElement("p");
+    empty.className = "tea-feed-empty";
+    empty.textContent = "Tea Room couldn’t load just now. Refresh the page to try again.";
+    feed.replaceChildren(empty);
+    setStatus(error instanceof Error ? error.message : "Tea Room is temporarily unavailable.", "error");
+  });
+</script>
+
+<style>
+  .tea-room-page {
+    --tea-ink: #f4f2ff;
+    --tea-muted: #a6a4c4;
+    --tea-purple: #a78bfa;
+    --tea-blue: #7c9cff;
+    --tea-lime: #c9f27a;
+    --tea-card: #141629;
+    --tea-line: #ffffff19;
+    color: var(--tea-ink);
+    padding-bottom: 48px;
+  }
+
+  .tea-hero {
+    position: relative;
+    display: grid;
+    min-height: 340px;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    align-items: center;
+    overflow: hidden;
+    padding: 38px 42px;
+    border: 1px solid #8e78f63b;
+    border-radius: 26px;
+    background:
+      radial-gradient(ellipse at 77% 55%, #463e8770 0, transparent 37%),
+      radial-gradient(ellipse at 10% 110%, #152b5a 0, transparent 45%),
+      linear-gradient(125deg, #0d1020, #17132c 58%, #10172a);
+    box-shadow: 0 25px 65px #17172a26, inset 0 1px #ffffff12;
+    isolation: isolate;
+  }
+  .tea-hero::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background-image: radial-gradient(#c0b9ff20 .7px, transparent .7px);
+    background-size: 8px 8px;
+    content: "";
+    mask-image: linear-gradient(90deg, transparent, #000 65%);
+  }
+  .tea-hero-copy { position: relative; z-index: 1; max-width: 610px; }
+  .tea-kicker { margin: 0 0 11px; color: #aa9aff; font-size: 9px; font-weight: 850; letter-spacing: 1.7px; text-transform: uppercase; }
+  .tea-kicker span { margin-right: 5px; color: var(--tea-lime); }
+  .tea-hero h1 { margin: 0; color: #faf8ff; font-family: "Bricolage Grotesque", Inter, sans-serif; font-size: clamp(49px, 6vw, 75px); font-weight: 800; line-height: .96; letter-spacing: -.07em; }
+  .tea-hero h1 > span { color: var(--tea-lime); }
+  .tea-hero-copy > p:not(.tea-kicker) { max-width: 455px; margin: 14px 0 20px; color: #b6b5d1; font-size: 12px; line-height: 1.8; }
+  .tea-anonymity-note { display: flex; max-width: 410px; align-items: center; gap: 11px; padding: 10px 12px; border: 1px solid #c5b6ff2b; border-radius: 12px; background: #ffffff0a; backdrop-filter: blur(12px); }
+  .tea-mask { display: grid; width: 31px; height: 31px; flex: 0 0 auto; place-items: center; border: 1px solid #b9a8ff63; border-radius: 10px; background: #a78bfa1b; color: #c0b0ff; font-size: 14px; }
+  .tea-anonymity-note > span:last-child { display: grid; gap: 3px; }
+  .tea-anonymity-note strong { color: #f6f3ff; font-size: 9px; }
+  .tea-anonymity-note small { color: #aaa7c5; font-size: 7px; line-height: 1.5; }
+  .tea-cup-art { position: relative; display: grid; height: 225px; place-items: center; }
+  .tea-cup { position: relative; z-index: 2; display: grid; width: 112px; height: 91px; place-items: center; margin-top: 21px; border: 1px solid #e8ddff8a; border-radius: 13px 13px 39px 39px; background: linear-gradient(145deg, #d2c4ff, #8374db 60%, #6055b8); box-shadow: inset 0 -12px 18px #37327855, 0 20px 34px #06061668; transform: perspective(200px) rotateX(-4deg); }
+  .tea-cup::after { position: absolute; top: 16px; right: -24px; width: 30px; height: 37px; border: 7px solid #a798ef; border-left: 0; border-radius: 0 50% 50% 0; content: ""; }
+  .tea-cup > i { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid #f5f0ff9c; border-radius: 50%; color: #f7f3ff; font-size: 15px; font-style: normal; }
+  .tea-saucer { position: absolute; z-index: 1; bottom: 45px; width: 152px; height: 19px; border: 1px solid #d5caff8c; border-radius: 50%; background: linear-gradient(180deg, #a59aeb, #5b529f); box-shadow: 0 12px 25px #07071372; }
+  .tea-steam { position: absolute; z-index: 3; top: 14px; width: 13px; height: 48px; border-left: 2px solid #e0d7ff9c; border-radius: 50%; filter: drop-shadow(0 0 7px #c9b8ffbd); animation: steam-drift 3s ease-in-out infinite; }
+  .steam-one { left: 36%; transform: rotate(12deg); }
+  .steam-two { left: 50%; top: 4px; height: 58px; animation-delay: -.9s; }
+  .steam-three { left: 64%; transform: rotate(-12deg); animation-delay: -1.7s; }
+  @keyframes steam-drift { 0%, 100% { opacity: .35; translate: 0 4px; } 50% { opacity: 1; translate: 0 -5px; } }
+  .tea-art-spark { position: absolute; color: #c9bdff; }
+  .spark-one { top: 44px; left: 12%; font-size: 22px; }
+  .spark-two { right: 3%; bottom: 66px; color: #d3ef91; font-size: 15px; }
+  .tea-hero-footnote { position: absolute; right: 26px; bottom: 20px; color: #817fa5; font-size: 6px; font-weight: 800; letter-spacing: 1.2px; }
+
+  .tea-compose, .tea-feed-section { margin-top: 24px; padding: 26px; border: 1px solid #7d72bf38; border-radius: 21px; background: linear-gradient(145deg, #15172b, #101321); box-shadow: 0 14px 38px #16172a20, inset 0 1px #ffffff09; }
+  .tea-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+  .tea-section-heading h2 { margin: 0; color: #f4f2ff; font-family: "Bricolage Grotesque", Inter, sans-serif; font-size: clamp(23px, 3vw, 31px); font-weight: 750; letter-spacing: -.055em; }
+  .tea-section-heading .tea-kicker { margin-bottom: 7px; }
+  .tea-counter-badge { padding: 7px 9px; border: 1px solid #a894f84d; border-radius: 999px; background: #a894f815; color: #b8aaff; font-size: 7px; font-weight: 850; letter-spacing: .8px; white-space: nowrap; }
+  .tea-compose-intro { max-width: 600px; margin: 10px 0 20px; color: var(--tea-muted); font-size: 10px; line-height: 1.75; }
+  #confession-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .tea-field-label { margin-top: 3px; color: #c2c0dc; font-size: 8px; font-weight: 750; }
+  #confession-tag, #confession-content { width: 100%; border: 1px solid #ffffff1e; border-radius: 10px; outline: none; background: #0c0f1d; color: #eeecff; font: inherit; }
+  #confession-tag { min-height: 41px; padding: 0 12px; color-scheme: dark; font-size: 10px; }
+  #confession-content { min-height: 105px; padding: 12px; resize: vertical; font-size: 10px; line-height: 1.7; }
+  #confession-tag:focus, #confession-content:focus { border-color: #9c87ff; box-shadow: 0 0 0 3px #8b75f529; }
+  #confession-content::placeholder { color: #767791; }
+  .tea-form-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 2px; }
+  .tea-form-footer p { max-width: 460px; margin: 0; color: #9392af; font-size: 8px; line-height: 1.7; }
+  #confession-submit { display: inline-flex; min-height: 40px; flex: 0 0 auto; align-items: center; justify-content: center; gap: 8px; padding: 0 15px; border: 1px solid #b5c976; border-radius: 10px; background: linear-gradient(120deg, #c9f27a, #9bdf84); box-shadow: 0 8px 22px #bde9822d; color: #17231b; font-size: 10px; font-weight: 850; transition: transform .18s ease, box-shadow .18s ease; }
+  #confession-submit:hover { transform: translateY(-2px); box-shadow: 0 12px 27px #bde98249; }
+  #confession-submit:disabled { cursor: wait; opacity: .65; transform: none; }
+  .tea-status { margin: 13px 0 0; color: #b6b1db; font-size: 9px; line-height: 1.6; }
+  .tea-status[data-kind="error"] { color: #ff9aab; }
+  .tea-status[data-kind="success"] { color: #c9f27a; }
+
+  .tea-feed-section { padding-bottom: 20px; }
+  .tea-feed-mark { color: #b2a1ff; font-size: 22px; }
+  .tea-anon-reminder { display: flex; align-items: center; gap: 7px; margin: 9px 0 17px; color: #9291af; font-size: 8px; }
+  .tea-anon-reminder > span { color: #c3b4ff; }
+  .confession-feed { display: grid; gap: 12px; }
+  .confession-card { position: relative; padding: 18px 19px 14px; overflow: hidden; border: 1px solid #a38ce527; border-radius: 15px; background: radial-gradient(ellipse at 100% 0%, #332b5840, transparent 48%), #181a30; box-shadow: 0 9px 22px #0809152b; }
+  .confession-card::before { position: absolute; top: 0; left: 0; width: 2px; height: 100%; background: linear-gradient(#b8a5ff, #7d98ff, transparent); content: ""; opacity: .75; }
+  .confession-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .confession-anon-badge { display: inline-flex; align-items: center; gap: 6px; color: #bbb6dd; font-size: 8px; font-weight: 750; }
+  .confession-tag { padding: 5px 8px; border: 1px solid #b6a2ff3d; border-radius: 999px; background: #a78bfa12; color: #c6b8ff; font-size: 7px; font-weight: 750; }
+  .confession-content { max-width: 790px; margin: 16px 0 18px; color: #eeedfa; font-family: "Bricolage Grotesque", Inter, sans-serif; font-size: clamp(14px, 2vw, 18px); font-weight: 500; line-height: 1.65; overflow-wrap: anywhere; }
+  .confession-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid #ffffff10; }
+  .confession-card-footer > time { color: #85849f; font-size: 7px; }
+  .confession-actions { display: flex; align-items: center; gap: 7px; }
+  .confession-actions button { min-height: 31px; padding: 0 10px; border: 1px solid #ffffff1c; border-radius: 8px; background: #ffffff08; color: #c2bfdc; font-size: 8px; font-weight: 750; transition: border-color .2s ease, background .2s ease, color .2s ease; }
+  .confession-actions button:hover { border-color: #a998ee75; background: #a894f818; color: #e8e1ff; }
+  .confession-actions button:disabled { cursor: wait; opacity: .55; }
+  .confession-upvote { display: inline-flex; align-items: center; gap: 6px; }
+  .confession-upvote > span:first-child { color: #c7f080; font-size: 12px; }
+  .confession-spill { color: #bcb0f7 !important; }
+  .tea-feed-empty { margin: 0; padding: 26px; border: 1px dashed #ffffff22; border-radius: 13px; color: #a3a0c1; font-size: 10px; line-height: 1.7; text-align: center; }
+
+  @media (max-width: 700px) {
+    .tea-room-page { padding-bottom: 30px; }
+    .tea-hero { min-height: 0; grid-template-columns: minmax(0, 1fr) 104px; gap: 0; padding: 26px 20px 35px; border-radius: 20px; }
+    .tea-hero h1 { font-size: clamp(43px, 11vw, 58px); }
+    .tea-hero-copy > p:not(.tea-kicker) { max-width: 340px; font-size: 10px; }
+    .tea-anonymity-note { align-items: flex-start; gap: 8px; padding: 9px; }
+    .tea-anonymity-note small { font-size: 6px; }
+    .tea-cup-art { height: 154px; transform: scale(.62); transform-origin: center; }
+    .tea-cup-art { margin-left: -23px; }
+    .tea-hero-footnote { right: 15px; bottom: 13px; font-size: 5px; }
+    .tea-compose, .tea-feed-section { margin-top: 15px; padding: 20px 16px 16px; border-radius: 17px; }
+    .tea-section-heading h2 { font-size: 25px; }
+    .tea-counter-badge { padding: 6px 7px; font-size: 6px; }
+    .tea-compose-intro { font-size: 9px; }
+    .tea-form-footer { align-items: flex-start; flex-direction: column; }
+    #confession-submit { align-self: stretch; }
+    .confession-card { padding: 15px 14px 12px; }
+    .confession-content { font-size: 14px; }
+    .confession-actions button { min-height: 35px; }
+  }
+  @media (max-width: 370px) {
+    .tea-hero { grid-template-columns: minmax(0, 1fr) 66px; padding-inline: 16px; }
+    .tea-cup-art { margin-left: -39px; transform: scale(.48); }
+    .tea-hero h1 { font-size: 42px; }
+    .tea-section-heading { align-items: flex-start; }
+    .tea-counter-badge { margin-top: 3px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+  }
+</style>

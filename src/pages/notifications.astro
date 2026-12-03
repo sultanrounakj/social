@@ -33,7 +33,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   import { supabase } from "../lib/supabase";
   import { subscribeWithRetry } from "../lib/realtime";
 
-  type NotificationType = "follow_request" | "follow" | "follow_accepted" | "like" | "comment" | "message" | "mention" | "screenshot_alert";
+  type NotificationType = "follow_request" | "follow" | "follow_accepted" | "like" | "comment" | "message" | "mention" | "screenshot_alert" | "roast" | "toast";
   interface SocialNotification {
     id: string;
     type: NotificationType;
@@ -78,7 +78,9 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         || notification.type === "comment"
         || notification.type === "message"
         || notification.type === "mention"
-        || notification.type === "screenshot_alert")
+        || notification.type === "screenshot_alert"
+        || notification.type === "roast"
+        || notification.type === "toast")
       && (typeof notification.actor_id === "string" || notification.actor_id === null)
       && typeof notification.actor_name === "string"
       && (typeof notification.actor_handle === "string" || notification.actor_handle === null)
@@ -91,6 +93,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   const destinationFor = (notification: SocialNotification) => {
     if (notification.type === "follow_request") return "/profile#follow-requests";
     if (notification.type === "message" || notification.type === "screenshot_alert") return "/messages";
+    if (notification.type === "roast" || notification.type === "toast") return "/arcade#roast-board";
     if (notification.type === "like" || notification.type === "comment" || notification.type === "mention") {
       return notification.post_id ? `/social#post-${encodeURIComponent(notification.post_id)}` : "/social";
     }
@@ -117,6 +120,10 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         return `${actor} sent you a message.`;
       case "screenshot_alert":
         return `⚠️ ${actor} took a screenshot of your vanish message.`;
+      case "roast":
+        return "🔥 Someone just roasted you! Tap to see.";
+      case "toast":
+        return "✨ Someone just toasted you! Tap to see.";
       case "mention":
         return `${actor} mentioned you${notification.post_title ? ` in “${notification.post_title}”` : " in a post"}.`;
     }

@@ -12,6 +12,7 @@ const pathPatterns: Record<string, RegExp> = {
   "post-images": new RegExp(`^${uuid}/${uuid}\\.(jpg|png|webp)$`, "i"),
   "post-videos": new RegExp(`^${uuid}/${uuid}\\.(mp4|webm)$`, "i"),
   "post-video-thumbnails": new RegExp(`^${uuid}/${uuid}\\.jpg$`, "i"),
+  "voice-notes": new RegExp(`^${uuid}/dm/${uuid}/${uuid}\\.(webm|m4a|ogg|mp3|wav)$`, "i"),
 };
 const uuidPattern = new RegExp(`^${uuid}$`, "i");
 type QueueEntry = {

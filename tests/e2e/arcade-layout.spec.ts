@@ -4,6 +4,24 @@ import { loginAs, mockSupabase } from "./helpers/mock-supabase";
 test("page-level headings stay inset from the center column border", async ({ page }) => {
   await mockSupabase(page);
   await loginAs(page);
+  await page.route("**/functions/v1/roast_toast", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({
+        status: 204,
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-allow-headers": "authorization, x-client-info, apikey, content-type",
+          "access-control-allow-methods": "POST, OPTIONS",
+        },
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      headers: { "access-control-allow-origin": "*", "content-type": "application/json" },
+      body: JSON.stringify({ board: [], optedIn: false }),
+    });
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/arcade", { waitUntil: "domcontentloaded" });
 

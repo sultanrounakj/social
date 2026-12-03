@@ -60,6 +60,13 @@ import SocialLayout from "../layouts/SocialLayout.astro";
             <label class="message-file-picker" for="message-media">Add photo or video
               <input id="message-media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" />
             </label>
+            <button id="voice-note-record" class="voice-note-record" type="button" aria-label="Record voice note">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="12" rx="3" stroke="currentColor" stroke-width="1.8"></rect>
+                <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+              </svg>
+              <span>Record voice note</span>
+            </button>
             <label class="message-mode-toggle">
               <input id="vanish-mode-toggle" type="checkbox" />
               <span>Vanish Mode</span>
@@ -69,7 +76,13 @@ import SocialLayout from "../layouts/SocialLayout.astro";
               <span>Send media to Secret Vault</span>
             </label>
           </div>
-          <p class="form-help vanish-disclaimer">Vanish media can be opened once and disappears after 10 seconds. Screenshot alerts are best-effort; browsers cannot reliably detect every capture.</p>
+          <div id="voice-note-preview" class="voice-note-preview" hidden>
+            <span>Voice note preview</span>
+            <audio id="voice-note-preview-audio" controls preload="metadata"></audio>
+            <button id="voice-note-remove" type="button" aria-label="Remove voice note">Remove</button>
+          </div>
+          <p id="voice-note-status" class="voice-note-status" role="status" aria-live="polite" hidden></p>
+          <p class="form-help vanish-disclaimer">Vanish media can be opened once and disappears after 10 seconds. Vanish voice notes also disappear when playback ends. Screenshot alerts are best-effort; browsers cannot reliably detect every capture.</p>
           <div class="message-form-footer">
             <span class="form-help">Messages are private to the two people in this conversation.</span>
             <button id="send-message" class="primary-button" type="submit">Send</button>
@@ -175,6 +188,11 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   const deletedAccountNote = document.querySelector<HTMLParagraphElement>("#deleted-account-note");
   const messageBody = document.querySelector<HTMLTextAreaElement>("#message-body");
   const messageMedia = document.querySelector<HTMLInputElement>("#message-media");
+  const voiceNoteRecordButton = document.querySelector<HTMLButtonElement>("#voice-note-record");
+  const voiceNotePreview = document.querySelector<HTMLDivElement>("#voice-note-preview");
+  const voiceNotePreviewAudio = document.querySelector<HTMLAudioElement>("#voice-note-preview-audio");
+  const voiceNoteRemoveButton = document.querySelector<HTMLButtonElement>("#voice-note-remove");
+  const voiceNoteStatus = document.querySelector<HTMLParagraphElement>("#voice-note-status");
   const vanishModeToggle = document.querySelector<HTMLInputElement>("#vanish-mode-toggle");
   const sendToVaultToggle = document.querySelector<HTMLInputElement>("#send-to-vault");
   const sendButton = document.querySelector<HTMLButtonElement>("#send-message");
@@ -184,7 +202,8 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     !chatPanel || !chatEmpty || !vaultPanel || !vaultPinForm || !vaultPinInput || !vaultPinSubmit || !vaultStatus ||
     !vaultMediaList ||
     !chatAvatar || !chatName || !chatHandle || !chatProfileLink || !messageList || !messageForm || !deletedAccountNote ||
-    !messageBody || !messageMedia || !vanishModeToggle || !sendToVaultToggle || !sendButton
+    !messageBody || !messageMedia || !voiceNoteRecordButton || !voiceNotePreview || !voiceNotePreviewAudio ||
+    !voiceNoteRemoveButton || !voiceNoteStatus || !vanishModeToggle || !sendToVaultToggle || !sendButton
   ) {
     throw new Error("The messages page could not be initialized.");
   }
@@ -193,12 +212,23 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   let conversations: Conversation[] = [];
   let activeConversationId: string | null = null;
   let activeConversationCategory: "inbox" | "requests" = "inbox";
+  const teaRoomShareStorageKey = "iconi:tea-room-share";
+  let pendingTeaRoomShare: string | null = null;
   let realtimeRefreshTimer: number | undefined;
   let messageLoadSequence = 0;
   let vaultHasPin = false;
   let activeVanishMessageId: string | null = null;
   let activeVanishTimer: number | undefined;
   let screenshotAlertSent = false;
+  let recordedVoiceFile: File | null = null;
+  let voicePreviewUrl: string | null = null;
+  let activeRecorder: MediaRecorder | null = null;
+  let recorderStream: MediaStream | null = null;
+  let recorderChunks: BlobPart[] = [];
+  let recorderTimer: number | undefined;
+  let recorderStartedAt = 0;
+  let voiceRecordingTargetConversation: string | null = null;
+  let voiceRecordingCancelled = false;
 
   const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const setStatus = (element: HTMLElement, text: string, kind: "error" | "success" | "info" = "error") => {
@@ -244,6 +274,48 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(date);
   };
 
+  const setVoiceNoteStatus = (message: string, isError = false) => {
+    voiceNoteStatus.textContent = message;
+    voiceNoteStatus.dataset.kind = isError ? "error" : "success";
+    voiceNoteStatus.hidden = !message;
+  };
+
+  const updateSendButtonLabel = () => {
+    if (sendToVaultToggle.checked) {
+      sendButton.textContent = "Send to Vault";
+    } else if (recordedVoiceFile) {
+      sendButton.textContent = vanishModeToggle.checked ? "Send vanish voice note" : "Send voice note";
+    } else {
+      sendButton.textContent = "Send";
+    }
+  };
+
+  const clearVoiceNotePreview = () => {
+    recordedVoiceFile = null;
+    if (voicePreviewUrl) URL.revokeObjectURL(voicePreviewUrl);
+    voicePreviewUrl = null;
+    voiceNotePreviewAudio.pause();
+    voiceNotePreviewAudio.removeAttribute("src");
+    voiceNotePreviewAudio.load();
+    voiceNotePreview.hidden = true;
+    sendToVaultToggle.disabled = false;
+    voiceNoteRecordButton.disabled = false;
+    setVoiceNoteStatus("");
+    updateSendButtonLabel();
+  };
+
+  const requestVanishVoiceNoteCleanup = (messageId: string) => {
+    if (!supabase) return;
+    void supabase.functions.invoke("social-write", {
+      body: { action: "expire_vanish_voice_note", payload: { message_id: messageId } },
+    }).then(({ error }) => {
+      if (error) throw error;
+    }).catch(async (error: unknown) => {
+      const backendMessage = await edgeFunctionMessage(error);
+      setStatus(liveStatus, backendMessage ?? "The voice note will expire through scheduled cleanup.");
+    });
+  };
+
   const expireVanishMedia = (messageId: string) => {
     if (activeVanishMessageId !== messageId) return;
     window.clearTimeout(activeVanishTimer);
@@ -251,9 +323,23 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     const article = messageList.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(messageId)}"]`);
     const media = article?.querySelector<HTMLElement>(".vanish-media-content");
     if (media) {
+      const audio = media instanceof HTMLMediaElement
+        ? media
+        : media.querySelector<HTMLMediaElement>("audio, video");
+      audio?.pause();
+      audio?.removeAttribute("src");
+      audio?.load();
+      if (
+        article?.dataset.mediaType?.startsWith("audio/")
+        && article.dataset.own === "false"
+      ) {
+        requestVanishVoiceNoteCleanup(messageId);
+      }
       const expired = document.createElement("p");
       expired.className = "vanish-expired";
-      expired.textContent = "This vanish media has expired.";
+      expired.textContent = article?.dataset.mediaType?.startsWith("audio/")
+        ? "This vanish voice note has expired."
+        : "This vanish media has expired.";
       media.replaceChildren(expired);
       media.classList.remove("vanish-media-content");
     }
@@ -285,7 +371,86 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   });
   window.addEventListener("blur", detectVanishScreenshot);
 
-  const mediaElement = (url: string, mediaType: string, vanish = false): HTMLElement => {
+  const voiceNotePlayer = (url: string, vanish = false, onEnded?: () => void) => {
+    const player = document.createElement("div");
+    player.className = "dm-voice-player";
+    player.dataset.playing = "false";
+    if (vanish) player.classList.add("vanish-media-content");
+
+    const audio = document.createElement("audio");
+    audio.preload = "auto";
+    audio.src = url;
+    audio.hidden = true;
+
+    const playButton = document.createElement("button");
+    playButton.type = "button";
+    playButton.className = "dm-voice-play";
+    playButton.textContent = "▶";
+    playButton.setAttribute("aria-label", "Play voice note");
+    playButton.addEventListener("click", () => {
+      if (audio.paused) {
+        void audio.play().catch(() => {
+          setStatus(liveStatus, "Audio playback could not start. Tap Play on the voice note to try again.");
+        });
+      } else {
+        audio.pause();
+      }
+    });
+
+    const waveform = document.createElement("span");
+    waveform.className = "dm-voice-waveform";
+    waveform.setAttribute("aria-hidden", "true");
+    for (let index = 0; index < 24; index += 1) {
+      const bar = document.createElement("i");
+      bar.style.height = `${7 + ((index * 7) % 17)}px`;
+      waveform.append(bar);
+    }
+
+    const label = document.createElement("span");
+    label.className = "dm-voice-label";
+    label.textContent = vanish ? "Vanish voice note" : "Voice note";
+    const duration = document.createElement("time");
+    duration.className = "dm-voice-duration";
+    duration.textContent = "0:00";
+
+    audio.addEventListener("play", () => {
+      player.dataset.playing = "true";
+      playButton.textContent = "Ⅱ";
+      playButton.setAttribute("aria-label", "Pause voice note");
+    });
+    audio.addEventListener("pause", () => {
+      player.dataset.playing = "false";
+      playButton.textContent = "▶";
+      playButton.setAttribute("aria-label", "Play voice note");
+    });
+    audio.addEventListener("loadedmetadata", () => {
+      if (Number.isFinite(audio.duration)) {
+        const totalSeconds = Math.floor(audio.duration);
+        duration.textContent = `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
+      }
+    });
+    audio.addEventListener("timeupdate", () => {
+      if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+      duration.textContent = `${Math.floor(audio.currentTime / 60)}:${String(Math.floor(audio.currentTime % 60)).padStart(2, "0")}`;
+    });
+    audio.addEventListener("ended", () => {
+      player.dataset.playing = "false";
+      playButton.textContent = "▶";
+      playButton.setAttribute("aria-label", "Play voice note");
+      if (onEnded) onEnded();
+    });
+
+    player.append(playButton, waveform, label, duration, audio);
+    return player;
+  };
+
+  const mediaElement = (
+    url: string,
+    mediaType: string,
+    vanish = false,
+    onAudioEnded?: () => void,
+  ): HTMLElement => {
+    if (mediaType.startsWith("audio/")) return voiceNotePlayer(url, vanish, onAudioEnded);
     if (mediaType.startsWith("video/")) {
       const video = document.createElement("video");
       video.controls = true;
@@ -316,14 +481,18 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       if (message.vanish_viewed_at) {
         const expired = document.createElement("span");
         expired.className = "vanish-expired";
-        expired.textContent = "Vanish media already opened";
+        expired.textContent = message.media_type.startsWith("audio/")
+          ? "Vanish voice note already opened"
+          : "Vanish media already opened";
         container.append(expired);
         return;
       }
       const openButton = document.createElement("button");
       openButton.type = "button";
       openButton.className = "vanish-open-button";
-      openButton.textContent = "Open vanish media · 10 seconds";
+      openButton.textContent = message.media_type.startsWith("audio/")
+        ? "🎤 Tap to listen (Vanish Mode)"
+        : "Open vanish media · 10 seconds";
       openButton.addEventListener("click", async () => {
         openButton.disabled = true;
         try {
@@ -333,10 +502,21 @@ import SocialLayout from "../layouts/SocialLayout.astro";
           });
           if (error) throw error;
           if (typeof data?.signed_url !== "string") throw new Error("Vanish media did not return a secure URL.");
-          container.replaceChildren(mediaElement(data.signed_url, message.media_type ?? "image/jpeg", true));
+          container.replaceChildren(mediaElement(
+            data.signed_url,
+            message.media_type ?? "image/jpeg",
+            true,
+            () => expireVanishMedia(message.id),
+          ));
           activeVanishMessageId = message.id;
           screenshotAlertSent = false;
           activeVanishTimer = window.setTimeout(() => expireVanishMedia(message.id), 10_000);
+          const audio = container.querySelector<HTMLAudioElement>("audio");
+          if (audio) {
+            void audio.play().catch(() => {
+              setStatus(liveStatus, "Voice note opened. Tap Play to start listening.", "info");
+            });
+          }
         } catch (error) {
           const backendMessage = await edgeFunctionMessage(error);
           setStatus(status, backendMessage ?? (error instanceof Error ? error.message : "Vanish media could not be opened."));
@@ -609,6 +789,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       article.dataset.messageId = message.id;
       article.dataset.own = String(message.sender_id === currentUser?.id);
       article.dataset.vanish = String(message.is_vanish_mode === true);
+      article.dataset.mediaType = message.media_type ?? "";
       const body = document.createElement("p");
       body.textContent = message.moderator_removed ? "[Message removed by moderator]" : message.body;
       const timestamp = document.createElement("time");
@@ -710,7 +891,18 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     const conversation = conversations.find((item) => item.conversation_id === conversationId);
     if (!conversation) throw new Error("This conversation is not available.");
 
+    const changingConversation = activeConversationId !== conversationId;
     activeConversationId = conversationId;
+    if (changingConversation) {
+      cancelVoiceRecording();
+      clearVoiceNotePreview();
+      messageMedia.value = "";
+      sendToVaultToggle.checked = false;
+      sendToVaultToggle.disabled = false;
+      vanishModeToggle.checked = false;
+      vanishModeToggle.disabled = false;
+      updateSendButtonLabel();
+    }
     vaultPanel.hidden = true;
     conversationSidebar.hidden = false;
     chatPanel.hidden = false;
@@ -727,6 +919,16 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     messageForm.hidden = conversation.other_user_id === null;
     deletedAccountNote.hidden = conversation.other_user_id !== null;
     window.history.replaceState({}, "", `/messages?conversation=${encodeURIComponent(conversationId)}`);
+    if (pendingTeaRoomShare && conversation.other_user_id) {
+      messageBody.value = pendingTeaRoomShare;
+      pendingTeaRoomShare = null;
+      try {
+        sessionStorage.removeItem(teaRoomShareStorageKey);
+      } catch (error) {
+        console.error("Could not clear the Tea Room share draft:", error);
+      }
+      setStatus(liveStatus, "Anonymous confession added to the draft. Review it before sending.", "success");
+    }
     renderConversations();
     await loadMessages();
     await markConversationRead(conversationId);
@@ -763,6 +965,13 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       }
       vaultTab.setAttribute("aria-selected", "false");
       activeConversationId = null;
+      cancelVoiceRecording();
+      clearVoiceNotePreview();
+      messageMedia.value = "";
+      sendToVaultToggle.checked = false;
+      sendToVaultToggle.disabled = false;
+      vanishModeToggle.checked = false;
+      vanishModeToggle.disabled = false;
       chatPanel.hidden = true;
       chatEmpty.hidden = false;
       renderConversations();
@@ -770,6 +979,13 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   }
 
   vaultTab.addEventListener("click", () => {
+    cancelVoiceRecording();
+    clearVoiceNotePreview();
+    messageMedia.value = "";
+    sendToVaultToggle.checked = false;
+    sendToVaultToggle.disabled = false;
+    vanishModeToggle.checked = false;
+    vanishModeToggle.disabled = false;
     for (const item of conversationTabs) item.setAttribute("aria-selected", "false");
     vaultTab.setAttribute("aria-selected", "true");
     void openVault().catch((error: unknown) => {
@@ -779,10 +995,193 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
   conversationSearch.addEventListener("input", renderConversations);
 
+  const voiceNoteExtensions: Record<string, string> = {
+    "audio/webm": "webm",
+    "audio/mp4": "m4a",
+    "audio/ogg": "ogg",
+    "audio/mpeg": "mp3",
+    "audio/wav": "wav",
+  };
+  const recordingDurationMs = 60_000;
+  const maximumVoiceNoteBytes = 10 * 1024 * 1024;
+  const formatRecordingTime = (milliseconds: number) => {
+    const seconds = Math.floor(milliseconds / 1000);
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  };
+  const setRecordButtonText = (text: string) => {
+    const label = voiceNoteRecordButton.querySelector("span");
+    if (label) label.textContent = text;
+  };
+  const stopRecorderStream = () => {
+    recorderStream?.getTracks().forEach((track) => track.stop());
+    recorderStream = null;
+  };
+  const stopVoiceRecording = () => {
+    if (activeRecorder?.state === "recording") {
+      activeRecorder.stop();
+    }
+  };
+  const cancelVoiceRecording = () => {
+    if (!voiceRecordingTargetConversation) return;
+    voiceRecordingCancelled = true;
+    stopVoiceRecording();
+  };
+  const startVoiceRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setVoiceNoteStatus("Voice recording is not supported in this browser.", true);
+      return;
+    }
+    const recordingConversationId = activeConversationId;
+    if (!recordingConversationId) return;
+    voiceRecordingTargetConversation = recordingConversationId;
+    voiceRecordingCancelled = false;
+
+    clearVoiceNotePreview();
+    messageMedia.value = "";
+    messageMedia.disabled = true;
+    sendToVaultToggle.checked = false;
+    sendToVaultToggle.disabled = true;
+    vanishModeToggle.disabled = false;
+    updateSendButtonLabel();
+    sendButton.disabled = true;
+    voiceNoteRecordButton.disabled = true;
+    setRecordButtonText("Starting microphone…");
+    try {
+      recorderStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (voiceRecordingCancelled || activeConversationId !== recordingConversationId) {
+        stopRecorderStream();
+        voiceRecordingTargetConversation = null;
+        voiceRecordingCancelled = false;
+        messageMedia.disabled = false;
+        sendButton.disabled = false;
+        voiceNoteRecordButton.disabled = false;
+        sendToVaultToggle.disabled = false;
+        setRecordButtonText("Record voice note");
+        setVoiceNoteStatus("Recording cancelled because you left the conversation.", false);
+        updateSendButtonLabel();
+        return;
+      }
+      const candidates = [
+        "audio/webm;codecs=opus",
+        "audio/mp4",
+        "audio/ogg;codecs=opus",
+        "audio/webm",
+        "audio/ogg",
+      ];
+      const mimeType = candidates.find((candidate) => MediaRecorder.isTypeSupported(candidate));
+      const recorder = mimeType
+        ? new MediaRecorder(recorderStream, { mimeType })
+        : new MediaRecorder(recorderStream);
+      activeRecorder = recorder;
+      recorderChunks = [];
+      recorderStartedAt = Date.now();
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) recorderChunks.push(event.data);
+      };
+      recorder.onerror = () => {
+        setVoiceNoteStatus("The recording stopped unexpectedly. Please try again.", true);
+        stopVoiceRecording();
+      };
+      recorder.onstop = () => {
+        const recordingWasCancelled = voiceRecordingCancelled
+          || activeConversationId !== recordingConversationId;
+        voiceRecordingTargetConversation = null;
+        voiceRecordingCancelled = false;
+        window.clearInterval(recorderTimer);
+        recorderTimer = undefined;
+        activeRecorder = null;
+        stopRecorderStream();
+        messageMedia.disabled = false;
+        sendButton.disabled = false;
+        voiceNoteRecordButton.disabled = false;
+        voiceNoteRecordButton.classList.remove("is-recording");
+        setRecordButtonText(recordedVoiceFile ? "Record again" : "Record voice note");
+
+        const blob = new Blob(recorderChunks, { type: recorder.mimeType || "audio/webm" });
+        recorderChunks = [];
+        if (recordingWasCancelled) {
+          sendToVaultToggle.disabled = false;
+          setVoiceNoteStatus("Recording discarded because you left the conversation.", false);
+          updateSendButtonLabel();
+          return;
+        }
+        const mediaType = blob.type.split(";")[0]?.trim().toLowerCase();
+        const extension = voiceNoteExtensions[mediaType];
+        if (!extension || blob.size < 1) {
+          setVoiceNoteStatus("This recording format is not supported. Try another browser.", true);
+          sendToVaultToggle.disabled = false;
+          updateSendButtonLabel();
+          return;
+        }
+        if (blob.size > maximumVoiceNoteBytes) {
+          setVoiceNoteStatus("That voice note is too large. Keep it under 10 MB.", true);
+          sendToVaultToggle.disabled = false;
+          updateSendButtonLabel();
+          return;
+        }
+
+        recordedVoiceFile = new File([blob], `voice-note.${extension}`, { type: mediaType });
+        voicePreviewUrl = URL.createObjectURL(recordedVoiceFile);
+        voiceNotePreviewAudio.src = voicePreviewUrl;
+        voiceNotePreview.hidden = false;
+        sendToVaultToggle.disabled = true;
+        setVoiceNoteStatus(`Voice note ready · ${formatRecordingTime(Date.now() - recorderStartedAt)}.`, false);
+        updateSendButtonLabel();
+      };
+      recorder.start(250);
+      voiceNoteRecordButton.disabled = false;
+      voiceNoteRecordButton.classList.add("is-recording");
+      setRecordButtonText("Stop recording · 0:00");
+      setVoiceNoteStatus("Recording · max 1 minute. Select Vanish Mode to send it as a vanish note.", false);
+      recorderTimer = window.setInterval(() => {
+        const elapsed = Date.now() - recorderStartedAt;
+        setRecordButtonText(`Stop recording · ${formatRecordingTime(elapsed)}`);
+        setVoiceNoteStatus(`Recording · ${formatRecordingTime(elapsed)} / 1:00`, false);
+        if (elapsed >= recordingDurationMs) stopVoiceRecording();
+      }, 250);
+    } catch (error) {
+      stopRecorderStream();
+      activeRecorder = null;
+      const recordingWasCancelled = voiceRecordingCancelled
+        || activeConversationId !== recordingConversationId;
+      voiceRecordingTargetConversation = null;
+      voiceRecordingCancelled = false;
+      messageMedia.disabled = false;
+      sendButton.disabled = false;
+      voiceNoteRecordButton.disabled = false;
+      sendToVaultToggle.disabled = false;
+      setRecordButtonText(recordedVoiceFile ? "Record again" : "Record voice note");
+      setVoiceNoteStatus(
+        recordingWasCancelled
+          ? "Recording cancelled because you left the conversation."
+          : error instanceof Error && error.name === "NotAllowedError"
+          ? "Microphone access was denied. Allow microphone access to record a voice note."
+          : error instanceof Error ? error.message : "The voice note could not be recorded.",
+        true,
+      );
+    }
+  };
+
+  voiceNoteRecordButton.addEventListener("click", () => {
+    if (activeRecorder?.state === "recording") {
+      stopVoiceRecording();
+      setRecordButtonText("Finishing recording…");
+      voiceNoteRecordButton.disabled = true;
+      return;
+    }
+    void startVoiceRecording();
+  });
+  voiceNoteRemoveButton.addEventListener("click", clearVoiceNotePreview);
+  messageMedia.addEventListener("change", () => {
+    if (messageMedia.files?.length && recordedVoiceFile) clearVoiceNotePreview();
+  });
+  vanishModeToggle.addEventListener("change", updateSendButtonLabel);
+  window.addEventListener("pagehide", stopVoiceRecording, { once: true });
+
   sendToVaultToggle.addEventListener("change", () => {
     vanishModeToggle.disabled = sendToVaultToggle.checked;
     if (sendToVaultToggle.checked) vanishModeToggle.checked = false;
-    sendButton.textContent = sendToVaultToggle.checked ? "Send to Vault" : "Send";
+    updateSendButtonLabel();
   });
 
   const subscribeToMessages = (userId: string) => {
@@ -822,13 +1221,13 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     if (!supabase || !currentUser || !activeConversationId) return;
     const conversationId = activeConversationId;
     const body = messageBody.value.trim();
-    const media = messageMedia.files?.[0];
+    const media = recordedVoiceFile ?? messageMedia.files?.[0];
     if (sendToVaultToggle.checked && !media) {
       setStatus(status, "Choose a photo or video to send to Secret Vault.");
       return;
     }
     if (!sendToVaultToggle.checked && !body && !media) {
-      setStatus(status, "Write a message or attach a photo or video.");
+      setStatus(status, "Write a message, record a voice note, or attach a photo or video.");
       return;
     }
     sendButton.disabled = true;
@@ -868,10 +1267,11 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       if (activeConversationId === conversationId) {
         messageBody.value = "";
         messageMedia.value = "";
+        clearVoiceNotePreview();
         sendToVaultToggle.checked = false;
         vanishModeToggle.disabled = false;
         vanishModeToggle.checked = false;
-        sendButton.textContent = "Send";
+        updateSendButtonLabel();
         await loadMessages();
       }
       if (action === "send_vault_media") {
@@ -911,6 +1311,20 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     currentUser = userData.user;
 
     const params = new URLSearchParams(window.location.search);
+    if (params.get("spill") === "1") {
+      try {
+        const sharedConfession = sessionStorage.getItem(teaRoomShareStorageKey);
+        if (sharedConfession && sharedConfession.length <= 1_240) {
+          pendingTeaRoomShare =
+            `Anonymous Tea Room confession:\n${sharedConfession}\n\nRead the Tea Room: ${window.location.origin}/tea-room`;
+        } else {
+          setStatus(liveStatus, "The Tea Room share draft is no longer available. Open the confession again to share it.", "error");
+        }
+      } catch (error) {
+        console.error("Could not load the Tea Room share draft:", error);
+        setStatus(liveStatus, "This browser couldn’t open the Tea Room share draft.", "error");
+      }
+    }
     const targetUserId = params.get("user");
     const requestedConversationId = params.get("conversation");
     const vaultRequested = params.get("vault") === "1";
@@ -937,16 +1351,25 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       await selectConversation(conversationId);
     } else {
       await loadConversations();
+      if (pendingTeaRoomShare) {
+        setStatus(status, "Choose a conversation to prepare this anonymous confession as a DM. Nothing is sent until you review and press Send.", "info");
+      }
       const selectedConversation = requestedConversationId
         ? conversations.find((conversation) => conversation.conversation_id === requestedConversationId)
-        : conversations[0];
+        : pendingTeaRoomShare ? undefined : conversations[0];
       if (requestedConversationId && !selectedConversation) {
         throw new Error("This conversation is not available.");
       }
       if (selectedConversation) await selectConversation(selectedConversation.conversation_id);
     }
 
-    setStatus(status, "", "success");
+    setStatus(
+      status,
+      pendingTeaRoomShare
+        ? "Choose a conversation to prepare this anonymous confession as a DM. Nothing is sent until you review and press Send."
+        : "",
+      pendingTeaRoomShare ? "info" : "success",
+    );
     subscribeToMessages(currentUser.id);
   };
 

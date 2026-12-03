@@ -271,6 +271,14 @@ const directMessageMediaExtensions: Record<string, string> = {
   "video/mp4": "mp4",
   "video/webm": "webm",
 };
+const voiceNoteMediaExtensions: Record<string, string> = {
+  "audio/webm": "webm",
+  "audio/mp4": "m4a",
+  "audio/ogg": "ogg",
+  "audio/mpeg": "mp3",
+  "audio/wav": "wav",
+};
+const vanishVoiceNoteRetentionMs = 30 * 24 * 60 * 60 * 1000;
 const isFile = (value: unknown): value is File => value instanceof File;
 const isVaultPin = (value: unknown): value is string =>
   typeof value === "string" && /^\d{4}$/.test(value);
@@ -1026,7 +1034,7 @@ const handleSocialWrite = async (
         return jsonResponse(503, { message: "Private media is temporarily unavailable." });
       }
       const { data: message, error: messageError } = await adminClient.from("direct_messages")
-        .select("id,conversation_id,sender_id,media_path,media_type,is_vanish_mode,vanish_viewed_at")
+        .select("id,conversation_id,sender_id,media_path,media_type,is_vanish_mode,vanish_viewed_at,created_at")
         .eq("id", payload.message_id)
         .maybeSingle();
       if (messageError) {
@@ -1040,6 +1048,12 @@ const handleSocialWrite = async (
       if ("response" in access) return access.response;
       const isRecipient = message.sender_id !== userData.user.id;
       const openingVanish = body.action === "open_vanish_media";
+      const pathPrefix = `${message.sender_id}/dm/${message.conversation_id}/`;
+      if (!message.media_path.startsWith(pathPrefix)) {
+        return jsonResponse(404, { message: "This message has no attached media." });
+      }
+      const mediaType = message.media_type.split(";")[0]?.trim().toLowerCase();
+      const storageBucket = mediaType.startsWith("audio/") ? "voice-notes" : "vault-media";
       if (
         (message.is_vanish_mode && isRecipient !== openingVanish)
         || (!message.is_vanish_mode && openingVanish)
@@ -1048,10 +1062,16 @@ const handleSocialWrite = async (
       }
 
       if (openingVanish) {
+        if (
+          mediaType.startsWith("audio/")
+          && Date.parse(message.created_at) + vanishVoiceNoteRetentionMs <= Date.now()
+        ) {
+          return jsonResponse(410, { message: "This vanish voice note has expired." });
+        }
         if (message.vanish_viewed_at) {
           return jsonResponse(410, { message: "This vanish-mode media has already expired." });
         }
-        const { data: signed, error: signError } = await adminClient.storage.from("vault-media")
+        const { data: signed, error: signError } = await adminClient.storage.from(storageBucket)
           .createSignedUrl(message.media_path, 15);
         if (signError || !signed?.signedUrl) {
           console.error("Could not create a vanish-mode media URL:", signError);
@@ -1071,17 +1091,56 @@ const handleSocialWrite = async (
         return jsonResponse(200, { signed_url: signed.signedUrl, expires_in: 10 });
       }
 
-      const pathPrefix = `${message.sender_id}/dm/${message.conversation_id}/`;
-      if (!message.media_path.startsWith(pathPrefix)) {
-        return jsonResponse(404, { message: "This message has no attached media." });
+      if (message.is_vanish_mode && mediaType.startsWith("audio/") && message.vanish_viewed_at) {
+        return jsonResponse(410, { message: "This vanish voice note has already expired." });
       }
-      const { data: signed, error: signError } = await adminClient.storage.from("vault-media")
+      const { data: signed, error: signError } = await adminClient.storage.from(storageBucket)
         .createSignedUrl(message.media_path, 60);
       if (signError || !signed?.signedUrl) {
         console.error("Could not create a private message media URL:", signError);
         return jsonResponse(500, { message: "Private media could not be opened." });
       }
       return jsonResponse(200, { signed_url: signed.signedUrl, expires_in: 60 });
+    }
+    case "expire_vanish_voice_note": {
+      if (!isUuid(payload.message_id)) {
+        return jsonResponse(400, { message: "Choose a valid voice note." });
+      }
+      const adminClient = createAdminClient();
+      if (!adminClient) {
+        console.error("Vanish voice-note cleanup is missing the service-role configuration.");
+        return jsonResponse(503, { message: "Voice-note cleanup is temporarily unavailable." });
+      }
+      const { data: message, error: messageError } = await adminClient.from("direct_messages")
+        .select("id,conversation_id,sender_id,media_path,media_type,is_vanish_mode,vanish_viewed_at")
+        .eq("id", payload.message_id)
+        .maybeSingle();
+      if (messageError) {
+        console.error("Could not verify the expired voice note:", messageError);
+        return jsonResponse(503, { message: "Voice-note cleanup is temporarily unavailable." });
+      }
+      if (!message?.media_path || !message.media_type?.startsWith("audio/") || !message.is_vanish_mode) {
+        return jsonResponse(404, { message: "This is not a vanish voice note." });
+      }
+      const access = await authorizeConversation(message.conversation_id, "read");
+      if ("response" in access) return access.response;
+      if (message.sender_id === userData.user.id || !message.vanish_viewed_at) {
+        return jsonResponse(403, { message: "Only an opened vanish voice note can be expired." });
+      }
+      const pathPrefix = `${message.sender_id}/dm/${message.conversation_id}/`;
+      if (!message.media_path.startsWith(pathPrefix)) {
+        return jsonResponse(404, { message: "This voice note has no valid storage path." });
+      }
+      const { error: queueError } = await adminClient.from("storage_cleanup_queue").upsert({
+        bucket_id: "voice-notes",
+        object_path: message.media_path,
+        delete_after: new Date().toISOString(),
+      }, { onConflict: "bucket_id,object_path" });
+      if (queueError) {
+        console.error("Could not queue the expired vanish voice note:", queueError);
+        return jsonResponse(500, { message: "The expired voice note could not be queued for cleanup." });
+      }
+      return jsonResponse(200, { ok: true });
     }
     case "report_vanish_screenshot": {
       if (!isUuid(payload.message_id)) {
@@ -4466,14 +4525,24 @@ const handleSocialWrite = async (
       const bodyText = typeof payload.body === "string" ? payload.body.trim() : "";
       const hasMedia = payload.media !== undefined && payload.media !== null && payload.media !== "";
       const media = hasMedia && isFile(payload.media) ? payload.media : null;
-      const mediaExtension = media ? directMessageMediaExtensions[media.type] : undefined;
+      const mediaType = media?.type.split(";")[0]?.trim().toLowerCase();
+      const voiceNoteExtension = mediaType ? voiceNoteMediaExtensions[mediaType] : undefined;
+      const mediaExtension = media
+        ? directMessageMediaExtensions[media.type] ?? voiceNoteExtension
+        : undefined;
+      const isVoiceNote = voiceNoteExtension !== undefined;
       const isVanishMode = payload.is_vanish_mode === true;
       if (
         !isUuid(payload.conversation_id)
         || (typeof payload.body !== "string" && payload.body !== undefined)
         || bodyText.length > 2000
         || (!bodyText && !media)
-        || (hasMedia && (!media || !mediaExtension || media.size < 1 || media.size > 20 * 1024 * 1024))
+        || (hasMedia && (
+          !media
+          || !mediaExtension
+          || media.size < 1
+          || media.size > (isVoiceNote ? 10 : 20) * 1024 * 1024
+        ))
         || (payload.is_vanish_mode !== undefined && typeof payload.is_vanish_mode !== "boolean")
       ) {
         return jsonResponse(400, { message: "Invalid message details." });
@@ -4489,8 +4558,10 @@ const handleSocialWrite = async (
       let mediaPath: string | null = null;
       if (media && mediaExtension) {
         mediaPath = `${userData.user.id}/dm/${payload.conversation_id}/${crypto.randomUUID()}.${mediaExtension}`;
-        const { error: uploadError } = await adminClient.storage.from("vault-media")
-          .upload(mediaPath, media, { contentType: media.type, upsert: false });
+        const bucket = isVoiceNote ? "voice-notes" : "vault-media";
+        const contentType = isVoiceNote ? mediaType : media.type;
+        const { error: uploadError } = await adminClient.storage.from(bucket)
+          .upload(mediaPath, media, { contentType, upsert: false });
         if (uploadError) {
           console.error("Could not upload direct message media:", uploadError);
           return jsonResponse(500, { message: "The message media could not be uploaded." });
@@ -4500,13 +4571,14 @@ const handleSocialWrite = async (
       result = await adminClient.from("direct_messages").insert({
         conversation_id: payload.conversation_id,
         sender_id: userData.user.id,
-        body: bodyText || (media?.type.startsWith("video/") ? "Video" : "Photo"),
+        body: bodyText || (isVoiceNote ? "Voice note" : media?.type.startsWith("video/") ? "Video" : "Photo"),
         is_vanish_mode: isVanishMode,
         media_path: mediaPath,
-        media_type: media?.type ?? null,
+        media_type: isVoiceNote ? mediaType : media?.type ?? null,
       });
       if (result.error && mediaPath) {
-        const { error: cleanupError } = await adminClient.storage.from("vault-media").remove([mediaPath]);
+        const bucket = isVoiceNote ? "voice-notes" : "vault-media";
+        const { error: cleanupError } = await adminClient.storage.from(bucket).remove([mediaPath]);
         if (cleanupError) console.error("Could not remove the failed direct message upload:", cleanupError);
       }
       break;
