@@ -11,6 +11,9 @@ test("tells iConi's story with product mockups and fits mobile screens", async (
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/");
 
+  await expect(page.locator(".signal-group")).toHaveCount(2);
+  await expect(page.locator(".signal-track")).toHaveCSS("animation-name", "signal-scroll");
+  await expect(page.locator(".signal-group").nth(1)).toHaveAttribute("aria-hidden", "true");
   await expect(page.getByRole("heading", { name: /Spill the Tea\. Get Roasted\. Vanish\./ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Join the Tea Party/ }).first()).toHaveAttribute("href", "/signup");
   await expect(page.getByRole("link", { name: /See what’s brewing/ })).toHaveAttribute("href", "#tea-room");
@@ -67,6 +70,10 @@ test("tells iConi's story with product mockups and fits mobile screens", async (
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 1280, height: 900 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".signal-track")).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".signal-group").first()).toHaveCSS("justify-content", "center");
+  await expect(page.locator(".signal-group").nth(1)).toBeHidden();
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
 });

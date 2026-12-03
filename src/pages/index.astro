@@ -153,8 +153,12 @@ const websiteSchema = {
 
       <section class="signal-strip" aria-label="A social space for your people, ideas, and next chapter">
         <div class="signal-track">
-          <span>YOUR PEOPLE</span><i>✳</i><span>YOUR IDEAS</span><i>✳</i><span>YOUR WORK</span><i>✳</i><span>YOUR NEXT CHAPTER</span><i>✳</i>
-          <span aria-hidden="true">YOUR PEOPLE</span><i aria-hidden="true">✳</i><span aria-hidden="true">YOUR IDEAS</span><i aria-hidden="true">✳</i>
+          <div class="signal-group">
+            <span>YOUR PEOPLE</span><i>✳</i><span>YOUR IDEAS</span><i>✳</i><span>YOUR WORK</span><i>✳</i><span>YOUR NEXT CHAPTER</span><i>✳</i>
+          </div>
+          <div class="signal-group" aria-hidden="true">
+            <span>YOUR PEOPLE</span><i>✳</i><span>YOUR IDEAS</span><i>✳</i><span>YOUR WORK</span><i>✳</i><span>YOUR NEXT CHAPTER</span><i>✳</i>
+          </div>
         </div>
       </section>
 
@@ -653,8 +657,11 @@ const websiteSchema = {
   .scroll-line { width: 31px; height: 1px; background: #aeb8d4; }
 
   .signal-strip { overflow: hidden; border-block: 1px solid #eceff6; background: #fbfcff; }
-  .signal-track { display: flex; width: max-content; min-height: 66px; align-items: center; justify-content: center; gap: 32px; padding: 0 30px; color: #77829a; font-size: 9px; font-weight: 800; letter-spacing: 1.5px; }
+  .signal-track { display: flex; width: max-content; min-height: 66px; align-items: center; color: #77829a; font-size: 9px; font-weight: 800; letter-spacing: 1.5px; animation: signal-scroll 32s linear infinite; will-change: transform; }
+  .signal-group { display: flex; width: max-content; min-width: 100vw; box-sizing: border-box; flex: 0 0 auto; align-items: center; justify-content: space-evenly; gap: clamp(18px, 2.5vw, 36px); padding: 0 30px; }
+  .signal-group > * { flex: 0 0 auto; white-space: nowrap; }
   .signal-track i { color: #8b91ec; font-size: 14px; font-style: normal; }
+  @keyframes signal-scroll { to { transform: translateX(-50%); } }
 
   .features-section { padding-top: 115px; padding-bottom: 112px; }
   .section-intro { display: flex; align-items: end; justify-content: space-between; gap: 45px; margin-bottom: 43px; }
@@ -1068,8 +1075,8 @@ const websiteSchema = {
     .xp-float { top: 0; right: 0; }
     .mate-float { bottom: 5%; left: 0; }
     .scroll-cue { right: 5%; bottom: -2px; }
-    .signal-track { min-height: 59px; justify-content: flex-start; gap: 25px; font-size: 8px; animation: signal-scroll 27s linear infinite; }
-    @keyframes signal-scroll { to { transform: translateX(-36%); } }
+    .signal-track { min-height: 59px; font-size: 8px; }
+    .signal-group { gap: 25px; padding-inline: 20px; }
     .features-section { padding-top: 79px; padding-bottom: 78px; }
     .section-intro { display: block; margin-bottom: 27px; }
     .section-intro h2, .comparison-intro h2 { font-size: clamp(37px, 10vw, 51px); }
@@ -1161,5 +1168,8 @@ const websiteSchema = {
     :root { scroll-behavior: auto; }
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
     .motion-ready .reveal { opacity: 1; transform: none; }
+    .signal-track { width: 100%; transform: none !important; animation: none !important; }
+    .signal-group { width: 100%; min-width: 0; justify-content: center; flex-wrap: wrap; }
+    .signal-group[aria-hidden="true"] { display: none; }
   }
 </style>
