@@ -21,12 +21,34 @@ test("footer links open the requested informational pages", async ({ page }) => 
     await expect(link).toHaveAttribute("href", route.path);
     await page.goto(route.path, { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { level: 1 })).toContainText(route.heading);
-    await expect(page.locator(".site-footer-copyright")).toHaveCSS("white-space", "nowrap");
+    await expect(page.locator(".site-footer-copyright")).toHaveCSS("white-space", "normal");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   }
 
   await page.goto("/settings/people", { waitUntil: "domcontentloaded" });
   await expect(page.locator(".privacy-tabs")).toBeVisible();
+});
+
+test("keeps the footer in one desktop row and wraps cleanly at 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+
+  const row = page.locator(".site-footer-row");
+  await expect(row).toHaveCSS("display", "flex");
+  await expect(row).toHaveCSS("flex-wrap", "wrap");
+  await expect(row).toHaveCSS("justify-content", "center");
+  await expect(row).toHaveCSS("align-items", "center");
+  await expect(row).toHaveCSS("gap", "8px");
+  const [linksBounds, copyrightBounds] = await Promise.all([
+    page.locator(".site-footer-links").boundingBox(),
+    page.locator(".site-footer-copyright").boundingBox(),
+  ]);
+  if (!linksBounds || !copyrightBounds) throw new Error("Footer content could not be measured.");
+  expect(Math.abs(linksBounds.y - copyrightBounds.y)).toBeLessThan(2);
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  await expect(page.locator(".site-footer-copyright")).toHaveCSS("white-space", "normal");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
 test("Blog is available in More navigation and active on blog pages", async ({ page }) => {

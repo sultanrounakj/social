@@ -55,6 +55,7 @@ test("tells iConi's story with product mockups and fits mobile screens", async (
   await page.locator(".menu-toggle").click();
   await expect(page.locator(".menu-toggle")).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("#primary-navigation")).toContainText("Roadmap");
+  await expect(page.locator("#primary-navigation").getByRole("link", { name: "Blog" })).toHaveAttribute("href", "/blog");
   await expect(page.locator("#primary-navigation")).toContainText("Roast & Toast");
   await page.keyboard.press("Escape");
   await expect(page.locator(".menu-toggle")).toHaveAttribute("aria-expanded", "false");
@@ -76,4 +77,18 @@ test("tells iConi's story with product mockups and fits mobile screens", async (
   await expect(page.locator(".signal-group").nth(1)).toBeHidden();
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
+});
+
+test("opens Blog from the landing page navigation", async ({ page }) => {
+  await page.route("**/blog", (route) =>
+    route.fulfill({ status: 200, contentType: "text/html", body: "<main>Blog</main>" })
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator(".menu-toggle").click();
+
+  const blogLink = page.locator("#primary-navigation").getByRole("link", { name: "Blog" });
+  await expect(blogLink).toHaveAttribute("href", "/blog");
+  await blogLink.click();
+  await expect(page).toHaveURL(/\/blog$/);
 });

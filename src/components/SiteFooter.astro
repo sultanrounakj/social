@@ -9,8 +9,6 @@
         <a href="/report-security">Report Security Issues</a>
         <a href="/privacy">Privacy Policy</a>
       </nav>
-    </div>
-    <div class="site-footer-meta">
       <p class="site-footer-copyright">© 2026 iConi. All rights reserved. • Rdelab Technologies</p>
     </div>
   </div>
@@ -41,43 +39,35 @@
   .site-footer-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     flex-wrap: wrap;
-    gap: 12px 24px;
+    gap: 8px;
+    color: #6b7280;
+    font-size: 14px;
   }
 
   .site-footer-links {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 8px 18px;
-    font-size: 14px;
+    justify-content: center;
+    gap: 8px;
+    font-size: inherit;
     line-height: 1.5;
+  }
+
+  .site-footer-links a:not(:first-child)::before,
+  .site-footer-copyright::before {
+    margin-right: 8px;
+    color: #9ca3af;
+    content: "•";
   }
 
   .site-footer-copyright {
     margin: 0;
-    font-size: 14px;
+    font-size: inherit;
     line-height: 1.5;
     white-space: nowrap;
-  }
-
-  .site-footer-meta {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 12px;
-    color: #6b7280;
-    font-size: 14px;
-    line-height: 1.5;
-    text-align: center;
-  }
-
-  .site-footer-meta p {
-    margin: 0;
-    font-size: inherit;
   }
 
   .site-footer-links a {
@@ -108,8 +98,13 @@
     }
 
     .site-footer-links {
+      width: 100%;
       justify-content: center;
-      column-gap: 14px;
+    }
+
+    .site-footer-copyright {
+      max-width: 100%;
+      white-space: normal;
     }
   }
 </style>
