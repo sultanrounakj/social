@@ -105,6 +105,35 @@ interface GeneratedBlog {
   faq: Array<{ question: string; answer: string }>;
 }
 
+class ProviderHttpError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+    this.name = "ProviderHttpError";
+  }
+}
+
+const providerHttpError = async (provider: string, response: Response): Promise<ProviderHttpError> => {
+  let detail = "";
+  try {
+    const body = await response.text();
+    detail = body.trim();
+    try {
+      const data: unknown = JSON.parse(body);
+      const error = isRecord(data) && isRecord(data.error) ? data.error : data;
+      if (isRecord(error) && typeof error.message === "string") {
+        const code = typeof error.code === "string" ? `${error.code}: ` : "";
+        detail = `${code}${error.message}`;
+      }
+    } catch {
+      // Preserve a non-JSON provider error body for diagnostics.
+    }
+  } catch (error) {
+    detail = error instanceof Error ? `Could not read provider error: ${error.message}` : "Could not read provider error.";
+  }
+  const suffix = detail ? `: ${detail.slice(0, 1_000)}` : ".";
+  return new ProviderHttpError(response.status, `${provider} returned HTTP ${response.status}${suffix}`);
+};
+
 const validateGeneratedBlog = (value: unknown): GeneratedBlog => {
   if (!isRecord(value)
     || typeof value.title !== "string"
@@ -181,29 +210,34 @@ const extractGeminiText = (value: unknown) => {
 };
 
 const requestGroqArticle = async (apiKey: string, topic: string): Promise<GeneratedBlog> => {
-  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(35_000),
-    body: JSON.stringify({
-      model: "llama-3.3-70b-versatile",
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: `Topic: ${topic}\n\n${productFacts}` },
-      ],
-      temperature: 0.65,
-      max_tokens: 1_800,
-      response_format: { type: "json_object" },
-    }),
-  });
-  if (!response.ok) throw new Error(`Groq returned HTTP ${response.status}.`);
+  let response: Response;
+  try {
+    response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(35_000),
+      body: JSON.stringify({
+        model: "llama-3.3-70b-versatile",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: `Topic: ${topic}\n\n${productFacts}` },
+        ],
+        temperature: 0.65,
+        max_tokens: 1_800,
+        response_format: { type: "json_object" },
+      }),
+    });
+  } catch (error) {
+    throw new Error(`Groq request failed: ${error instanceof Error ? error.message : "unknown error"}`);
+  }
+  if (!response.ok) throw await providerHttpError("Groq", response);
   const data: unknown = await response.json();
   const output = extractGroqText(data);
   if (!output) throw new Error("Groq returned no article.");
   return validateGeneratedBlog(extractJson(output));
 };
 
-const requestGeminiArticle = async (apiKey: string, topic: string): Promise<GeneratedBlog> => {
+const requestGeminiArticleOnce = async (apiKey: string, topic: string): Promise<GeneratedBlog> => {
   const response = await fetch(
     "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
     {
@@ -222,11 +256,26 @@ const requestGeminiArticle = async (apiKey: string, topic: string): Promise<Gene
       }),
     },
   );
-  if (!response.ok) throw new Error(`Google Gemini returned HTTP ${response.status}.`);
+  if (!response.ok) throw await providerHttpError("Google Gemini", response);
   const data: unknown = await response.json();
   const output = extractGeminiText(data);
   if (!output) throw new Error("Google Gemini returned no article.");
   return validateGeneratedBlog(extractJson(output));
+};
+
+const requestGeminiArticle = async (apiKey: string, topic: string): Promise<GeneratedBlog> => {
+  const retryDelays = [1_000, 2_000];
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await requestGeminiArticleOnce(apiKey, topic);
+    } catch (error) {
+      if (!(error instanceof ProviderHttpError) || error.status !== 503 || attempt === 2) throw error;
+      const delay = retryDelays[attempt];
+      console.warn(`Google Gemini returned HTTP 503; retrying attempt ${attempt + 2} in ${delay}ms.`);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+  throw new Error("Google Gemini retries were exhausted.");
 };
 
 const handleRequest = async (request: Request): Promise<Response> => {
@@ -355,10 +404,9 @@ const handleRequest = async (request: Request): Promise<Response> => {
     }
   }
   if (!generated) {
-    return jsonResponse(502, {
-      message: providerError instanceof Error
-        ? `Blog generation failed: ${providerError.message}`
-        : "The AI providers could not generate an article.",
+    console.error("Blog generation failed for all configured providers:", providerError);
+    return jsonResponse(503, {
+      error: "Our AI writers are a bit busy right now. Please try again in a few minutes.",
     });
   }
 
