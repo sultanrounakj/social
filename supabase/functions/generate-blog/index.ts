@@ -217,7 +217,7 @@ const requestGroqArticle = async (apiKey: string, topic: string): Promise<Genera
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       signal: AbortSignal.timeout(35_000),
       body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
+        model: "openai/gpt-oss-120b",
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: `Topic: ${topic}\n\n${productFacts}` },

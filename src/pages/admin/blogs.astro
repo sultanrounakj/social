@@ -110,6 +110,21 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
       ? error.message
       : "Something went wrong. Please try again.";
 
+  const generateErrorMessage = async (error: unknown) => {
+    if (isRecord(error) && error.context instanceof Response) {
+      try {
+        const body: unknown = await error.context.clone().json();
+        if (isRecord(body)) {
+          if (typeof body.error === "string" && body.error.trim()) return body.error;
+          if (typeof body.message === "string" && body.message.trim()) return body.message;
+        }
+      } catch (parseError) {
+        console.warn("Could not parse the blog generation error response:", parseError);
+      }
+    }
+    return errorMessage(error);
+  };
+
   const formatDate = (value: string) => {
     const date = new Date(value);
     return Number.isNaN(date.getTime())
@@ -284,7 +299,7 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
       setStatus(data.message);
     } catch (error) {
       console.error("Could not generate a blog:", error);
-      setStatus(`Could not generate an article: ${errorMessage(error)}`, true);
+      setStatus(`Could not generate an article: ${await generateErrorMessage(error)}`, true);
     } finally {
       isLoading = false;
       generateButton.disabled = false;
