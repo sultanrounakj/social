@@ -159,7 +159,7 @@ const validateGeneratedBlog = (value: unknown): GeneratedBlog => {
   const faqHeading = /^##\s+Frequently Asked Questions\s*$/im;
   const faqHeadingIndex = content.search(faqHeading);
   const articleBody = faqHeadingIndex < 0 ? content : content.slice(0, faqHeadingIndex).trim();
-  const contentWithFaq = faqHeadingIndex < 0
+  let contentWithFaq = faqHeadingIndex < 0
     ? content
     : `${articleBody}\n\n## Frequently Asked Questions\n\n${faq.map(({ question, answer }) =>
       `### ${question}\n\n${answer}`
@@ -183,11 +183,14 @@ const validateGeneratedBlog = (value: unknown): GeneratedBlog => {
     || faq.length > 5
   ) throw new GeneratedBlogValidationError("The generated article is missing required SEO and FAQ sections.");
   const normalizedArticleBody = articleBody.toLowerCase();
-  if (!/\[iConi\]\(https:\/\/iconi\.in\/?\)/i.test(articleBody)
-    || !normalizedArticleBody.includes("iconi")
-    || !normalizedArticleBody.includes("rdelab")
-    || !normalizedArticleBody.includes("sultan ahmad")
-  ) throw new GeneratedBlogValidationError("The generated article is missing required iConi brand context.");
+  const hasBrandContext = normalizedArticleBody.includes("iconi")
+    && normalizedArticleBody.includes("rdelab")
+    && normalizedArticleBody.includes("sultan ahmad")
+    && /\[iconi\]\(https:\/\/iconi\.in\/?\)/i.test(articleBody);
+  if (!hasBrandContext) {
+    contentWithFaq += "\n\n---\n\n*This article was written by MD Sultan Ahmad, founder of Rdelab Technologies. Learn more about our work on iConi by visiting [iconi.in](https://iconi.in).*";
+    console.warn("Generated article lacked required brand context; appended the standard brand attribution.");
+  }
 
   return {
     title,
