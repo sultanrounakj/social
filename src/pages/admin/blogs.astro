@@ -113,7 +113,7 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
   const generateErrorMessage = async (error: unknown) => {
     if (isRecord(error) && error.context instanceof Response) {
       try {
-        const body: unknown = await error.context.clone().json();
+        const body: unknown = await error.context.json();
         if (isRecord(body)) {
           if (typeof body.error === "string" && body.error.trim()) return body.error;
           if (typeof body.message === "string" && body.message.trim()) return body.message;
