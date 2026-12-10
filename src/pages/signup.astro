@@ -97,13 +97,15 @@ const nextPath = "/social";
   const backButton = document.querySelector<HTMLButtonElement>("#back-to-profile");
   const submitButton = document.querySelector<HTMLButtonElement>("#create-account");
   const message = document.querySelector<HTMLDivElement>("#signup-message");
+  const stepper = document.querySelector<HTMLDivElement>(".form-stepper");
   const profileIndicator = document.querySelector<HTMLSpanElement>("#step-profile");
   const interestsIndicator = document.querySelector<HTMLSpanElement>("#step-interests");
   const interestCount = document.querySelector<HTMLParagraphElement>("#interest-count");
+  const mobileSignupMedia = window.matchMedia("(max-width: 600px)");
 
   if (
     !form || !profileStep || !interestsStep || !continueButton || !backButton ||
-    !submitButton || !message || !profileIndicator || !interestsIndicator || !interestCount
+    !submitButton || !message || !stepper || !profileIndicator || !interestsIndicator || !interestCount
   ) {
     throw new Error("The iConi sign-up form could not be initialized.");
   }
@@ -149,11 +151,24 @@ const nextPath = "/social";
     clearMessage();
   };
 
-  continueButton.addEventListener("click", () => {
-    clearMessage();
+  const setSignupLayout = () => {
+    const singlePage = mobileSignupMedia.matches;
+    form.classList.toggle("signup-single-page", singlePage);
+    stepper.hidden = singlePage;
+    if (singlePage) {
+      profileStep.hidden = false;
+      profileStep.disabled = false;
+      interestsStep.hidden = false;
+      interestsStep.disabled = false;
+      return;
+    }
+    showProfile();
+  };
+
+  const validateProfile = () => {
     if (!profileStep.checkValidity()) {
       profileStep.reportValidity();
-      return;
+      return false;
     }
 
     const password = form.elements.namedItem("password");
@@ -164,8 +179,17 @@ const nextPath = "/social";
     if (password.value !== confirmation.value) {
       setMessage("Those passwords don’t match yet. Check them and try again.");
       confirmation.focus();
-      return;
+      return false;
     }
+    return true;
+  };
+
+  setSignupLayout();
+  mobileSignupMedia.addEventListener("change", setSignupLayout);
+
+  continueButton.addEventListener("click", () => {
+    clearMessage();
+    if (!validateProfile()) return;
     showInterests();
   });
 
@@ -187,6 +211,8 @@ const nextPath = "/social";
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     clearMessage();
+
+    if (mobileSignupMedia.matches && !validateProfile()) return;
 
     if (!supabase) {
       setMessage("Sign-up is not connected yet. Your details were not sent or saved. Add the Supabase URL and public anon key to this project’s .env file to enable accounts.");

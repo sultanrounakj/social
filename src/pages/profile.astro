@@ -8,7 +8,7 @@ import Avatar from "../components/Avatar.astro";
   description="Manage your iConi profile and community connections."
   activePage="profile"
 >
-  <main class="social-main">
+  <main class="social-main profile-page profile-data-loading" aria-busy="true">
     <section class="social-intro" aria-labelledby="profile-heading">
       <div class="profile-page-heading">
         <button id="profile-avatar-edit" class="profile-avatar-edit" type="button" aria-label="Edit profile picture">
@@ -53,10 +53,23 @@ import Avatar from "../components/Avatar.astro";
           <p id="profile-xp-next-level">101 XP to Level 2</p>
         </div>
       </div>
+      <div class="profile-xp-skeleton" aria-hidden="true">
+        <span class="profile-xp-skeleton-mark social-skeleton"></span>
+        <span class="profile-xp-skeleton-copy">
+          <span class="social-skeleton"></span>
+          <span class="social-skeleton"></span>
+          <span class="profile-xp-skeleton-bar social-skeleton"></span>
+          <span class="social-skeleton"></span>
+        </span>
+      </div>
       <div class="profile-badges-section">
         <h3>Unlocked badges</h3>
-        <div id="profile-badges" class="profile-badges" aria-live="polite">
-          <p class="profile-badges-empty">Loading your achievements…</p>
+        <div id="profile-badges" class="profile-badges" aria-live="polite" data-loading="true">
+          <div class="profile-badges-skeleton" aria-hidden="true">
+            <span class="social-skeleton"></span>
+            <span class="social-skeleton"></span>
+            <span class="social-skeleton"></span>
+          </div>
         </div>
       </div>
     </section>
@@ -99,11 +112,18 @@ import Avatar from "../components/Avatar.astro";
         <section class="feed-card" aria-labelledby="profile-edit-heading">
           <h2 id="profile-edit-heading" class="feed-card-heading">About you</h2>
           <form id="profile-form" class="profile-form" novalidate>
+            <div class="profile-form-skeleton" aria-hidden="true">
+              <span class="profile-form-skeleton-label social-skeleton"></span>
+              <span class="profile-form-skeleton-field social-skeleton"></span>
+              <span class="profile-form-skeleton-label social-skeleton"></span>
+              <span class="profile-form-skeleton-field profile-form-skeleton-tall social-skeleton"></span>
+              <span class="profile-form-skeleton-field social-skeleton"></span>
+            </div>
             <label class="profile-field" for="profile-name">
               <span>Display name</span>
               <input id="profile-name" name="displayName" type="text" maxlength="80" autocomplete="name" required />
             </label>
-            <div class="profile-handle">Your username <strong id="profile-handle">Loading…</strong></div>
+            <div class="profile-handle">Your username <strong id="profile-handle"></strong></div>
             <label class="profile-field" for="profile-gender">
               <span>Gender for AI Mates</span>
               <select id="profile-gender" name="aiMateGender">
@@ -149,7 +169,12 @@ import Avatar from "../components/Avatar.astro";
           </div>
           <p id="connections-live-status" class="live-update-note" role="status" aria-live="polite"></p>
           <div id="request-list" class="people-list">
-            <p class="people-empty">Loading requests…</p>
+            <div class="profile-list-skeleton" aria-hidden="true">
+              <span class="profile-list-skeleton-avatar social-skeleton"></span>
+              <span class="profile-list-skeleton-copy"><span class="social-skeleton"></span><span class="social-skeleton"></span></span>
+              <span class="profile-list-skeleton-avatar social-skeleton"></span>
+              <span class="profile-list-skeleton-copy"><span class="social-skeleton"></span><span class="social-skeleton"></span></span>
+            </div>
           </div>
         </section>
 
@@ -159,7 +184,10 @@ import Avatar from "../components/Avatar.astro";
             <span id="connection-count" class="profile-count">0</span>
           </div>
           <div id="connection-list" class="people-list">
-            <p class="people-empty">Loading connections…</p>
+            <div class="profile-list-skeleton" aria-hidden="true">
+              <span class="profile-list-skeleton-avatar social-skeleton"></span>
+              <span class="profile-list-skeleton-copy"><span class="social-skeleton"></span><span class="social-skeleton"></span></span>
+            </div>
           </div>
         </section>
       </div>
@@ -199,6 +227,7 @@ import Avatar from "../components/Avatar.astro";
   }
 
   const profileStatus = document.querySelector<HTMLDivElement>("#profile-status");
+  const profilePage = document.querySelector<HTMLElement>(".profile-page");
   const profileForm = document.querySelector<HTMLFormElement>("#profile-form");
   const nameInput = document.querySelector<HTMLInputElement>("#profile-name");
   const genderSelect = document.querySelector<HTMLSelectElement>("#profile-gender");
@@ -242,7 +271,7 @@ import Avatar from "../components/Avatar.astro";
   const profileAvatarStatus = document.querySelector<HTMLParagraphElement>("#profile-avatar-status");
 
   if (
-    !profileStatus || !profileForm || !nameInput || !genderSelect || !bioInput || !privateInput || !saveButton ||
+    !profileStatus || !profilePage || !profileForm || !nameInput || !genderSelect || !bioInput || !privateInput || !saveButton ||
     !handleLabel || !memberProfileLink || !profileXpLevel || !profileXpLevelMark || !profileXpTotal ||
     !profileXpBar || !profileXpFill || !profileXpNextLevel || !profileBadges ||
     !requestList || !connectionList || !requestCount || !connectionCount || !connectionsLiveStatus ||
@@ -337,7 +366,10 @@ import Avatar from "../components/Avatar.astro";
   };
 
   const loadProfileBadges = async (userId: string) => {
-    if (!supabase) return;
+    if (!supabase) {
+      profileBadges.removeAttribute("data-loading");
+      return;
+    }
     const { data, error } = await supabase
       .from("user_badges")
       .select("badge_id, badges(id, name, icon_url, description)")
@@ -346,6 +378,7 @@ import Avatar from "../components/Avatar.astro";
     if (error) throw error;
     if (!Array.isArray(data)) throw new Error("Your badges returned data in an unexpected format.");
 
+    profileBadges.removeAttribute("data-loading");
     profileBadges.replaceChildren();
     const earned = data.flatMap((row): EarnedBadge[] => {
       const relation = Array.isArray(row.badges) ? row.badges[0] : row.badges;
@@ -840,6 +873,11 @@ import Avatar from "../components/Avatar.astro";
 
   const initialize = async () => {
     if (!supabase) {
+      profilePage.classList.remove("profile-data-loading");
+      profilePage.setAttribute("aria-busy", "false");
+      profileBadges.removeAttribute("data-loading");
+      requestList.replaceChildren();
+      connectionList.replaceChildren();
       setStatus(profileStatus, "Profile is not connected to Supabase.");
       return;
     }
@@ -914,18 +952,24 @@ import Avatar from "../components/Avatar.astro";
       : `/member?user=${encodeURIComponent(currentUser.id)}`;
     memberProfileLink.hidden = false;
     privateInput.checked = profile.is_private;
+    profilePage.classList.remove("profile-data-loading");
+    profilePage.setAttribute("aria-busy", "false");
     void loadProfileBadges(currentUser.id).catch((error: unknown) => {
       console.error("Could not load profile badges:", error);
       const unavailable = document.createElement("p");
       unavailable.className = "profile-badges-empty";
       unavailable.textContent = "Your achievements could not be loaded.";
+      profileBadges.removeAttribute("data-loading");
       profileBadges.replaceChildren(unavailable);
     });
-    await loadConnections();
     subscribeToConnectionUpdates(currentUser.id);
+    await loadConnections();
   };
 
   void initialize().catch((error: unknown) => {
+    profilePage.classList.remove("profile-data-loading");
+    profilePage.setAttribute("aria-busy", "false");
+    profileBadges.removeAttribute("data-loading");
     console.error("Profile initialization failed:", error);
     setStatus(profileStatus, error instanceof Error ? error.message : "Could not load your profile.");
   });

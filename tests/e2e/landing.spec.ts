@@ -16,6 +16,7 @@ test("tells iConi's story with product mockups and fits mobile screens", async (
   await expect(page.locator(".signal-group").nth(1)).toHaveAttribute("aria-hidden", "true");
   await expect(page.getByRole("heading", { name: /Spill the Tea\. Get Roasted\. Vanish\./ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Join the Tea Party/ }).first()).toHaveAttribute("href", "/signup");
+  await expect(page.locator(".install-note")).toHaveText("💡 No app download required. Add to Home Screen for the full app experience.");
   await expect(page.getByRole("link", { name: /See what’s brewing/ })).toHaveAttribute("href", "#tea-room");
   await expect(page.locator(".hero-stage")).toHaveAttribute("aria-label", /Illustrative iConi feed/);
   await expect(page.getByRole("heading", { name: /A little bit of everything/ })).toBeVisible();

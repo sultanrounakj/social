@@ -1,6 +1,37 @@
 import { expect, test } from "@playwright/test";
 import { loginAs, mockSupabase } from "./helpers/mock-supabase";
 
+test("shows feed and sidebar skeletons while account and feed data load", async ({ page }) => {
+  await mockSupabase(page, {
+    includeInteractionPost: true,
+    delayPrivacyCheckMs: 800,
+    delayFeedMs: 800,
+    delayProfileMs: 800,
+  });
+  await loginAs(page);
+  await page.goto("/social");
+
+  await expect(page.locator("#panic-lock-screen")).toBeHidden();
+  await expect(page.locator("#feed-list .feed-skeleton-list")).toBeVisible();
+  await expect(page.locator(".feed-account-skeleton")).toBeVisible();
+  await expect(page.locator("#feed-trending-tags .feed-widget-empty")).toBeVisible();
+  await expect(page.locator("#feed-status")).toBeHidden();
+  await expect(page.locator("#feed-list .feed-post")).toBeVisible();
+});
+
+test("shows profile skeletons while the profile query is pending", async ({ page }) => {
+  await mockSupabase(page, { delayProfileMs: 800 });
+  await loginAs(page);
+  await page.goto("/profile");
+
+  const profile = page.locator(".profile-page");
+  await expect(profile).toHaveClass(/profile-data-loading/);
+  await expect(page.locator(".profile-xp-skeleton")).toBeVisible();
+  await expect(page.locator(".profile-form-skeleton")).toBeVisible();
+  await expect(profile).not.toHaveClass(/profile-data-loading/);
+  await expect(profile).toHaveAttribute("aria-busy", "false");
+});
+
 test("creates a post successfully", async ({ page }) => {
   await mockSupabase(page);
   await loginAs(page);
@@ -68,7 +99,7 @@ test("ignores duplicate post submissions while the request is pending", async ({
 });
 
 test("generates and closes a premium feed summary", async ({ page }) => {
-  const state = await mockSupabase(page, { delayFeedSummaryMs: 300 });
+  const state = await mockSupabase(page, { delayFeedSummaryMs: 1000 });
   await loginAs(page);
 
   const button = page.locator("#feed-summary-button");

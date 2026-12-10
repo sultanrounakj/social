@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/prepare-capacitor.mjs",
     "deploy": "wrangler deploy --config dist/server/wrangler.json",
     "preview": "astro preview",
     "test:e2e": "playwright test",
@@ -16,6 +16,9 @@
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.10",
     "@astrojs/sitemap": "^3.7.6",
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/cli": "^9.1.1",
+    "@capacitor/core": "^9.1.1",
     "@sentry/astro": "^11.21.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",

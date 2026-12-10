@@ -250,10 +250,53 @@ import SocialLayout from "../layouts/SocialLayout.astro";
           </form>
         </details>
 
-        <div id="feed-status" class="feed-status" role="status" aria-live="polite">Checking your sign-in…</div>
+        <div id="feed-status" class="feed-status" role="status" aria-live="polite" hidden></div>
         <p id="feed-live-status" class="live-update-note" role="status" aria-live="polite"></p>
         <button id="feed-retry" class="retry-button" type="button" hidden>Retry loading</button>
-        <div id="feed-list" class="feed-list"></div>
+        <div id="feed-list" class="feed-list" aria-busy="true">
+          <div class="feed-skeleton-list" role="status" aria-label="Loading feed" aria-busy="true">
+            {Array.from({ length: 3 }).map(() => (
+              <article class="feed-skeleton-card" aria-hidden="true">
+                <div class="feed-skeleton-author">
+                  <span class="feed-skeleton-avatar social-skeleton"></span>
+                  <span class="feed-skeleton-author-copy">
+                    <span class="social-skeleton"></span>
+                    <span class="social-skeleton"></span>
+                  </span>
+                </div>
+                <span class="feed-skeleton-line feed-skeleton-title social-skeleton"></span>
+                <span class="feed-skeleton-line social-skeleton"></span>
+                <span class="feed-skeleton-line feed-skeleton-short social-skeleton"></span>
+                <span class="feed-skeleton-media social-skeleton"></span>
+                <div class="feed-skeleton-actions">
+                  <span class="feed-skeleton-action social-skeleton"></span>
+                  <span class="feed-skeleton-action social-skeleton"></span>
+                  <span class="feed-skeleton-action social-skeleton"></span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+        <template id="feed-skeleton-template">
+          <article class="feed-skeleton-card" aria-hidden="true">
+            <div class="feed-skeleton-author">
+              <span class="feed-skeleton-avatar social-skeleton"></span>
+              <span class="feed-skeleton-author-copy">
+                <span class="social-skeleton"></span>
+                <span class="social-skeleton"></span>
+              </span>
+            </div>
+            <span class="feed-skeleton-line feed-skeleton-title social-skeleton"></span>
+            <span class="feed-skeleton-line social-skeleton"></span>
+            <span class="feed-skeleton-line feed-skeleton-short social-skeleton"></span>
+            <span class="feed-skeleton-media social-skeleton"></span>
+            <div class="feed-skeleton-actions">
+              <span class="feed-skeleton-action social-skeleton"></span>
+              <span class="feed-skeleton-action social-skeleton"></span>
+              <span class="feed-skeleton-action social-skeleton"></span>
+            </div>
+          </article>
+        </template>
         <button id="feed-load-more" class="secondary-button feed-load-more" type="button" hidden>Load more updates</button>
         <dialog id="story-create-dialog" class="story-create-dialog" aria-labelledby="story-create-heading">
           <form id="story-create-form" class="story-create-form">
@@ -552,6 +595,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   const status = document.querySelector<HTMLDivElement>("#feed-status");
   const retryButton = document.querySelector<HTMLButtonElement>("#feed-retry");
   const feedList = document.querySelector<HTMLDivElement>("#feed-list");
+  const feedSkeletonTemplate = document.querySelector<HTMLTemplateElement>("#feed-skeleton-template");
   const feedSummaryButton = document.querySelector<HTMLButtonElement>("#feed-summary-button");
   const feedSummaryButtonLabel = document.querySelector<HTMLSpanElement>("#feed-summary-button-label");
   const feedSummarySpinner = document.querySelector<HTMLSpanElement>("#feed-summary-spinner");
@@ -642,7 +686,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   const storyViewerNextButton = document.querySelector<HTMLButtonElement>("#story-viewer-next");
 
   if (
-    !status || !retryButton || !feedList || !feedSummaryButton || !feedSummaryButtonLabel ||
+    !status || !retryButton || !feedList || !feedSkeletonTemplate || !feedSummaryButton || !feedSummaryButtonLabel ||
     !feedSummarySpinner || !feedSummaryCard || !feedSummaryContent || !feedSummaryCloseButton ||
     !loadMoreButton || feedTypeButtons.length !== 2 ||
     !postForm || !postTitleInput || !composerAvatar || !sidebarPostButton ||
@@ -797,7 +841,10 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   const loadFeedWidgets = async () => {
     const client = supabase;
     const viewer = currentUser;
-    if (!client || !viewer) return;
+    if (!client || !viewer) {
+      document.body.classList.remove("feed-widgets-loading");
+      return;
+    }
 
     const loadTrends = async () => {
       try {
@@ -947,6 +994,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     };
 
     await Promise.all([loadTrends(), loadSuggestions(), loadUpcomingEvents()]);
+    document.body.classList.remove("feed-widgets-loading");
   };
 
   const updatePageComposerMode = () => {
@@ -2599,14 +2647,13 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
   const showFeedLoader = () => {
     const loader = document.createElement("div");
-    loader.className = "feed-loading";
+    loader.className = "feed-skeleton-list";
     loader.setAttribute("role", "status");
-    const spinner = document.createElement("span");
-    spinner.className = "feed-loading-spinner";
-    spinner.setAttribute("aria-hidden", "true");
-    const label = document.createElement("span");
-    label.textContent = "Loading your feed…";
-    loader.append(spinner, label);
+    loader.setAttribute("aria-label", "Loading feed");
+    loader.setAttribute("aria-busy", "true");
+    for (let index = 0; index < 3; index += 1) {
+      loader.append(feedSkeletonTemplate.content.cloneNode(true));
+    }
     feedList.replaceChildren(loader);
   };
 
@@ -2621,7 +2668,9 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     if (!append) loadMoreButton.hidden = true;
     feedList.setAttribute("aria-busy", "true");
     if (!append && currentFeedEntries.length === 0) showFeedLoader();
-    if (announceLoading) setStatus(append ? "Loading more updates…" : "Loading your feed…");
+    if (announceLoading && (append || currentFeedEntries.length > 0)) {
+      setStatus(append ? "Loading more updates…" : "Refreshing your feed…");
+    }
 
     try {
       const titleSearch = feedSearchInput.value.trim();
@@ -4626,6 +4675,8 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
   const client = supabase;
   if (!client) {
+    feedList.replaceChildren();
+    feedList.setAttribute("aria-busy", "false");
     setStatus("Supabase is not configured for this build. Add the project URL and public anon key, then rebuild.", "error");
   } else {
     const initializeFeed = async () => {
@@ -4646,6 +4697,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         const user = userData.user;
         currentUser = user;
         await ensureProfileForUser(user);
+        subscribeToFeedUpdates(user.id);
 
         const metadata = user.user_metadata;
         const name = typeof metadata.display_name === "string" && metadata.display_name.trim()
@@ -4698,11 +4750,12 @@ import SocialLayout from "../layouts/SocialLayout.astro";
           loadComposerAvatar(),
         ]);
         storyRefreshTimer = window.setInterval(() => void loadStories(), 60_000);
-        subscribeToFeedUpdates(currentUser.id);
       } catch (error) {
         const detail = error instanceof ProfileSetupError
           ? error.message
           : errorMessage(error);
+        feedList.replaceChildren();
+        feedList.setAttribute("aria-busy", "false");
         setStatus(`Could not open your iConi feed: ${detail}`, "error");
         retryButton.hidden = false;
       }

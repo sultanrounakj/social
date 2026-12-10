@@ -23,6 +23,9 @@ interface MockOptions {
   includeFollowRequest?: boolean;
   delayConnectionDegreesMs?: number;
   delayManagedPagesMs?: number;
+  delayPrivacyCheckMs?: number;
+  delayFeedMs?: number;
+  delayProfileMs?: number;
   includeMessageConversations?: boolean;
   includeExplorePost?: boolean;
   includeProfessionalEntries?: boolean;
@@ -492,6 +495,9 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const rpcName = url.pathname.split("/").at(-1);
       if (rpcName === "get_my_privacy_status") {
+        if (options.delayPrivacyCheckMs) {
+          await new Promise((resolve) => setTimeout(resolve, options.delayPrivacyCheckMs));
+        }
         await jsonResponse(route, {
           ghost_mode: state.ghostMode,
           is_panicked: state.isPanicked,
@@ -518,6 +524,9 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
           tokens_out: 500,
         }] : []);
       } else if (rpcName === "get_social_feed") {
+        if (options.delayFeedMs) {
+          await new Promise((resolve) => setTimeout(resolve, options.delayFeedMs));
+        }
         await jsonResponse(
           route,
           options.failFeedLoad
@@ -623,6 +632,9 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
     }
 
     if (request.method() === "GET" && url.pathname === "/rest/v1/profiles") {
+      if (options.delayProfileMs) {
+        await new Promise((resolve) => setTimeout(resolve, options.delayProfileMs));
+      }
       await jsonResponse(
         route,
         {
@@ -784,7 +796,7 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
 
 export async function loginAs(page: Page, role: TestRole = "user") {
   page.setDefaultNavigationTimeout(60_000);
-  await page.goto("/login", { waitUntil: "commit", timeout: 60_000 });
+  await page.goto("/login", { waitUntil: "domcontentloaded", timeout: 60_000 });
   await page.waitForSelector("#login-submit", { state: "visible", timeout: 30_000 });
   await page.getByLabel("Email or username").fill(role === "admin" ? TEST_ADMIN_EMAIL : TEST_USER_EMAIL);
   await page.getByLabel("Password", { exact: true }).fill(TEST_PASSWORD);

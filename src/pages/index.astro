@@ -58,7 +58,7 @@ const websiteSchema = {
     <script type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
     <script type="application/ld+json" set:html={JSON.stringify(websiteSchema)} />
   </head>
-  <body class="privacy-check-pending">
+  <body>
     <header class="site-header">
       <a class="brand" href="#top" aria-label="iConi home">
         <img src="/icon.svg" width="36" height="36" alt="" />
@@ -102,6 +102,7 @@ const websiteSchema = {
               <a class="button button-primary" href="/signup">Join the Tea Party <span aria-hidden="true">↗</span></a>
               <a class="button button-quiet" href="#tea-room">See what’s brewing <span aria-hidden="true">↓</span></a>
             </div>
+            <p class="install-note">💡 No app download required. Add to Home Screen for the full app experience.</p>
             <p class="hero-note"><span class="note-sparkle">✳</span> Keep it kind. Keep it yours.</p>
           </div>
 
@@ -594,6 +595,7 @@ const websiteSchema = {
   .button-primary:hover { background: var(--blue-deep); box-shadow: 0 16px 32px #4d64e841; }
   .button-quiet { border-color: #e7eaf2; background: #ffffffaa; color: #333e5b; backdrop-filter: blur(8px); }
   .button-quiet:hover { border-color: #cdd5fa; box-shadow: 0 8px 20px #24355b10; }
+  .install-note { max-width: 440px; margin: 13px 0 0; color: #78839a; font-size: 11px; line-height: 1.6; }
   .hero-note { display: flex; align-items: center; gap: 8px; margin: 20px 0 0; color: #818ba1; font-size: 11px; }
   .note-sparkle { color: #8e78e8; font-size: 15px; }
 

@@ -60,7 +60,13 @@ test("keeps signup details and sends interests on desktop and mobile", async ({ 
     await page.getByLabel("Email address").fill("kavya@example.test");
     await page.getByLabel("Password", { exact: true }).fill("A-safe-test-password-123!");
     await page.getByLabel("Confirm password").fill("A-safe-test-password-123!");
-    await page.getByRole("button", { name: "Continue" }).click();
+    if (viewport.width <= 600) {
+      await expect(page.locator("#profile-step")).toBeVisible();
+      await expect(page.locator("#interests-step")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Continue" })).toBeHidden();
+    } else {
+      await page.getByRole("button", { name: "Continue" }).click();
+    }
     await page.getByLabel("Design").check();
     await page.getByLabel("Gaming").check();
     await page.getByRole("button", { name: "Create account" }).click();

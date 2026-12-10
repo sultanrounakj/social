@@ -1,11 +1,12 @@
-<aside id="pwa-install-banner" class="pwa-install-banner" aria-label="Install iConi" hidden>
+<div id="pwa-install-backdrop" class="pwa-install-backdrop" hidden></div>
+<aside id="pwa-install-banner" class="pwa-install-banner" role="region" aria-label="Install iConi" hidden>
   <div class="pwa-install-copy">
-    <strong id="pwa-install-title">Take iConi with you</strong>
-    <p id="pwa-install-description">Install the app for a faster, full-screen experience.</p>
+    <strong id="pwa-install-title">Install iConi for the best experience</strong>
+    <p id="pwa-install-description">Add iConi to your Home Screen for quick access.</p>
   </div>
   <div class="pwa-install-actions">
-    <button id="pwa-install-action" type="button">Install App</button>
-    <button id="pwa-install-dismiss" class="pwa-dismiss" type="button" aria-label="Dismiss install prompt">Not now</button>
+    <button id="pwa-install-action" type="button">Install</button>
+    <button id="pwa-install-dismiss" class="pwa-dismiss" type="button">Not now</button>
   </div>
 </aside>
 
@@ -18,10 +19,11 @@
     }
 
     const banner = document.querySelector("#pwa-install-banner");
+    const backdrop = document.querySelector("#pwa-install-backdrop");
     const description = document.querySelector("#pwa-install-description");
     const action = document.querySelector("#pwa-install-action");
     const dismiss = document.querySelector("#pwa-install-dismiss");
-    if (!banner || !description || !action || !dismiss) return;
+    if (!banner || !backdrop || !description || !action || !dismiss) return;
 
     const standalone = window.matchMedia("(display-mode: standalone)").matches
       || window.navigator.standalone === true;
@@ -32,11 +34,27 @@
     const dismissalKey = "iconi-install-dismissed-until";
     const dismissedUntil = Number(window.localStorage.getItem(dismissalKey) || 0);
     let installPrompt = null;
+    let hideTimeout;
 
     if (standalone || !isMobile || dismissedUntil > Date.now()) return;
 
     const hideBanner = () => {
-      banner.hidden = true;
+      banner.classList.remove("is-visible");
+      backdrop.classList.remove("is-visible");
+      window.clearTimeout(hideTimeout);
+      hideTimeout = window.setTimeout(() => {
+        banner.hidden = true;
+        backdrop.hidden = true;
+      }, 240);
+    };
+
+    const showBanner = () => {
+      banner.hidden = false;
+      backdrop.hidden = !isIos;
+      window.requestAnimationFrame(() => {
+        banner.classList.add("is-visible");
+        if (isIos) backdrop.classList.add("is-visible");
+      });
     };
 
     dismiss.addEventListener("click", () => {
@@ -46,6 +64,7 @@
 
     action.addEventListener("click", async () => {
       if (!installPrompt) {
+        window.localStorage.setItem(dismissalKey, String(Date.now() + 7 * 24 * 60 * 60 * 1000));
         hideBanner();
         return;
       }
@@ -64,22 +83,45 @@
       if (!isMobile) return;
       event.preventDefault();
       installPrompt = event;
-      description.textContent = "Install the app for a faster, full-screen experience.";
-      action.textContent = "Install App";
-      banner.hidden = false;
+      description.textContent = "Add iConi to your Home Screen for quick access.";
+      action.textContent = "Install";
+      banner.classList.remove("pwa-install-ios");
+      banner.setAttribute("role", "region");
+      banner.removeAttribute("aria-modal");
+      showBanner();
     });
 
     window.addEventListener("appinstalled", hideBanner);
 
     if (isIos) {
-      description.textContent = "In Safari, tap Share, then choose “Add to Home Screen”.";
+      description.textContent = "Tap the Share icon at the bottom, then select 'Add to Home Screen'.";
       action.textContent = "Got it";
-      banner.hidden = false;
+      banner.classList.add("pwa-install-ios");
+      banner.setAttribute("role", "dialog");
+      banner.setAttribute("aria-modal", "true");
+      showBanner();
     }
   })();
 </script>
 
 <style>
+  .pwa-install-backdrop {
+    position: fixed;
+    z-index: 9999;
+    inset: 0;
+    background: #11182775;
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+
+  .pwa-install-backdrop[hidden] {
+    display: none;
+  }
+
+  .pwa-install-backdrop.is-visible {
+    opacity: 1;
+  }
+
   .pwa-install-banner {
     position: fixed;
     z-index: 10000;
@@ -99,10 +141,29 @@
     box-shadow: 0 16px 48px #1725542e;
     color: #172554;
     font: 500 14px/1.45 system-ui, sans-serif;
+    opacity: 0;
+    transform: translateY(calc(100% + 24px));
+    transition: opacity 220ms ease, transform 220ms ease;
   }
 
   .pwa-install-banner[hidden] {
     display: none;
+  }
+
+  .pwa-install-banner.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .pwa-install-banner.pwa-install-ios {
+    top: 50%;
+    bottom: auto;
+    max-width: 420px;
+    transform: translateY(calc(-50% + 12px));
+  }
+
+  .pwa-install-banner.pwa-install-ios.is-visible {
+    transform: translateY(-50%);
   }
 
   .pwa-install-copy strong {
@@ -147,9 +208,22 @@
       gap: 12px;
     }
 
+    .pwa-install-banner.pwa-install-ios {
+      right: 24px;
+      left: 24px;
+      width: auto;
+    }
+
     .pwa-install-actions {
       width: 100%;
       justify-content: flex-end;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pwa-install-banner,
+    .pwa-install-backdrop {
+      transition-duration: 0.01ms;
     }
   }
 </style>

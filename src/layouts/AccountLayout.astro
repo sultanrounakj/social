@@ -35,7 +35,7 @@ const showAccountProtection = Astro.url.pathname !== "/login";
     <link rel="stylesheet" href="/account.css" />
     <title>{documentTitle} | iConi</title>
   </head>
-  <body class={showAccountProtection ? "privacy-check-pending" : undefined}>
+  <body>
     <main class="account-layout">
       <aside class="account-story">
         <a class="account-brand" href="/" aria-label="iConi home">

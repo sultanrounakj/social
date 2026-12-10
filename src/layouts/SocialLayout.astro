@@ -117,10 +117,12 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
     <title>{title} | iConi</title>
   </head>
   <body class={Astro.url.pathname === "/reels"
-    ? "social-feed-page reels-fullscreen-page privacy-check-pending"
+    ? "social-feed-page reels-fullscreen-page profile-data-loading"
     : Astro.url.pathname === "/messages"
-    ? "social-feed-page messages-app-page privacy-check-pending"
-    : "social-feed-page privacy-check-pending"}>
+    ? "social-feed-page messages-app-page profile-data-loading"
+    : Astro.url.pathname === "/social"
+    ? "social-feed-page feed-widgets-loading profile-data-loading"
+    : "social-feed-page profile-data-loading"}>
     <header class="feed-mobile-header">
       <button id="feed-mobile-menu-button" class="feed-mobile-menu-button" type="button" aria-label="Open navigation menu" aria-controls="feed-sidebar-left" aria-expanded="false">
         <Avatar id="feed-mobile-avatar" class="feed-account-avatar" name="iConi member" />
@@ -239,6 +241,14 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
         <div class="feed-sidebar-account">
           <a class="feed-account-profile" href="/profile">
             <Avatar id="feed-account-avatar" class="feed-account-avatar" name="iConi member" />
+            <span class="feed-account-skeleton" aria-hidden="true">
+              <span class="feed-account-skeleton-avatar social-skeleton"></span>
+              <span class="feed-account-skeleton-copy">
+                <span class="social-skeleton"></span>
+                <span class="social-skeleton"></span>
+                <span class="social-skeleton"></span>
+              </span>
+            </span>
             <span class="feed-account-copy">
               <strong id="feed-account-name">iConi member</strong>
               <span id="feed-account-handle">@member</span>
@@ -298,7 +308,10 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
             <h2>Trends for you</h2>
           </div>
           <ol id="feed-trending-tags" class="feed-trending-tags" aria-live="polite">
-            <li class="feed-widget-empty">Explore topics and hashtags from the community.</li>
+            <li
+              class="feed-widget-empty"
+              aria-hidden={Astro.url.pathname === "/social" ? "true" : undefined}
+            >Explore topics and hashtags from the community.</li>
           </ol>
           <a class="feed-widget-more" href="/explore">Show more</a>
         </section>
@@ -307,14 +320,20 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
             <h2>Who to follow</h2>
           </div>
           <div id="feed-follow-suggestions" class="feed-follow-suggestions" aria-live="polite">
-            <p class="feed-widget-empty">Find people through Search and Explore.</p>
+            <p
+              class="feed-widget-empty"
+              aria-hidden={Astro.url.pathname === "/social" ? "true" : undefined}
+            >Find people through Search and Explore.</p>
           </div>
           <a class="feed-widget-more" href="/search">Show more</a>
         </section>
         <section class="feed-aside-card feed-widget">
           <div class="feed-widget-heading"><h2>Upcoming events</h2></div>
           <div id="feed-upcoming-events" class="feed-upcoming-events" aria-live="polite">
-            <p class="feed-widget-empty">Discover events happening in your community.</p>
+            <p
+              class="feed-widget-empty"
+              aria-hidden={Astro.url.pathname === "/social" ? "true" : undefined}
+            >Discover events happening in your community.</p>
           </div>
           <a class="feed-widget-more" href="/events">Show more</a>
         </section>
@@ -648,6 +667,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
         console.error("XP Progress Fetch Error:", error);
         setLiveStatus("Your account details could not be loaded.");
       });
+      document.body.classList.remove("profile-data-loading");
 
       const refreshBadge = async () => {
         const { count, error } = await client
@@ -815,8 +835,11 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
     };
 
     void initializeRequestBadge().catch((error: unknown) => {
+      document.body.classList.remove("profile-data-loading");
       console.error("Could not initialize live follow-request updates:", error);
       setLiveStatus("Live request updates are unavailable. Refresh to check again.");
     });
+  } else {
+    document.body.classList.remove("profile-data-loading");
   }
 </script>

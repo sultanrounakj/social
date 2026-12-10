@@ -1710,27 +1710,61 @@ summary:focus-visible, [tabindex]:not([tabindex="-1"]):focus-visible {
 .social-feed-page .feed-widget-loading { margin: 0; padding: 8px; color: #687286; font-size: 10px; line-height: 1.5; }
 .social-feed-page .feed-sidebar-footer { margin: 0; color: #5b6475; font-size: 9px; }
 .social-feed-page .feed-bottom-nav { display: none; }
-.social-feed-page .feed-loading {
-  display: flex;
-  min-height: 76px;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
+@keyframes social-skeleton-shimmer { to { background-position-x: -220%; } }
+.social-feed-page .social-skeleton,
+.social-feed-page.feed-widgets-loading .feed-widget-empty {
+  background: linear-gradient(100deg, #e8ebf0 25%, #f7f8fa 42%, #e8ebf0 60%);
+  background-size: 220% 100%;
+  animation: social-skeleton-shimmer 1.2s linear infinite;
+}
+.social-feed-page .feed-skeleton-list { display: grid; gap: 13px; }
+.social-feed-page .feed-skeleton-card {
+  display: grid;
+  gap: 13px;
+  padding: 18px;
   border: 1px solid var(--feed-border);
   border-radius: 12px;
-  background: white;
-  color: var(--feed-muted);
-  font-size: 11px;
+  background: #fff;
 }
-.social-feed-page .feed-loading-spinner {
-  width: 18px;
-  height: 18px;
-  border: 2px solid #dbe5f6;
-  border-top-color: var(--feed-blue);
-  border-radius: 50%;
-  animation: feed-loading-spin .75s linear infinite;
+.social-feed-page .feed-skeleton-author { display: flex; align-items: center; gap: 10px; }
+.social-feed-page .feed-skeleton-avatar { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 50%; }
+.social-feed-page .feed-skeleton-author-copy { display: grid; width: min(45%, 180px); gap: 7px; }
+.social-feed-page .feed-skeleton-author-copy > span:first-child { width: 78%; height: 10px; border-radius: 999px; }
+.social-feed-page .feed-skeleton-author-copy > span:last-child { width: 55%; height: 8px; border-radius: 999px; }
+.social-feed-page .feed-skeleton-line { width: 96%; height: 9px; border-radius: 999px; }
+.social-feed-page .feed-skeleton-title { width: 58%; height: 12px; }
+.social-feed-page .feed-skeleton-short { width: 68%; }
+.social-feed-page .feed-skeleton-media { width: 100%; height: 130px; border-radius: 9px; }
+.social-feed-page .feed-skeleton-actions { display: flex; gap: 18px; padding-top: 3px; }
+.social-feed-page .feed-skeleton-action { width: 45px; height: 8px; border-radius: 999px; }
+.social-feed-page.feed-widgets-loading .feed-widget-empty {
+  min-height: 54px;
+  overflow: hidden;
+  border-radius: 8px;
+  color: transparent;
+  font-size: 0;
 }
-@keyframes feed-loading-spin { to { transform: rotate(360deg); } }
+.social-feed-page.feed-widgets-loading #feed-trending-tags .feed-widget-empty { min-height: 78px; }
+.social-feed-page.feed-widgets-loading #feed-follow-suggestions .feed-widget-empty { min-height: 70px; }
+.social-feed-page .feed-account-profile { position: relative; }
+.social-feed-page .feed-account-skeleton { display: none; }
+.social-feed-page.profile-data-loading .feed-account-skeleton {
+  position: absolute;
+  z-index: 1;
+  inset: 7px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #fff;
+  pointer-events: none;
+}
+.social-feed-page.profile-data-loading .feed-account-profile > .feed-account-avatar,
+.social-feed-page.profile-data-loading .feed-account-copy { visibility: hidden; }
+.social-feed-page .feed-account-skeleton-avatar { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; }
+.social-feed-page .feed-account-skeleton-copy { display: grid; flex: 1; gap: 5px; }
+.social-feed-page .feed-account-skeleton-copy > span { width: 85%; height: 8px; border-radius: 999px; }
+.social-feed-page .feed-account-skeleton-copy > span:first-child { width: 70%; height: 10px; }
+.social-feed-page .feed-account-skeleton-copy > span:last-child { width: 48%; height: 5px; }
 
 @media (max-width: 1242px) and (min-width: 761px) {
   .social-feed-page .feed-page-layout { grid-template-columns: 220px minmax(0, 600px); width: min(100%, 900px); gap: 20px; }
@@ -1936,7 +1970,10 @@ summary:focus-visible, [tabindex]:not([tabindex="-1"]):focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .feed-summary-spinner,
-  .feed-summary-loading { animation: none; }
+  .feed-summary-loading,
+  .social-feed-page .social-skeleton,
+  .social-feed-page.feed-widgets-loading .feed-widget-empty,
+  .profile-page.profile-data-loading #profile-handle { animation: none; }
 }
 
 .social-feed-page .feed-account-copy { flex: 1; }
@@ -2015,6 +2052,24 @@ summary:focus-visible, [tabindex]:not([tabindex="-1"]):focus-visible {
   border-radius: 20px;
   background: #f7f8fa;
 }
+.profile-xp-skeleton {
+  display: none;
+  grid-template-columns: 54px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  min-height: 88px;
+  padding: 17px;
+  border-radius: 20px;
+  background: #f7f8fa;
+}
+.profile-page.profile-data-loading .profile-xp-summary { visibility: hidden; }
+.profile-page.profile-data-loading .profile-xp-skeleton { display: grid; }
+.profile-xp-skeleton-mark { width: 54px; height: 54px; border-radius: 18px; }
+.profile-xp-skeleton-copy { display: grid; gap: 8px; }
+.profile-xp-skeleton-copy > span { width: 46%; height: 9px; border-radius: 999px; }
+.profile-xp-skeleton-copy > span:first-child { width: 34%; height: 12px; }
+.profile-xp-skeleton-copy > span.profile-xp-skeleton-bar { width: 100%; height: 8px; }
+.profile-xp-skeleton-copy > span:last-child { width: 28%; height: 8px; }
 .profile-level-mark {
   display: grid;
   width: 54px;
@@ -2053,6 +2108,30 @@ summary:focus-visible, [tabindex]:not([tabindex="-1"]):focus-visible {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 10px;
+}
+.profile-badges-skeleton { display: none; grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.profile-badges[data-loading="true"] .profile-badges-skeleton { display: grid; }
+.profile-badges-skeleton > span { min-height: 62px; border: 1px solid #eeede9; border-radius: 14px; }
+.profile-form-skeleton { display: none; gap: 8px; }
+.profile-page.profile-data-loading .profile-form-skeleton { display: grid; }
+.profile-page.profile-data-loading .profile-form > :not(.profile-form-skeleton) { display: none; }
+.profile-form-skeleton-label { width: 23%; height: 9px; margin-top: 5px; border-radius: 999px; }
+.profile-form-skeleton-field { width: 100%; height: 40px; border: 1px solid #e8ebf0; border-radius: 9px; }
+.profile-form-skeleton-field.profile-form-skeleton-tall { height: 74px; }
+.profile-list-skeleton { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; gap: 10px; }
+.profile-list-skeleton-avatar { width: 36px; height: 36px; border-radius: 12px; }
+.profile-list-skeleton-copy { display: grid; gap: 7px; }
+.profile-list-skeleton-copy > span { width: 74%; height: 9px; border-radius: 999px; }
+.profile-list-skeleton-copy > span:last-child { width: 48%; height: 7px; }
+.profile-page.profile-data-loading #profile-handle {
+  display: inline-block;
+  width: 88px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: linear-gradient(100deg, #e8ebf0 25%, #f7f8fa 42%, #e8ebf0 60%);
+  background-size: 220% 100%;
+  color: transparent;
+  animation: social-skeleton-shimmer 1.2s linear infinite;
 }
 .profile-badge {
   display: flex;
