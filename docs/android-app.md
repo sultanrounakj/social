@@ -18,6 +18,22 @@ npx cap sync android
 npx cap open android
 ```
 
+## App icon and splash screen
+
+The source PNGs are kept in `assets/`: `icon-only.png`, `icon-foreground.png`,
+`icon-background.png`, and `splash.png`. The foreground and background inputs
+also replace the default Android adaptive-icon layers.
+
+After changing a source image, regenerate and sync the Android resources:
+
+```sh
+npx capacitor-assets generate --android
+npx cap sync android
+```
+
+In Android Studio, use **Build > Generate Signed Bundle / APK** to create a
+release artifact with the project's signing key.
+
 For a bundled, offline-capable native app, the web frontend would need a
 static-compatible build and the server-rendered features would need an API
 backend reachable by that bundle.

@@ -30,6 +30,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.1",
+    "@capacitor/assets": "^4.0.0",
     "@playwright/test": "^1.65.1",
     "@sentry/deno": "11.21.0",
     "typescript": "^6.0.3",
