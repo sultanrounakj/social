@@ -11,7 +11,7 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
     <header class="social-intro">
       <p class="social-kicker">iConi administration</p>
       <h1>Blog engine.</h1>
-      <p>Review generated articles, preview drafts, and publish new search-friendly content.</p>
+      <p>Review generated articles and publish new search-friendly content live immediately.</p>
     </header>
     <p id="admin-blogs-status" class="feed-status" role="status" aria-live="polite">
       Checking administrator access…
@@ -296,7 +296,7 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
         throw new Error("The blog generator returned an unexpected response.");
       }
       await loadBlogs();
-      setStatus(data.message);
+      setStatus("Article generated and published live successfully.");
     } catch (error) {
       console.error("Could not generate a blog:", error);
       setStatus(`Could not generate an article: ${await generateErrorMessage(error)}`, true);
