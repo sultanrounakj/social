@@ -50,7 +50,7 @@
   <path d="m97 73 15 8.7v17.6L97 108l-15-8.7V81.7L97 73Z" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>
   <path d="M97 90c-4-2.7-5.7-5.2-5.7-7.3 0-2.3 2.4-3.8 5.7-3.8s5.7 1.5 5.7 3.8c0 2.1-1.7 4.6-5.7 7.3Zm0 0c4 2.7 5.7 5.2 5.7 7.3 0 2.3-2.4 3.8-5.7 3.8s-5.7-1.5-5.7-3.8c0-2.1 1.7-4.6 5.7-7.3Z" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>
   <circle cx="97" cy="90" r="2.2" fill="#FBBF24"/>
-  <text x="140" y="101" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="35" font-weight="700" letter-spacing="-.7">iConi</text>
+  <text x="140" y="101" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="35" font-weight="700" letter-spacing="-.7">Tejoc</text>
   <text x="72" y="192" fill="#93C5FD" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" letter-spacing="2.5">YOUR NEXT SOCIAL SPACE</text>
 
   <text x="68" y="278" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="65" font-weight="700" letter-spacing="-2.5">A place for</text>
@@ -69,7 +69,7 @@
     <circle cx="370" cy="540" r="5" fill="#34D399"/>
     <text x="383" y="545" fill="#E8EEFF">Ghost Mode</text>
   </g>
-  <text x="72" y="602" fill="#94A3B8" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="600" letter-spacing="1.4">ICONI.IN</text>
+  <text x="72" y="602" fill="#94A3B8" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="600" letter-spacing="1.4">TEJOC.COM</text>
   <circle cx="145" cy="597" r="2" fill="#64748B"/>
   <text x="158" y="602" fill="#94A3B8" font-family="Arial, Helvetica, sans-serif" font-size="14">Your people. Your pace. Your space.</text>
 

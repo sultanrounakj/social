@@ -5,7 +5,7 @@ import Avatar from "../components/Avatar.astro";
 
 <SocialLayout
   title="Your profile"
-  description="Manage your iConi profile and community connections."
+  description="Manage your Tejoc profile and community connections."
   activePage="profile"
 >
   <main class="social-main profile-page profile-data-loading" aria-busy="true">
@@ -16,11 +16,11 @@ import Avatar from "../components/Avatar.astro";
           <span class="profile-avatar-edit-mark" aria-hidden="true">Edit</span>
         </button>
         <div>
-          <p class="social-kicker">Your iConi space</p>
+          <p class="social-kicker">Your Tejoc space</p>
           <h1 id="profile-heading">Your profile.</h1>
         </div>
       </div>
-      <p>Make your corner of iConi feel like you, and find people to connect with.</p>
+      <p>Make your corner of Tejoc feel like you, and find people to connect with.</p>
       <a id="profile-view-member" class="secondary-button" href="/member" hidden>View your visual profile</a>
       <a class="secondary-button" href="/settings/profile">Edit Experience, Education &amp; Skills</a>
     </section>
@@ -282,7 +282,7 @@ import Avatar from "../components/Avatar.astro";
     !profileAvatarSave || !profileAvatarCancel || !profileAvatarZoomOut || !profileAvatarZoomIn ||
     !profileAvatarStatus
   ) {
-    throw new Error("The iConi profile page could not be initialized.");
+    throw new Error("The Tejoc profile page could not be initialized.");
   }
 
   let currentUser: User | null = null;
@@ -437,7 +437,7 @@ import Avatar from "../components/Avatar.astro";
     title.textContent = name;
     const username = document.createElement("span");
     username.className = "person-handle";
-    username.textContent = handle ? `@${handle.replace(/^@/, "")}` : "iConi member";
+    username.textContent = handle ? `@${handle.replace(/^@/, "")}` : "Tejoc member";
     copy.append(title, username);
     if (details) {
       const description = document.createElement("p");

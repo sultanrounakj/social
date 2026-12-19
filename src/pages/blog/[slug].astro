@@ -18,8 +18,8 @@ if (!blog && !hasLoadError) Astro.response.status = 404;
 
 const title = blog?.title ?? (hasLoadError ? "Journal temporarily unavailable" : "Article not found");
 const description = blog?.meta_description ?? (hasLoadError
-  ? "The iConi Journal is temporarily unavailable."
-  : "This iConi Journal article could not be found.");
+  ? "The Tejoc Journal is temporarily unavailable."
+  : "This Tejoc Journal article could not be found.");
 const canonical = new URL(`/blog/${encodeURIComponent(slug)}`, Astro.site).href;
 const fallbackImage = new URL("/og-iconi-banner.png", Astro.site).href;
 const cover = blog?.cover_image_url
@@ -43,10 +43,10 @@ const schema = blog
           image: cover,
           datePublished: blog.published_at,
           dateModified: blog.published_at,
-          author: { "@type": "Organization", name: "iConi Editorial" },
+          author: { "@type": "Organization", name: "Tejoc Editorial" },
           publisher: {
             "@type": "Organization",
-            name: "iConi",
+            name: "Tejoc",
             url: Astro.site?.href,
             logo: { "@type": "ImageObject", url: fallbackImage },
           },
@@ -73,7 +73,7 @@ const articleHtml = blog ? await renderBlogMarkdown(blog.content_md) : "";
   title={title}
   description={description}
   robots={blog ? "index, follow" : "noindex, nofollow"}
-  ogTitle={`${title} | iConi`}
+  ogTitle={`${title} | Tejoc`}
   ogDescription={description}
   ogImage={cover}
   ogUrl={canonical}
@@ -81,11 +81,11 @@ const articleHtml = blog ? await renderBlogMarkdown(blog.content_md) : "";
   structuredData={schema}
 >
   <main class="blog-main blog-reading">
-    <a class="blog-back-link" href="/blog">← Back to the iConi Journal</a>
+    <a class="blog-back-link" href="/blog">← Back to the Tejoc Journal</a>
     {blog ? (
       <article class="blog-article">
         <header class="blog-article-header">
-          <p class="publication-kicker">The iConi Journal</p>
+          <p class="publication-kicker">The Tejoc Journal</p>
           <h1>{blog.title}</h1>
           <p class="blog-article-description">{blog.meta_description}</p>
           <time datetime={blog.published_at}>

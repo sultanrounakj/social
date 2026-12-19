@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">iConi</string>
-    <string name="title_activity_main">iConi</string>
-    <string name="package_name">in.iconi.app</string>
-    <string name="custom_url_scheme">in.iconi.app</string>
+    <string name="app_name">Tejoc</string>
+    <string name="title_activity_main">Tejoc</string>
+    <string name="package_name">com.tejoc.app</string>
+    <string name="custom_url_scheme">com.tejoc.app</string>
 </resources>

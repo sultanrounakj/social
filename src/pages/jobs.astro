@@ -4,7 +4,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
 <SocialLayout
   title="Jobs"
-  description="Find opportunities and share job openings with the iConi community."
+  description="Find opportunities and share job openings with the Tejoc community."
   activePage="jobs"
 >
   <main class="social-main jobs-page">
@@ -12,7 +12,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       <div>
         <p class="social-kicker">Build your next chapter</p>
         <h1 id="jobs-heading">Jobs.</h1>
-        <p>Explore opportunities shared by the iConi community.</p>
+        <p>Explore opportunities shared by the Tejoc community.</p>
       </div>
       <button id="job-post-open" class="primary-button" type="button">Post a Job</button>
     </section>
@@ -193,7 +193,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       const message = document.createElement("span");
       message.textContent = jobs.length
         ? "Try broadening your search or changing a filter."
-        : "Share the first opportunity with the iConi community.";
+        : "Share the first opportunity with the Tejoc community.";
       empty.append(heading, message);
       list.append(empty);
       return;

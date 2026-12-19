@@ -4,26 +4,29 @@ import GoogleAnalytics from "../components/GoogleAnalytics.astro";
 import PwaControls from "../components/PwaControls.astro";
 import AccountProtection from "../components/AccountProtection.astro";
 import SiteFooter from "../components/SiteFooter.astro";
+import { COMPANY_NAME, FOUNDER_NAME, SITE_NAME, SITE_TAGLINE, SITE_URL, SOCIAL_HANDLE } from "../config/site";
 
-const title = "Spill the Tea. Get Roasted. Vanish. | iConi";
+const title = `${SITE_TAGLINE} | ${SITE_NAME}`;
 const description =
-  "Anonymous Tea Room confessions, playful Roast & Toast, and private vanish voice notes. Join iConi, the next-gen social space for Gen-Z.";
-const canonical = "https://iconi.in";
+  `Anonymous Tea Room confessions, playful Roast & Toast, and private vanish voice notes. Join ${SITE_NAME}, the next-gen social space for Gen-Z.`;
+const canonical = SITE_URL;
 const socialPreview = new URL("/og-iconi-banner.png", canonical).href;
 
 const organizationSchema = {
   "@context": "https://schema.org",
   "@type": "Organization",
-  name: "iConi",
+  name: SITE_NAME,
+  legalName: COMPANY_NAME,
+  founder: { "@type": "Person", name: FOUNDER_NAME },
   url: canonical,
-  logo: "https://iconi.in/icon.svg",
+  logo: new URL("/icon.svg", canonical).href,
   description,
 };
 
 const websiteSchema = {
   "@context": "https://schema.org",
   "@type": "WebSite",
-  name: "iConi",
+  name: SITE_NAME,
   url: canonical,
   inLanguage: "en-IN",
 };
@@ -41,28 +44,29 @@ const websiteSchema = {
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="iConi" />
+    <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={socialPreview} />
-    <meta property="og:image:alt" content="A preview of iConi's social feed and community features" />
+    <meta property="og:image:alt" content={`A preview of ${SITE_NAME}'s social feed and community features`} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content={SOCIAL_HANDLE} />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={socialPreview} />
-    <meta name="theme-color" content="#f8faff" />
+    <meta name="theme-color" content="#2563eb" />
     <title>{title}</title>
     <script type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
     <script type="application/ld+json" set:html={JSON.stringify(websiteSchema)} />
   </head>
   <body>
     <header class="site-header">
-      <a class="brand" href="#top" aria-label="iConi home">
+      <a class="brand" href="#top" aria-label={`${SITE_NAME} home`}>
         <img src="/icon.svg" width="36" height="36" alt="" />
-        <span>iConi</span>
+        <span>{SITE_NAME}</span>
       </a>
       <button
         class="menu-toggle"
@@ -78,7 +82,7 @@ const websiteSchema = {
         <a href="#tea-room">Tea Room</a>
         <a href="#roast-toast">Roast & Toast</a>
         <a href="#vanish-notes">Privacy</a>
-        <a href="#comparison">Why iConi</a>
+        <a href="#comparison">Why {SITE_NAME}</a>
         <a href="#roadmap">Roadmap</a>
         <a href="/blog">Blog</a>
         <a class="nav-login" href="/login">Log in</a>
@@ -106,14 +110,14 @@ const websiteSchema = {
             <p class="hero-note"><span class="note-sparkle">✳</span> Keep it kind. Keep it yours.</p>
           </div>
 
-          <div class="hero-stage reveal" role="img" aria-label="Illustrative iConi feed with a community post, creator profile, and XP progress">
+          <div class="hero-stage reveal" role="img" aria-label={`Illustrative ${SITE_NAME} feed with a community post, creator profile, and XP progress`}>
             <div class="stage-glow" aria-hidden="true"></div>
             <div class="orbit orbit-one" aria-hidden="true"></div>
             <div class="orbit orbit-two" aria-hidden="true"></div>
             <div class="hero-product">
               <div class="product-window">
                 <div class="product-topbar">
-                  <span class="product-brand"><img src="/icon.svg" width="24" height="24" alt="" /> iConi</span>
+                  <span class="product-brand"><img src="/icon.svg" width="24" height="24" alt="" /> {SITE_NAME}</span>
                   <span class="product-search"><b>⌕</b> Find your people, ideas, and more</span>
                   <span class="product-avatar">K</span>
                 </div>
@@ -240,7 +244,7 @@ const websiteSchema = {
               </article>
               <article class="mini-article">
                 <div class="article-art"><span>IDEAS<br /><b>IN MOTION</b></span><i>✳</i></div>
-                <small>ICONI ARTICLES · 6 MIN READ</small>
+                <small>TEJOC ARTICLES · 6 MIN READ</small>
                 <b>Designing for better communities</b>
                 <span class="article-byline"><i>R</i> Riya Shah</span>
               </article>
@@ -336,14 +340,14 @@ const websiteSchema = {
               <p class="section-kicker">A good place to begin</p>
               <h2 id="journey-title">Three steps.<br /><span>Your kind of social.</span></h2>
             </div>
-            <p>No complicated setup. Just a few small steps to make iConi feel more like your corner of the internet.</p>
+            <p>No complicated setup. Just a few small steps to make {SITE_NAME} feel more like your corner of the internet.</p>
           </div>
           <ol class="journey-grid">
             <li class="journey-card reveal">
               <div class="journey-heading"><span class="journey-number">01</span><span class="journey-icon">◉</span></div>
               <h3>Create your profile</h3>
               <p>Start with your name, your interests, and the details you want people to know.</p>
-              <div class="journey-visual profile-visual" role="img" aria-label="Illustrative iConi profile card">
+              <div class="journey-visual profile-visual" role="img" aria-label={`Illustrative ${SITE_NAME} profile card`}>
                 <div class="profile-cover"><span class="cover-star">✳</span></div>
                 <div class="profile-body">
                   <span class="profile-avatar">K</span>
@@ -406,7 +410,7 @@ const websiteSchema = {
           </article>
           <article class="comparison-card comparison-iconi reveal">
             <div class="compare-glow" aria-hidden="true"></div>
-            <div class="compare-card-head"><span class="compare-mark iconi-mark">✳</span><span><small>YOUR SPACE, REIMAGINED</small><b>iConi</b></span><span class="compare-spark">✦</span></div>
+            <div class="compare-card-head"><span class="compare-mark iconi-mark">✳</span><span><small>YOUR SPACE, REIMAGINED</small><b>{SITE_NAME}</b></span><span class="compare-spark">✦</span></div>
             <ul>
               <li><span>✓</span> Anonymous Tea Room confessions</li>
               <li><span>✓</span> Opt-in Roast & Toast with XP</li>
@@ -425,14 +429,14 @@ const websiteSchema = {
               <p class="section-kicker">Made for what comes next</p>
               <h2 id="roadmap-title">The next chapter<br /><span>starts together.</span></h2>
             </div>
-            <p>iConi is growing in the open. Here’s the path we’re building toward.</p>
+            <p>{SITE_NAME} is growing in the open. Here’s the path we’re building toward.</p>
           </div>
           <ol class="phase-timeline">
             <li class="phase-item phase-live reveal">
               <span class="phase-node"><i></i></span>
               <div class="phase-content">
                 <span class="phase-label">PHASE 01 <b>· LIVE NOW</b></span>
-                <h3>The iConi Beta</h3>
+                <h3>The {SITE_NAME} Beta</h3>
                 <p>Come in, find your people, and help shape what this space becomes.</p>
                 <a href="/signup">Join the Beta <span aria-hidden="true">↗</span></a>
               </div>
@@ -442,10 +446,10 @@ const websiteSchema = {
               <span class="phase-node"><i></i></span>
               <div class="phase-content">
                 <span class="phase-label">PHASE 02 <b>· COMING SOON</b></span>
-                <h3>iConi for Android</h3>
+                <h3>{SITE_NAME} for Android</h3>
                 <p>Your social space, ready when inspiration—or your friends—find you.</p>
               </div>
-              <div class="phase-art android-art" aria-hidden="true"><span class="phone-screen"><i>✳</i><b>iConi</b><small>Your people, wherever you are.</small></span><span class="phone-glint"></span></div>
+              <div class="phase-art android-art" aria-hidden="true"><span class="phone-screen"><i>✳</i><b>{SITE_NAME}</b><small>Your people, wherever you are.</small></span><span class="phone-glint"></span></div>
             </li>
             <li class="phase-item phase-explore reveal">
               <span class="phase-node"><i></i></span>
@@ -457,7 +461,7 @@ const websiteSchema = {
               <div class="phase-art secure-art" aria-hidden="true"><span class="secure-lock">⌑</span><i>✦</i><b>PRIVATE BY DESIGN</b></div>
             </li>
           </ol>
-          <p class="roadmap-note">The roadmap can evolve as we learn from the people building iConi with us.</p>
+          <p class="roadmap-note">The roadmap can evolve as we learn from the people building {SITE_NAME} with us.</p>
           <div class="roadmap-pricing"><span>FREE TO JOIN NOW</span><p>Premium features and a mobile app are on the way.</p></div>
         </div>
       </section>

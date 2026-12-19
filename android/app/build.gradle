@@ -8,10 +8,10 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "in.iconi.app"
+    namespace = "com.tejoc.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "in.iconi.app"
+        applicationId "com.tejoc.app"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
         versionName "1.0"

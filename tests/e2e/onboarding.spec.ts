@@ -7,7 +7,7 @@ test("shows the four-step onboarding and saves optional security PINs", async ({
 
   const dialog = page.locator("#onboarding-dialog");
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("heading", { name: "Welcome to iConi" })).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "Welcome to Tejoc" })).toBeVisible();
   await page.locator("#onboarding-next").click();
   await expect(dialog.getByRole("heading", { name: "Level Up" })).toBeVisible();
   await page.locator("#onboarding-next").click();
@@ -71,7 +71,7 @@ test("defaults to incomplete onboarding if its status lookup fails", async ({ pa
   await loginAs(page);
 
   await expect(page.locator("#onboarding-dialog")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Welcome to iConi" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome to Tejoc" })).toBeVisible();
   await expect(page.locator("#social-live-status")).not.toContainText("onboarding status could not be checked");
 });
 

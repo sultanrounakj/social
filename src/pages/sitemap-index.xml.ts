@@ -11,7 +11,7 @@ const escapeXml = (value: string) => value
 
 export const GET: APIRoute = async ({ site }) => {
   try {
-    const origin = site?.origin ?? "https://iconi.in";
+    const origin = site?.origin ?? "https://tejoc.com";
     const urls = await getPublicSitemapUrls(origin);
     const sitemapCount = Math.ceil(urls.length / urlsPerSitemap);
     const sitemapEntries = Array.from({ length: sitemapCount }, (_, index) => {

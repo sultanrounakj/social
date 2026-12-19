@@ -4,7 +4,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
 <SocialLayout
   title="Pages"
-  description="Discover brands and creators on iConi."
+  description="Discover brands and creators on Tejoc."
   activePage="pages"
 >
   <main class="social-main pages-page">
@@ -171,7 +171,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       category.className = "page-category-label";
       category.textContent = page.category;
       const description = document.createElement("p");
-      description.textContent = page.description || "A Page on iConi.";
+      description.textContent = page.description || "A Page on Tejoc.";
       const url = document.createElement("span");
       url.className = "page-url";
       url.textContent = `/pages/${page.slug}`;

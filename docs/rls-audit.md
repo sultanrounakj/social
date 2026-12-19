@@ -1,4 +1,4 @@
-# iConi RLS and Storage Audit
+# Tejoc RLS and Storage Audit
 
 ## Scope and conventions
 

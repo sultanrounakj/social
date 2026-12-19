@@ -24,7 +24,7 @@ test("offers the browser install prompt to mobile visitors", async ({ page }) =>
   expect(prevented).toBe(true);
   const banner = page.locator("#pwa-install-banner");
   await expect(banner).toBeVisible();
-  await expect(banner).toContainText("Install iConi for the best experience");
+  await expect(banner).toContainText("Install Tejoc for the best experience");
   await expect(banner.getByRole("button", { name: "Install" })).toBeVisible();
   await expect(banner.getByRole("button", { name: "Not now" })).toBeVisible();
 });
@@ -40,7 +40,7 @@ test("shows iOS Add to Home Screen instructions in a dismissible modal", async (
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
 
-  const modal = page.getByRole("dialog", { name: "Install iConi" });
+  const modal = page.getByRole("dialog", { name: "Install Tejoc" });
   await expect(modal).toBeVisible();
   await expect(modal).toContainText("Tap the Share icon at the bottom, then select 'Add to Home Screen'.");
   await modal.getByRole("button", { name: "Not now" }).click();

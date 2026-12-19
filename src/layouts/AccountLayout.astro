@@ -5,6 +5,7 @@ import ErrorBoundary from "../components/ErrorBoundary.astro";
 import AccountProtection from "../components/AccountProtection.astro";
 import GoogleAnalytics from "../components/GoogleAnalytics.astro";
 import SiteFooter from "../components/SiteFooter.astro";
+import { SITE_NAME } from "../config/site";
 
 interface Props {
   documentTitle: string;
@@ -33,17 +34,17 @@ const showAccountProtection = Astro.url.pathname !== "/login";
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/account.css" />
-    <title>{documentTitle} | iConi</title>
+    <title>{documentTitle} | {SITE_NAME}</title>
   </head>
   <body>
     <main class="account-layout">
       <aside class="account-story">
-        <a class="account-brand" href="/" aria-label="iConi home">
+        <a class="account-brand" href="/" aria-label={`${SITE_NAME} home`}>
           <img src="/icon.svg" width="38" height="38" alt="" />
-          <span>iConi</span>
+          <span>{SITE_NAME}</span>
         </a>
         <div class="account-story-copy">
-          <span class="account-story-eyebrow">SOCIAL + ARCADE BY iCONI</span>
+          <span class="account-story-eyebrow">SOCIAL + ARCADE BY {SITE_NAME}</span>
           <h2>Find your vibe.<span>Connect with your circle.</span><span class="account-story-final">Level up your world.</span></h2>
           <p>A little more you, a little less noise. Share the moments, meet your people, and make your corner of the internet feel like yours.</p>
           <div class="account-art" aria-hidden="true">
@@ -68,7 +69,7 @@ const showAccountProtection = Astro.url.pathname !== "/login";
             <article class="account-post-preview">
               <div class="account-post-image">
                 <img src="/images/post-vibe.webp" width="720" height="720" alt="" />
-                <span>iConi</span>
+                <span>{SITE_NAME}</span>
               </div>
               <strong>Little moments, big energy ✨</strong>
               <div class="account-post-meta">
@@ -88,11 +89,11 @@ const showAccountProtection = Astro.url.pathname !== "/login";
       <section class="account-main" aria-labelledby="account-heading">
         <div class="account-card">
           <div class="account-card-top">
-            <a class="account-card-brand" href="/" aria-label="iConi home">
+            <a class="account-card-brand" href="/" aria-label={`${SITE_NAME} home`}>
               <img src="/icon.svg" width="32" height="32" alt="" />
-              <span>iConi</span>
+              <span>{SITE_NAME}</span>
             </a>
-            <a class="account-back" href="/">Back to iConi</a>
+            <a class="account-back" href="/">Back to {SITE_NAME}</a>
           </div>
           <div class="account-eyebrow">{eyebrow}</div>
           <h1 id="account-heading">{heading}</h1>

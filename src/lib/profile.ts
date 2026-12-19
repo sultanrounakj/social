@@ -3,7 +3,7 @@ import { supabase } from "./supabase";
 
 export class ProfileSetupError extends Error {
   constructor() {
-    super("We couldn’t prepare your iConi profile. Please try again.");
+    super("We couldn’t prepare your Tejoc profile. Please try again.");
     this.name = "ProfileSetupError";
   }
 }

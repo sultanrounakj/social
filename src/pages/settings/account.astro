@@ -5,7 +5,7 @@ import SettingsDashboard from "../../components/SettingsDashboard.astro";
 
 <SocialLayout
   title="Account"
-  description="Download your iConi account data or permanently delete your account."
+  description="Download your Tejoc account data or permanently delete your account."
   activePage="account"
 >
   <SettingsDashboard>
@@ -13,7 +13,7 @@ import SettingsDashboard from "../../components/SettingsDashboard.astro";
     <section class="social-intro" aria-labelledby="account-heading">
       <p class="social-kicker">Settings</p>
       <h1 id="account-heading">Account.</h1>
-      <p>Manage a copy of your information or permanently remove your iConi account.</p>
+      <p>Manage a copy of your information or permanently remove your Tejoc account.</p>
     </section>
 
     <p id="account-status" class="feed-status" role="status" aria-live="polite">Checking your sign-in…</p>
@@ -138,7 +138,7 @@ import SettingsDashboard from "../../components/SettingsDashboard.astro";
       return;
     }
     const confirmed = window.confirm(
-      "Delete your iConi account permanently? This action cannot be undone.",
+      "Delete your Tejoc account permanently? This action cannot be undone.",
     );
     if (!confirmed) return;
 

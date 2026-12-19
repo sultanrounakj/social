@@ -6,14 +6,14 @@ import Avatar from "../../components/Avatar.astro";
 
 <SocialLayout
   title="Professional profile"
-  description="Manage your iConi work experience, education, and skills."
+  description="Manage your Tejoc work experience, education, and skills."
   activePage="professional-profile"
 >
   <SettingsDashboard pageClass="professional-profile-settings">
     <main class="settings-page-content">
     <section class="feed-card avatar-settings-card" aria-labelledby="profile-picture-heading">
       <div class="avatar-settings-copy">
-        <Avatar id="settings-avatar-preview" class="settings-avatar-preview" name="iConi member" />
+        <Avatar id="settings-avatar-preview" class="settings-avatar-preview" name="Tejoc member" />
         <div>
           <h2 id="profile-picture-heading">Profile Picture</h2>
           <p>Choose a clear image, drag it into place, and save it as a 400 × 400 WebP.</p>
@@ -192,7 +192,7 @@ import Avatar from "../../components/Avatar.astro";
   }
 
   let currentUser: User | null = null;
-  let currentDisplayName = "iConi member";
+  let currentDisplayName = "Tejoc member";
   let avatarCropSession: AvatarCropSession | null = null;
   let avatarCropRequest = 0;
   let mutationInFlight = false;
@@ -624,7 +624,7 @@ import Avatar from "../../components/Avatar.astro";
       const sender = Array.isArray(profiles) ? profiles[0] : null;
       return typeof sender?.display_name === "string" && sender.display_name.trim()
         ? sender.display_name
-        : "iConi member";
+        : "Tejoc member";
     }));
 
     data.forEach((recommendation, index) => {
@@ -633,7 +633,7 @@ import Avatar from "../../components/Avatar.astro";
       const heading = document.createElement("div");
       heading.className = "pending-recommendation-heading";
       const sender = document.createElement("strong");
-      sender.textContent = senderNames[index] ?? "iConi member";
+      sender.textContent = senderNames[index] ?? "Tejoc member";
       const relationship = document.createElement("span");
       relationship.textContent = recommendation.relationship;
       heading.append(sender, relationship);

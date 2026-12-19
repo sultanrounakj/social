@@ -12,13 +12,13 @@ await writeFile(
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2563eb">
-    <title>iConi</title>
+    <title>Tejoc</title>
   </head>
   <body>
     <main>
-      <h1>iConi</h1>
-      <p>Connect to the internet to use iConi.</p>
-      <a href="https://iconi.in">Open iConi</a>
+      <h1>Tejoc</h1>
+      <p>Connect to the internet to use Tejoc.</p>
+      <a href="https://tejoc.com">Open Tejoc</a>
     </main>
   </body>
 </html>

@@ -4,7 +4,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
 <SocialLayout
   title="Community profile"
-  description="View an iConi community member and their published posts."
+  description="View a Tejoc community member and their published posts."
   activePage="none"
 >
   <main class="social-main">
@@ -14,7 +14,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       <div class="member-profile-heading">
         <span id="member-avatar" class="member-avatar" aria-hidden="true">i</span>
         <div class="member-identity">
-          <p class="social-kicker">iConi community member</p>
+          <p class="social-kicker">Tejoc community member</p>
           <h1 id="member-name">Community member</h1>
           <p id="member-handle" class="member-handle"></p>
           <span id="member-connection-degree" class="member-connection-degree" hidden></span>
@@ -936,7 +936,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       const firstProfile = Array.isArray(profileRows) ? profileRows[0] : null;
       return typeof firstProfile?.display_name === "string" && firstProfile.display_name.trim()
         ? firstProfile.display_name
-        : "iConi member";
+        : "Tejoc member";
     }));
 
     data.forEach((recommendation, index) => {
@@ -945,7 +945,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       const header = document.createElement("div");
       header.className = "member-recommendation-header";
       const author = document.createElement("strong");
-      author.textContent = authorNames[index] ?? "iConi member";
+      author.textContent = authorNames[index] ?? "Tejoc member";
       const relationship = document.createElement("span");
       relationship.textContent = recommendation.relationship;
       header.append(author, relationship);
@@ -1940,9 +1940,9 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       : window.location.href;
     const profileDescription = loadedProfile.bio.trim()
       ? loadedProfile.bio.trim().slice(0, 300)
-      : `View ${loadedProfile.display_name}'s public iConi profile.`;
+      : `View ${loadedProfile.display_name}'s public Tejoc profile.`;
     updatePageSeo({
-      title: `${loadedProfile.display_name} | iConi`,
+      title: `${loadedProfile.display_name} | Tejoc`,
       description: profileDescription,
       image: loadedProfile.avatar_url,
       url: profileUrl,
@@ -1964,7 +1964,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     setAvatarElement(memberAvatar, loadedProfile.display_name, loadedProfile.avatar_url);
     memberName.replaceChildren(document.createTextNode(loadedProfile.display_name));
     if (verifiedProfileIds.has(loadedProfile.user_id)) memberName.append(createVerifiedBadge());
-    memberHandle.textContent = loadedProfile.handle ? `@${loadedProfile.handle}` : "iConi member";
+    memberHandle.textContent = loadedProfile.handle ? `@${loadedProfile.handle}` : "Tejoc member";
     memberConnectionDegree.replaceChildren();
     memberConnectionDegree.hidden = true;
     memberBio.textContent = loadedProfile.bio;

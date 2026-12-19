@@ -4,7 +4,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
 <SocialLayout
   title="Groups"
-  description="Find and join communities on iConi."
+  description="Find and join communities on Tejoc."
   activePage="groups"
 >
   <main class="social-main groups-page">
@@ -134,7 +134,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       privacy.textContent = group.privacy;
       header.append(name, privacy);
       const description = document.createElement("p");
-      description.textContent = group.description || "A new community on iConi.";
+      description.textContent = group.description || "A new community on Tejoc.";
       const url = document.createElement("span");
       url.className = "group-url";
       url.textContent = `/groups/${group.slug}`;

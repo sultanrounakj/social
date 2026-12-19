@@ -1,6 +1,6 @@
 const CACHE_PREFIX = "iconi-pwa-";
-const SHELL_CACHE = `${CACHE_PREFIX}shell-v13`;
-const ASSET_CACHE = `${CACHE_PREFIX}assets-v13`;
+const SHELL_CACHE = `${CACHE_PREFIX}shell-v14`;
+const ASSET_CACHE = `${CACHE_PREFIX}assets-v14`;
 const PRECACHE_URLS = [
   "/",
   "/social/",
@@ -190,7 +190,7 @@ self.addEventListener("push", (event) => {
   }
   const payload = data && typeof data === "object" ? data : {};
 
-  const title = typeof payload.title === "string" && payload.title ? payload.title : "iConi";
+  const title = typeof payload.title === "string" && payload.title ? payload.title : "Tejoc";
   const body = typeof payload.body === "string" ? payload.body : "You have a new notification.";
   const url = typeof payload.url === "string" ? payload.url : "/notifications";
   const notificationId = typeof payload.notificationId === "string" ? payload.notificationId : undefined;

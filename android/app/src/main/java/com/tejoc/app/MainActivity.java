@@ -1,4 +1,4 @@
-package in.iconi.app;
+package com.tejoc.app;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

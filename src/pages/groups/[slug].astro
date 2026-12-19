@@ -9,11 +9,11 @@ const { slug } = Astro.params;
 if (!slug) throw new Error("A group URL is required.");
 ---
 
-<SocialLayout title="Group" description="A community on iConi." activePage="groups">
+<SocialLayout title="Group" description="A community on Tejoc." activePage="groups">
   <main class="social-main group-detail-page" data-group-slug={slug}>
     <a class="group-back-link" href="/groups">← All groups</a>
     <section class="social-intro group-detail-intro" aria-labelledby="group-heading">
-      <p class="social-kicker">iConi community</p>
+      <p class="social-kicker">Tejoc community</p>
       <h1 id="group-heading">Loading group…</h1>
       <p id="group-description"></p>
       <div id="group-summary" class="group-summary"></div>
@@ -611,8 +611,8 @@ if (!slug) throw new Error("A group URL is required.");
     }
 
     heading.textContent = group.name;
-    document.title = `${group.name} | iConi`;
-    description.textContent = group.description || "A community on iConi.";
+    document.title = `${group.name} | Tejoc`;
+    description.textContent = group.description || "A community on Tejoc.";
     groupAbout.textContent = group.description || "No description yet.";
     groupCreated.textContent = `Created ${formatDate(group.created_at)}`;
     const privacy = document.createElement("span");

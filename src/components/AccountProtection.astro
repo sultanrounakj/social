@@ -1,3 +1,7 @@
+---
+import { SITE_NAME } from "../config/site";
+---
+
 <section
   id="panic-lock-screen"
   class="panic-lock-screen"
@@ -12,7 +16,7 @@
       <path d="M12 3 20 6v5.5c0 4.7-3.1 7.8-8 9.5-4.9-1.7-8-4.8-8-9.5V6l8-3Z" />
       <path d="m9 12 2 2 4-4" />
     </svg>
-    <p class="panic-lock-eyebrow">iConi account protection</p>
+    <p class="panic-lock-eyebrow">{SITE_NAME} account protection</p>
     <h1 id="panic-lock-title">Account Locked</h1>
     <p id="panic-lock-description">Enter your Panic PIN to unlock your account.</p>
     <form id="panic-unlock-form" class="panic-lock-form" hidden>

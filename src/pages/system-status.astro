@@ -1,11 +1,12 @@
 ---
 import InfoPage from "../components/InfoPage.astro";
+import { CONTACT_EMAIL } from "../config/site";
 ---
 
 <InfoPage
   title="System Status"
   eyebrow="Service health"
-  description="A clear view of iConi service availability is on the way."
+  description="A clear view of Tejoc service availability is on the way."
   message="The live status dashboard is coming soon. If you are experiencing an issue today, contact Support with the page or feature affected and when it started."
-  contactEmail="support@iconi.in"
+  contactEmail={CONTACT_EMAIL}
 />

@@ -1,13 +1,13 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: "in.iconi.app",
-  appName: "iConi",
+  appId: "com.tejoc.app",
+  appName: "Tejoc",
   webDir: "dist/capacitor",
   server: {
-    url: "https://iconi.in",
+    url: "https://tejoc.com",
     cleartext: false,
-    allowNavigation: ["iconi.in", "www.iconi.in"],
+    allowNavigation: ["tejoc.com", "www.tejoc.com"],
   },
 };
 

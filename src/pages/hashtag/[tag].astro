@@ -11,7 +11,7 @@ if (!generatedTag) throw new Error("A hashtag is required.");
 
 <SocialLayout
   title={`#${generatedTag}`}
-  description={`Posts tagged #${generatedTag} on iConi Social.`}
+  description={`Posts tagged #${generatedTag} on Tejoc Social.`}
   activePage="none"
 >
   <main class="social-main hashtag-page" data-tag={generatedTag}>
@@ -56,7 +56,7 @@ if (!generatedTag) throw new Error("A hashtag is required.");
   const activeTag = pathnameTag && pathnameTag !== "_dynamic" ? decodeURIComponent(pathnameTag) : tag;
   const heading = document.querySelector<HTMLHeadingElement>("#hashtag-heading");
   if (heading) heading.textContent = `#${activeTag}`;
-  document.title = `#${activeTag} | iConi`;
+  document.title = `#${activeTag} | Tejoc`;
 
   const pageSize = 24;
   let offset = 0;

@@ -167,7 +167,7 @@ test("shows Arcade XP progress, profile achievements, and the tap-sprint preview
   );
 
   await page.goto("/arcade", { waitUntil: "commit", timeout: 60_000 });
-  await expect(page.locator("#arcade-heading")).toHaveText("iConi Arcade", { timeout: 30_000 });
+  await expect(page.locator("#arcade-heading")).toHaveText("Tejoc Arcade", { timeout: 30_000 });
   await expect(page.locator("#arcade-coming-heading")).toHaveText("A little more play is on its way.");
   await page.getByRole("button", { name: "Start sprint" }).click();
   await page.getByRole("button", { name: "Tap", exact: true }).click({ clickCount: 2 });

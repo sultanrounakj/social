@@ -7,6 +7,7 @@ import Onboarding from "../components/Onboarding.astro";
 import Avatar from "../components/Avatar.astro";
 import GoogleAnalytics from "../components/GoogleAnalytics.astro";
 import SiteFooter from "../components/SiteFooter.astro";
+import { SITE_NAME, SOCIAL_HANDLE } from "../config/site";
 
 interface Props {
   title: string;
@@ -25,7 +26,7 @@ const {
   title,
   description,
   robots = "noindex, nofollow",
-  ogTitle = `${title} | iConi`,
+  ogTitle = `${title} | ${SITE_NAME}`,
   ogDescription = description,
   ogImage = new URL("/og-iconi-banner.png", Astro.site).href,
   ogUrl = new URL(Astro.url.pathname, Astro.site).href,
@@ -96,12 +97,13 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
     <meta name="description" content={description} />
     <link rel="canonical" href={ogUrl} />
     <meta property="og:type" content={ogType} />
-    <meta property="og:site_name" content="iConi" />
+    <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:title" content={ogTitle} />
     <meta property="og:description" content={ogDescription} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:url" content={ogUrl} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content={SOCIAL_HANDLE} />
     <meta name="twitter:title" content={ogTitle} />
     <meta name="twitter:description" content={ogDescription} />
     <meta name="twitter:image" content={ogImage} />
@@ -114,7 +116,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/social.css" />
-    <title>{title} | iConi</title>
+    <title>{title} | {SITE_NAME}</title>
   </head>
   <body class={Astro.url.pathname === "/reels"
     ? "social-feed-page reels-fullscreen-page profile-data-loading"
@@ -125,11 +127,11 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
     : "social-feed-page profile-data-loading"}>
     <header class="feed-mobile-header">
       <button id="feed-mobile-menu-button" class="feed-mobile-menu-button" type="button" aria-label="Open navigation menu" aria-controls="feed-sidebar-left" aria-expanded="false">
-        <Avatar id="feed-mobile-avatar" class="feed-account-avatar" name="iConi member" />
+        <Avatar id="feed-mobile-avatar" class="feed-account-avatar" name={`${SITE_NAME} member`} />
       </button>
-      <a class="feed-mobile-brand" href="/social" aria-label="iConi home">
+      <a class="feed-mobile-brand" href="/social" aria-label={`${SITE_NAME} home`}>
         <img src="/icon.svg" width="30" height="30" alt="" />
-        <span>iConi</span>
+        <span>{SITE_NAME}</span>
       </a>
       <a class="feed-mobile-settings" href="/settings/account" aria-label="Settings">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v2m0 13v2m8.5-8.5h-2m-13 0h-2m14.5-6-1.4 1.4m-9.2 9.2L6 18m12 0-1.4-1.4m-9.2-9.2L6 6" /><circle cx="12" cy="12" r="4" /></svg>
@@ -138,9 +140,9 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
     <button id="feed-mobile-menu-backdrop" class="feed-mobile-menu-backdrop" type="button" aria-label="Close navigation menu" hidden></button>
     <div class="feed-page-layout">
       <aside id="feed-sidebar-left" class="feed-sidebar feed-sidebar-left" aria-label="Main navigation" data-mobile-open="false">
-        <a class="feed-sidebar-brand" href="/social" aria-label="iConi home">
+        <a class="feed-sidebar-brand" href="/social" aria-label={`${SITE_NAME} home`}>
           <img src="/icon.svg" width="38" height="38" alt="" />
-          <span>iConi</span>
+          <span>{SITE_NAME}</span>
         </a>
         <button class="feed-mobile-drawer-close" id="feed-mobile-drawer-close" type="button" aria-label="Close navigation menu">×</button>
         <nav class="feed-sidebar-nav" aria-label="Main">
@@ -240,7 +242,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
         </button>
         <div class="feed-sidebar-account">
           <a class="feed-account-profile" href="/profile">
-            <Avatar id="feed-account-avatar" class="feed-account-avatar" name="iConi member" />
+            <Avatar id="feed-account-avatar" class="feed-account-avatar" name={`${SITE_NAME} member`} />
             <span class="feed-account-skeleton" aria-hidden="true">
               <span class="feed-account-skeleton-avatar social-skeleton"></span>
               <span class="feed-account-skeleton-copy">
@@ -250,7 +252,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
               </span>
             </span>
             <span class="feed-account-copy">
-              <strong id="feed-account-name">iConi member</strong>
+              <strong id="feed-account-name">{SITE_NAME} member</strong>
               <span id="feed-account-handle">@member</span>
               <span class="feed-account-xp" id="feed-account-xp">Level 1 · 0 XP</span>
               <span
@@ -337,7 +339,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
           </div>
           <a class="feed-widget-more" href="/events">Show more</a>
         </section>
-        <p class="feed-sidebar-footer">iConi Social · A community in the making</p>
+        <p class="feed-sidebar-footer">{SITE_NAME} Social · A community in the making</p>
       </aside>
     </div>
     <SiteFooter />
@@ -418,7 +420,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
     !leftSidebar || !mobileMenuButton || !mobileMenuCloseButton || !mobileMenuBackdrop ||
     !accountName || !accountHandle || accountAvatars.length === 0
   ) {
-    throw new Error("The iConi live-update controls could not be initialized.");
+    throw new Error("The Tejoc live-update controls could not be initialized.");
   }
 
   const setLiveStatus = (text: string) => {

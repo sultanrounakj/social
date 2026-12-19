@@ -4,14 +4,14 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
 <SocialLayout
   title="Explore"
-  description="Explore community posts, trending hashtags, and new voices on iConi."
+  description="Explore community posts, trending hashtags, and new voices on Tejoc."
   activePage="explore"
 >
   <main class="social-main explore-page">
     <section class="social-intro" aria-labelledby="explore-heading">
       <p class="social-kicker">Discover your community</p>
       <h1 id="explore-heading">Explore.</h1>
-      <p>Discover posts, hashtags, and emerging voices from across iConi.</p>
+      <p>Discover posts, hashtags, and emerging voices from across Tejoc.</p>
     </section>
 
     <p id="explore-status" class="feed-status" role="status" aria-live="polite">
@@ -720,7 +720,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       const degree = degrees.get(voice.user_id);
       if (degree) name.append(createConnectionDegreeBadge(degree));
       const handle = document.createElement("span");
-      handle.textContent = voice.username ? `@${voice.username}` : "iConi member";
+      handle.textContent = voice.username ? `@${voice.username}` : "Tejoc member";
       copy.append(name, handle);
       if (voice.bio) {
         const bio = document.createElement("span");

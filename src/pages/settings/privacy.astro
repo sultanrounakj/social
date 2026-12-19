@@ -5,7 +5,7 @@ import SettingsDashboard from "../../components/SettingsDashboard.astro";
 
 <SocialLayout
   title="Close Friends"
-  description="Choose which iConi members can see posts shared with Close Friends."
+  description="Choose which Tejoc members can see posts shared with Close Friends."
   activePage="privacy-settings"
 >
   <SettingsDashboard>
@@ -63,7 +63,7 @@ import SettingsDashboard from "../../components/SettingsDashboard.astro";
     <section class="feed-card" aria-labelledby="activity-privacy-heading">
       <h2 id="activity-privacy-heading" class="feed-card-heading">A note on activity records</h2>
       <p class="profile-help">
-        When you’re signed in, iConi records broad page names and a few product actions so authorized
+        When you’re signed in, Tejoc records broad page names and a few product actions so authorized
         administrators can understand journeys and keep the service healthy. Network addresses are
         masked to an approximate range and records are removed after 90 days. Passwords, private
         messages, search text, and URL query strings are never included. Online status is an estimate
@@ -184,7 +184,7 @@ import SettingsDashboard from "../../components/SettingsDashboard.astro";
     title.textContent = name;
     const username = document.createElement("span");
     username.className = "person-handle";
-    username.textContent = handle ? `@${handle.replace(/^@/, "")}` : "iConi member";
+    username.textContent = handle ? `@${handle.replace(/^@/, "")}` : "Tejoc member";
     copy.append(title, username);
     card.append(avatar, copy);
     return card;

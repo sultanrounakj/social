@@ -117,8 +117,8 @@ Deno.serve(async (request) => {
         from: fromAddress,
         to: [alert.email],
         subject: "Security alert: repeated sign-in attempts",
-        text: "We detected several unsuccessful password sign-in attempts on your iConi account in the last 24 hours. If this wasn't you, reset your password and review your account security at https://iconi.in/settings/security.",
-        html: '<p>We detected several unsuccessful password sign-in attempts on your iConi account in the last 24 hours.</p><p>If this wasn’t you, <a href="https://iconi.in/forgot-password">reset your password</a> and review your <a href="https://iconi.in/settings/security">account security</a>.</p>',
+        text: "We detected several unsuccessful password sign-in attempts on your Tejoc account in the last 24 hours. If this wasn't you, reset your password and review your account security at https://tejoc.com/settings/security.",
+        html: '<p>We detected several unsuccessful password sign-in attempts on your Tejoc account in the last 24 hours.</p><p>If this wasn’t you, <a href="https://tejoc.com/forgot-password">reset your password</a> and review your <a href="https://tejoc.com/settings/security">account security</a>.</p>',
       }),
     });
   } catch (error) {

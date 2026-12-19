@@ -9,11 +9,11 @@ const { id } = Astro.params;
 if (!id) throw new Error("A thread URL is required.");
 ---
 
-<SocialLayout title="Thread" description="Read a conversation thread on iConi.">
+<SocialLayout title="Thread" description="Read a conversation thread on Tejoc.">
   <main class="social-main thread-page" data-thread-id={id}>
     <a class="thread-back-link" href="/social">← Back to feed</a>
     <section class="social-intro thread-intro" aria-labelledby="thread-heading">
-      <p class="social-kicker">iConi conversation</p>
+      <p class="social-kicker">Tejoc conversation</p>
       <h1 id="thread-heading">Thread</h1>
       <p>Posts you can view are shown in order.</p>
     </section>
@@ -198,9 +198,9 @@ if (!id) throw new Error("A thread URL is required.");
       }
       const description = firstPost.excerpt.trim()
         ? firstPost.excerpt.trim().slice(0, 300)
-        : `A ${firstPost.category.toLowerCase()} conversation on iConi.`;
+        : `A ${firstPost.category.toLowerCase()} conversation on Tejoc.`;
       updatePageSeo({
-        title: `${firstPost.title} | ${firstPost.author_name} | iConi`,
+        title: `${firstPost.title} | ${firstPost.author_name} | Tejoc`,
         description,
         image: shareImage,
         url: window.location.href,

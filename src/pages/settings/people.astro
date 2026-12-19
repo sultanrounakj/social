@@ -4,7 +4,7 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
 
 <SocialLayout
   title="Privacy"
-  description="Manage blocked, muted and restricted people on iConi."
+  description="Manage blocked, muted and restricted people on Tejoc."
   activePage="privacy"
 >
   <main class="social-main">
@@ -189,7 +189,7 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
       name.textContent = item.display_name;
       const handle = document.createElement("span");
       handle.className = "person-handle";
-      handle.textContent = item.handle ? `@${item.handle}` : "iConi member";
+      handle.textContent = item.handle ? `@${item.handle}` : "Tejoc member";
       copy.append(name, handle);
 
       const actions = document.createElement("div");

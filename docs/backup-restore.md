@@ -6,7 +6,7 @@ Keep both backup types and periodically verify that you can restore them.
 
 ## Check Supabase database backups
 
-1. Open the iConi project in the [Supabase Dashboard](https://supabase.com/dashboard).
+1. Open the Tejoc project in the [Supabase Dashboard](https://supabase.com/dashboard).
 2. Select **Database → Backups**.
 3. Check the latest backup time and confirm that the backup is available before
    relying on it for recovery.

@@ -16,7 +16,7 @@ export const GET: APIRoute = async ({ request, site }) => {
   }
 
   try {
-    const origin = site?.origin ?? "https://iconi.in";
+    const origin = site?.origin ?? "https://tejoc.com";
     const urls = await getPublicSitemapUrls(origin);
     const page = Number(pageParameter);
     const start = page * urlsPerSitemap;

@@ -1,6 +1,6 @@
 # Error monitoring
 
-iConi uses Sentry for browser and Cloudflare SSR errors, plus Supabase Edge Function errors.
+Tejoc uses Sentry for browser and Cloudflare SSR errors, plus Supabase Edge Function errors.
 Monitoring is disabled at runtime until the relevant DSNs are configured.
 
 ## Configure the frontend

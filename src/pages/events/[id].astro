@@ -9,13 +9,13 @@ const { id } = Astro.params;
 if (!id) throw new Error("An event URL is required.");
 ---
 
-<SocialLayout title="Event" description="Event details and discussion on iConi." activePage="events">
+<SocialLayout title="Event" description="Event details and discussion on Tejoc." activePage="events">
   <main class="social-main event-detail-page" data-event-id={id}>
     <a class="event-back-link" href="/events">← All events</a>
     <section class="event-detail-hero" aria-labelledby="event-heading">
       <div id="event-cover" class="event-detail-cover"></div>
       <div class="event-hero-copy">
-        <p id="event-time-label" class="social-kicker">iConi community event</p>
+        <p id="event-time-label" class="social-kicker">Tejoc community event</p>
         <h1 id="event-heading">Loading event…</h1>
         <p id="event-location" class="event-detail-location"></p>
         <div id="event-host" class="event-host"></div>
@@ -338,10 +338,10 @@ if (!id) throw new Error("An event URL is required.");
     const coverUrl = safeImageUrl(eventRow.cover_url);
     cover.classList.toggle("event-detail-cover-image", Boolean(coverUrl));
     cover.style.backgroundImage = coverUrl ? `url("${coverUrl.replaceAll('"', "%22")}")` : "";
-    cover.textContent = coverUrl ? "" : "iConi Events";
+    cover.textContent = coverUrl ? "" : "Tejoc Events";
     const startDate = new Date(eventRow.start_at);
     timeLabel.textContent = Number.isNaN(startDate.getTime()) || startDate < new Date()
-      ? "iConi community event"
+      ? "Tejoc community event"
       : `Upcoming · ${new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(startDate)}`;
     location.replaceChildren();
     const marker = document.createElement("span");

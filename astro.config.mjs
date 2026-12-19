@@ -1,9 +1,14 @@
 import { defineConfig } from "astro/config";
+import { loadEnv } from "vite";
 import cloudflare from "@astrojs/cloudflare";
 import { sentryAstro } from "@sentry/astro/integration";
 
+const environment = loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), "PUBLIC_");
+const siteUrl = new URL(environment.PUBLIC_SITE_URL?.trim() || "https://tejoc.com");
+siteUrl.hostname = siteUrl.hostname.replace(/^www\./, "");
+
 export default defineConfig({
-  site: "https://iconi.in",
+  site: siteUrl.origin,
   output: "server",
   adapter: cloudflare(),
   integrations: [

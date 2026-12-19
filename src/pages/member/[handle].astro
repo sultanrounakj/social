@@ -8,8 +8,8 @@ const profile = await getPublicProfileSeoByHandle(handle);
 if (!profile) Astro.response.status = 404;
 const title = profile ? `${profile.display_name} (@${profile.handle})` : "Public profile not found";
 const description = profile
-  ? profile.bio.trim().slice(0, 300) || `View ${profile.display_name}'s public iConi profile.`
-  : "This public iConi profile is unavailable.";
+  ? profile.bio.trim().slice(0, 300) || `View ${profile.display_name}'s public Tejoc profile.`
+  : "This public Tejoc profile is unavailable.";
 const canonical = new URL(`/member/${encodeURIComponent(handle)}`, Astro.site).href;
 const fallbackImage = new URL("/iconi-campus.jpg", Astro.site).href;
 const image = profile?.avatar_url?.startsWith("https://") ? profile.avatar_url : fallbackImage;
@@ -27,7 +27,7 @@ const schema = profile ? {
   title={title}
   description={description}
   robots={profile ? "index, follow" : "noindex, nofollow"}
-  ogTitle={`${title} | iConi`}
+  ogTitle={`${title} | Tejoc`}
   ogDescription={description}
   ogImage={image}
   ogUrl={canonical}
@@ -40,7 +40,7 @@ const schema = profile ? {
         <header class="member-profile-heading">
           <img class="member-avatar" src={image} alt={`${profile.display_name} profile photo`} width="96" height="96" />
           <div class="member-identity">
-            <p class="social-kicker">Public iConi profile</p>
+            <p class="social-kicker">Public Tejoc profile</p>
             <h1>{profile.display_name}</h1>
             <p class="member-handle">@{profile.handle}</p>
           </div>
@@ -52,7 +52,7 @@ const schema = profile ? {
       <section class="feed-card member-profile-card">
         <h1>Public profile not found</h1>
         <p>This profile may have been removed or made private.</p>
-        <a class="primary-button" href="/social">Back to iConi</a>
+        <a class="primary-button" href="/social">Back to Tejoc</a>
       </section>
     )}
   </main>

@@ -7,7 +7,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const siteUrl = "https://iconi.in";
+const siteUrl = new URL(Deno.env.get("PUBLIC_SITE_URL")?.trim() || "https://tejoc.com").origin;
 
 const jsonResponse = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), {
@@ -64,7 +64,7 @@ Deno.serve(async (request) => {
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const vapidPublicKey = Deno.env.get("VAPID_PUBLIC_KEY");
   const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY");
-  const vapidSubject = Deno.env.get("VAPID_SUBJECT") ?? "mailto:notifications@iconi.in";
+  const vapidSubject = Deno.env.get("VAPID_SUBJECT") ?? "mailto:notifications@tejoc.com";
   if (!supabaseUrl || !serviceRoleKey || !vapidPublicKey || !vapidPrivateKey) {
     console.error("Push delivery is missing Supabase or VAPID configuration.");
     return jsonResponse(503, { message: "Push delivery is not configured." });

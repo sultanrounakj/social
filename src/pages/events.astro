@@ -4,7 +4,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
 <SocialLayout
   title="Events"
-  description="Find upcoming and past events in the iConi community."
+  description="Find upcoming and past events in the Tejoc community."
   activePage="events"
 >
   <main class="social-main events-page">
@@ -199,7 +199,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       cover.className = "event-card-cover";
       const coverUrl = safeImageUrl(event.cover_url);
       if (coverUrl) cover.style.backgroundImage = `url("${coverUrl.replaceAll('"', "%22")}")`;
-      else cover.textContent = "iConi Events";
+      else cover.textContent = "Tejoc Events";
       const copy = document.createElement("div");
       copy.className = "event-card-copy";
       const date = document.createElement("time");
@@ -212,7 +212,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       location.className = "event-location-label";
       location.textContent = event.is_online ? "Online event" : event.location || "Location to be announced";
       const description = document.createElement("p");
-      description.textContent = event.description || "Join the iConi community at this event.";
+      description.textContent = event.description || "Join the Tejoc community at this event.";
       copy.append(date, name, location, description);
       card.append(cover, copy);
       list.append(card);

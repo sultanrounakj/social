@@ -6,9 +6,9 @@ const nextPath = "/social";
 
 <AccountLayout
   documentTitle="Create your account"
-  eyebrow="YOUR iCONI ACCOUNT"
+  eyebrow="YOUR TEJOC ACCOUNT"
   heading="Create your account"
-  description="Join iConi and make this space yours."
+  description="Join Tejoc and make this space yours."
 >
   <div class="auth-tabs" aria-label="Account options">
     <a href={`/login?next=${encodeURIComponent(nextPath)}`}>Log in</a>
@@ -80,7 +80,7 @@ const nextPath = "/social";
     </fieldset>
   </form>
 
-  <p class="auth-switch">Already have an iConi account? <a href={`/login?next=${encodeURIComponent(nextPath)}`}>Log in</a></p>
+  <p class="auth-switch">Already have a Tejoc account? <a href={`/login?next=${encodeURIComponent(nextPath)}`}>Log in</a></p>
 </AccountLayout>
 
 <script>
@@ -107,7 +107,7 @@ const nextPath = "/social";
     !form || !profileStep || !interestsStep || !continueButton || !backButton ||
     !submitButton || !message || !stepper || !profileIndicator || !interestsIndicator || !interestCount
   ) {
-    throw new Error("The iConi sign-up form could not be initialized.");
+    throw new Error("The Tejoc sign-up form could not be initialized.");
   }
   const nextPath = getSafeNextPath(
     new URLSearchParams(window.location.search).get("next"),
@@ -320,7 +320,7 @@ const nextPath = "/social";
       showProfile();
       setMessage(
         data.session
-          ? "Account created. The iConi community workspace is not connected in this build yet."
+          ? "Account created. The Tejoc community workspace is not connected in this build yet."
           : "Account request received. Check your email to confirm your address, then log in.",
         "success",
       );

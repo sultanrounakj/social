@@ -9,7 +9,7 @@ const { slug } = Astro.params;
 if (!slug) throw new Error("A Page URL is required.");
 ---
 
-<SocialLayout title="Page" description="A brand or creator Page on iConi." activePage="pages">
+<SocialLayout title="Page" description="A brand or creator Page on Tejoc." activePage="pages">
   <main class="social-main page-detail-page" data-page-slug={slug}>
     <a class="page-back-link" href="/pages">← All Pages</a>
     <section class="page-hero" aria-labelledby="page-heading">
@@ -17,7 +17,7 @@ if (!slug) throw new Error("A Page URL is required.");
       <div class="page-hero-content">
         <div id="page-avatar" class="page-detail-avatar" aria-hidden="true">P</div>
         <div class="page-title-copy">
-          <p class="social-kicker">iConi Page</p>
+          <p class="social-kicker">Tejoc Page</p>
           <h1 id="page-heading">Loading Page…</h1>
           <p id="page-tagline" class="page-tagline" hidden></p>
           <p id="page-subtitle" class="page-subtitle"></p>

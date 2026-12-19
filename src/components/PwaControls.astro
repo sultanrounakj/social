@@ -1,8 +1,12 @@
+---
+import { SITE_NAME } from "../config/site";
+---
+
 <div id="pwa-install-backdrop" class="pwa-install-backdrop" hidden></div>
-<aside id="pwa-install-banner" class="pwa-install-banner" role="region" aria-label="Install iConi" hidden>
+<aside id="pwa-install-banner" class="pwa-install-banner" role="region" aria-label={`Install ${SITE_NAME}`} hidden>
   <div class="pwa-install-copy">
-    <strong id="pwa-install-title">Install iConi for the best experience</strong>
-    <p id="pwa-install-description">Add iConi to your Home Screen for quick access.</p>
+    <strong id="pwa-install-title">Install {SITE_NAME} for the best experience</strong>
+    <p id="pwa-install-description">Add {SITE_NAME} to your Home Screen for quick access.</p>
   </div>
   <div class="pwa-install-actions">
     <button id="pwa-install-action" type="button">Install</button>
@@ -10,11 +14,11 @@
   </div>
 </aside>
 
-<script is:inline>
+<script is:inline define:vars={{ siteName: SITE_NAME }}>
   (() => {
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch((error) => {
-        console.error("Could not register the iConi service worker:", error);
+        console.error(`Could not register the ${siteName} service worker:`, error);
       });
     }
 
@@ -73,7 +77,7 @@
         await installPrompt.userChoice;
         hideBanner();
       } catch (error) {
-        console.error("Could not open the iConi install prompt:", error);
+        console.error(`Could not open the ${siteName} install prompt:`, error);
       } finally {
         installPrompt = null;
       }
@@ -83,7 +87,7 @@
       if (!isMobile) return;
       event.preventDefault();
       installPrompt = event;
-      description.textContent = "Add iConi to your Home Screen for quick access.";
+      description.textContent = `Add ${siteName} to your Home Screen for quick access.`;
       action.textContent = "Install";
       banner.classList.remove("pwa-install-ios");
       banner.setAttribute("role", "region");

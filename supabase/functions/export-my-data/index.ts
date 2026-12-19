@@ -184,7 +184,7 @@ Deno.serve(async (request) => {
 
     const { data: signedUrl, error: signedUrlError } = await serviceClient.storage
       .from(bucketName)
-      .createSignedUrl(exportPath, linkLifetimeSeconds, { download: "iconi-data-export.json" });
+      .createSignedUrl(exportPath, linkLifetimeSeconds, { download: "tejoc-data-export.json" });
     if (signedUrlError || !signedUrl?.signedUrl) {
       const { error: cleanupError } = await serviceClient.storage.from(bucketName).remove([exportPath]);
       if (cleanupError) console.error("Could not remove an export after signed-link creation failed:", cleanupError.message);
@@ -203,9 +203,9 @@ Deno.serve(async (request) => {
         body: JSON.stringify({
           from: fromAddress,
           to: [userData.user.email],
-          subject: "Your iConi data export",
-          text: `Your iConi data export is ready. Download it within 24 hours: ${signedUrl.signedUrl}\n\nIf you did not request this, you can ignore this email.`,
-          html: `<p>Your iConi data export is ready.</p><p><a href="${escapedLink}">Download your data</a>. This link expires in 24 hours.</p><p>If you did not request this, you can ignore this email.</p>`,
+          subject: "Your Tejoc data export",
+          text: `Your Tejoc data export is ready. Download it within 24 hours: ${signedUrl.signedUrl}\n\nIf you did not request this, you can ignore this email.`,
+          html: `<p>Your Tejoc data export is ready.</p><p><a href="${escapedLink}">Download your data</a>. This link expires in 24 hours.</p><p>If you did not request this, you can ignore this email.</p>`,
         }),
       });
     } catch (error) {

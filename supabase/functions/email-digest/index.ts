@@ -5,7 +5,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const siteUrl = Deno.env.get("PUBLIC_SITE_URL") ?? "https://iconi.in";
+const siteUrl = new URL(Deno.env.get("PUBLIC_SITE_URL")?.trim() || "https://tejoc.com").origin;
 const batchSize = 100;
 const pageSize = 500;
 
@@ -165,7 +165,7 @@ Deno.serve(async (request) => {
         const post = Array.isArray(notification.posts) ? notification.posts[0] : notification.posts;
         const actorName = notification.actor_id
           ? profileById.get(notification.actor_id)?.full_name?.trim() || "A community member"
-          : "iConi";
+          : "Tejoc";
         const entries = pendingByUser.get(notification.recipient_id) ?? [];
         if (entries.length < 50) {
           entries.push({
@@ -203,14 +203,14 @@ Deno.serve(async (request) => {
         return { href, text };
       });
       const textBody = [
-        "Your iConi notification digest:",
+        "Your Tejoc notification digest:",
         "",
         ...lines.map((line) => `- ${line.text} ${line.href}`),
         "",
         `Manage your preferences: ${new URL("/settings/notifications", siteUrl).toString()}`,
       ].join("\n");
       const htmlBody = [
-        "<h1>Your iConi notification digest</h1>",
+        "<h1>Your Tejoc notification digest</h1>",
         "<ul>",
         ...lines.map((line) => `<li><a href="${escapeHtml(line.href)}">${escapeHtml(line.text)}</a></li>`),
         "</ul>",
@@ -228,7 +228,7 @@ Deno.serve(async (request) => {
           body: JSON.stringify({
             from: fromAddress,
             to: [email],
-            subject: "Your iConi notification digest",
+            subject: "Your Tejoc notification digest",
             text: textBody,
             html: htmlBody,
           }),

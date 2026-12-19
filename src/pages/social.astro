@@ -4,7 +4,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
 <SocialLayout
   title="Your social feed"
-  description="Your iConi Social community feed."
+  description="Your Tejoc Social community feed."
 >
   <main class="social-main feed-main">
     <section class="feed-column" aria-label="Community feed">
@@ -711,7 +711,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     !storyViewerVideo || !storyViewerCaption || !storyViewersButton || !storyViewersPanel ||
     !storyViewerCloseButton || !storyViewerPrevButton || !storyViewerNextButton
   ) {
-    throw new Error("The iConi feed could not be initialized.");
+    throw new Error("The Tejoc feed could not be initialized.");
   }
 
   let currentUser: User | null = null;
@@ -914,7 +914,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
           const name = document.createElement("strong");
           name.textContent = profile.display_name;
           const handle = document.createElement("span");
-          handle.textContent = profile.handle ? `@${profile.handle}` : "iConi member";
+          handle.textContent = profile.handle ? `@${profile.handle}` : "Tejoc member";
           details.append(name, handle);
           const follow = document.createElement("button");
           follow.type = "button";
@@ -2288,7 +2288,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       try {
         if (navigator.share) {
           await navigator.share({
-            title: post.title || "iConi post",
+            title: post.title || "Tejoc post",
             text: post.excerpt || postLabel,
             url,
           });
@@ -4722,7 +4722,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
             ? user.user_metadata.full_name
             : typeof user.user_metadata.name === "string"
               ? user.user_metadata.name
-              : "iConi member";
+              : "Tejoc member";
           setAvatarElement(composerAvatar, metadataName, null);
           const { data: composerProfile, error: composerProfileError } = await client
             .from("profiles")
@@ -4756,7 +4756,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
           : errorMessage(error);
         feedList.replaceChildren();
         feedList.setAttribute("aria-busy", "false");
-        setStatus(`Could not open your iConi feed: ${detail}`, "error");
+        setStatus(`Could not open your Tejoc feed: ${detail}`, "error");
         retryButton.hidden = false;
       }
     };

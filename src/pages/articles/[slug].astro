@@ -48,8 +48,8 @@ if (article?.cover_url && supabaseUrl && anonKey) {
 }
 const title = article?.title ?? "Article";
 const description = article
-  ? summarizeMarkdown(article.body_md) || `Read ${article.title} on iConi.`
-  : "Read a long-form article from the iConi community.";
+  ? summarizeMarkdown(article.body_md) || `Read ${article.title} on Tejoc.`
+  : "Read a long-form article from the Tejoc community.";
 const canonical = new URL(`/articles/${encodeURIComponent(slug)}`, Astro.site).href;
 const schema = article
   ? {
@@ -61,11 +61,11 @@ const schema = article
       datePublished: article.published_at,
       author: {
         "@type": "Person",
-        name: "iConi community member",
+        name: "Tejoc community member",
         url: new URL(`/member?user=${encodeURIComponent(article.author_id)}`, Astro.site).href,
       },
       mainEntityOfPage: canonical,
-      publisher: { "@type": "Organization", name: "iConi", url: Astro.site?.href },
+      publisher: { "@type": "Organization", name: "Tejoc", url: Astro.site?.href },
     }
   : undefined;
 ---
@@ -74,7 +74,7 @@ const schema = article
   title={title}
   description={description}
   robots={article ? "index, follow" : "noindex, nofollow"}
-  ogTitle={`${title} | iConi`}
+  ogTitle={`${title} | Tejoc`}
   ogDescription={description}
   ogImage={image}
   ogUrl={canonical}
@@ -88,7 +88,7 @@ const schema = article
     <article id="article-content" class="article-reading-card" hidden>
       <img id="article-cover" class="article-reading-cover" alt="" hidden />
       <header class="article-reading-header">
-        <p class="social-kicker">iConi Articles</p>
+        <p class="social-kicker">Tejoc Articles</p>
         <h1 id="article-title"></h1>
         <p id="article-byline" class="article-byline"></p>
         <a id="article-edit-link" class="secondary-button article-edit-link" href="/write" hidden>Edit article</a>
@@ -289,7 +289,7 @@ const schema = article
       const header = document.createElement("div");
       header.className = "article-comment-header";
       const author = document.createElement("strong");
-      author.textContent = names.get(comment.author_id) ?? "iConi member";
+      author.textContent = names.get(comment.author_id) ?? "Tejoc member";
       const date = document.createElement("time");
       date.dateTime = comment.created_at;
       date.textContent = formatDate(comment.created_at);
@@ -340,10 +340,10 @@ const schema = article
       coverImage.alt = `Cover image for ${article.title}`;
       coverImage.hidden = false;
     }
-    const description = summarizeArticle(article.body_md) || `Read ${article.title} on iConi.`;
+    const description = summarizeArticle(article.body_md) || `Read ${article.title} on Tejoc.`;
     const canonical = window.location.href;
     updatePageSeo({
-      title: `${article.title} | iConi`,
+      title: `${article.title} | Tejoc`,
       description,
       image: coverImage.hidden ? null : coverImage.src,
       url: canonical,
@@ -359,11 +359,11 @@ const schema = article
             ...(article.published_at ? { datePublished: article.published_at } : {}),
             author: {
               "@type": "Person",
-              name: "iConi community member",
+              name: "Tejoc community member",
               url: new URL(`/member?user=${encodeURIComponent(article.author_id)}`, window.location.origin).href,
             },
             mainEntityOfPage: canonical,
-            publisher: { "@type": "Organization", name: "iConi", url: window.location.origin },
+            publisher: { "@type": "Organization", name: "Tejoc", url: window.location.origin },
           }
         : undefined,
     });

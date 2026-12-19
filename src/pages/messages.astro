@@ -4,12 +4,12 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
 <SocialLayout
   title="Messages"
-  description="Private conversations with your accepted iConi connections."
+  description="Private conversations with your accepted Tejoc connections."
   activePage="messages"
 >
   <main class="social-main">
     <section class="social-intro" aria-labelledby="messages-heading">
-      <p class="social-kicker">Your iConi space</p>
+      <p class="social-kicker">Your Tejoc space</p>
       <h1 id="messages-heading">Messages.</h1>
       <p>Private conversations with people you’re connected to.</p>
     </section>
@@ -914,7 +914,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     chatName.textContent = conversation.display_name;
     chatHandle.textContent = conversation.handle
       ? `@${conversation.handle}`
-      : conversation.other_user_id ? "iConi member" : "This account is no longer available";
+      : conversation.other_user_id ? "Tejoc member" : "This account is no longer available";
     chatProfileLink.hidden = conversation.other_user_id === null;
     if (conversation.other_user_id) {
       chatProfileLink.href = `/member?user=${encodeURIComponent(conversation.other_user_id)}`;

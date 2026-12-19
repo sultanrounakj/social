@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("tells iConi's story with product mockups and fits mobile screens", async ({ page }) => {
+test("tells Tejoc's story with product mockups and fits mobile screens", async ({ page }) => {
   const consoleErrors: string[] = [];
   const pageErrors: string[] = [];
   page.on("console", (message) => {
@@ -18,7 +18,7 @@ test("tells iConi's story with product mockups and fits mobile screens", async (
   await expect(page.getByRole("link", { name: /Join the Tea Party/ }).first()).toHaveAttribute("href", "/signup");
   await expect(page.locator(".install-note")).toHaveText("💡 No app download required. Add to Home Screen for the full app experience.");
   await expect(page.getByRole("link", { name: /See what’s brewing/ })).toHaveAttribute("href", "#tea-room");
-  await expect(page.locator(".hero-stage")).toHaveAttribute("aria-label", /Illustrative iConi feed/);
+  await expect(page.locator(".hero-stage")).toHaveAttribute("aria-label", /Illustrative Tejoc feed/);
   await expect(page.getByRole("heading", { name: /A little bit of everything/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: /A thought partner/ })).toBeVisible();
   await expect(page.locator(".bubble-ai")).toContainText("one small invitation");
@@ -45,7 +45,7 @@ test("tells iConi's story with product mockups and fits mobile screens", async (
   await expect(page.locator(".comparison-iconi")).toContainText("Anonymous Tea Room confessions");
   await expect(page.locator("#roadmap")).toContainText("PHASE 01");
   await expect(page.locator("#roadmap")).toContainText("LIVE NOW");
-  await expect(page.locator("#roadmap")).toContainText("iConi for Android");
+  await expect(page.locator("#roadmap")).toContainText("Tejoc for Android");
   await expect(page.locator("#roadmap")).toContainText("end-to-end encrypted DMs");
   await expect(page.locator(".roadmap-pricing")).toContainText("FREE TO JOIN NOW");
   await expect(page.locator(".roadmap-pricing")).toContainText("Premium features and a mobile app");

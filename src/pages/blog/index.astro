@@ -20,28 +20,28 @@ try {
 } catch (error) {
   hasLoadError = true;
   Astro.response.status = 503;
-  console.error("Could not load the iConi Journal:", error);
+  console.error("Could not load the Tejoc Journal:", error);
 }
 ---
 
 <BlogLayout
-  title="The iConi Blog"
-  description="Thoughtful guides to privacy, online communities, and the iConi social space."
+  title="The Tejoc Blog"
+  description="Thoughtful guides to privacy, online communities, and the Tejoc social space."
   robots={hasLoadError ? "noindex, nofollow" : "index, follow"}
   ogUrl={new URL("/blog", Astro.site).href}
   structuredData={{
     "@context": "https://schema.org",
     "@type": "Blog",
-    name: "The iConi Blog",
-    description: "Thoughtful guides to privacy, online communities, and the iConi social space.",
+    name: "The Tejoc Blog",
+    description: "Thoughtful guides to privacy, online communities, and the Tejoc social space.",
     url: new URL("/blog", Astro.site).href,
-    publisher: { "@type": "Organization", name: "iConi", url: Astro.site?.href },
+    publisher: { "@type": "Organization", name: "Tejoc", url: Astro.site?.href },
   }}
 >
   <main class="blog-main blog-index">
     <header class="blog-hero">
       <p class="publication-kicker">Ideas for a better social space</p>
-      <h1>The iConi <span>Journal.</span></h1>
+      <h1>The Tejoc <span>Journal.</span></h1>
       <p>Practical perspectives on digital privacy, community, and the way we connect online.</p>
     </header>
 
@@ -61,7 +61,7 @@ try {
                   <img class="blog-card-cover" src={coverImage} alt="" loading="lazy" decoding="async" />
                 ) : (
                   <div class="blog-card-art" aria-hidden="true">
-                    <span>iConi</span>
+                    <span>Tejoc</span>
                     <span class="blog-card-orbit"></span>
                   </div>
                 )}
@@ -81,7 +81,7 @@ try {
     ) : (
       <section class="blog-empty">
         <h2>Good ideas are on the way.</h2>
-        <p>We’re preparing the first articles for the iConi Journal.</p>
+        <p>We’re preparing the first articles for the Tejoc Journal.</p>
       </section>
     )}
   </main>

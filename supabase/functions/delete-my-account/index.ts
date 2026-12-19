@@ -330,7 +330,7 @@ Deno.serve(async (request) => {
       });
     }
 
-    return jsonResponse(200, { message: "Your iConi account and associated data have been deleted." });
+    return jsonResponse(200, { message: "Your Tejoc account and associated data have been deleted." });
   } catch (error) {
     console.error("Account deletion failed:", error instanceof Error ? error.message : "Unexpected server error");
     return jsonResponse(500, { message: "Account deletion could not be completed. Please try again." });

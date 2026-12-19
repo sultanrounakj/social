@@ -9,7 +9,7 @@ const { id } = Astro.params;
 if (!id) throw new Error("A job URL is required.");
 ---
 
-<SocialLayout title="Job" description="Job details and applications on iConi." activePage="jobs">
+<SocialLayout title="Job" description="Job details and applications on Tejoc." activePage="jobs">
   <main class="social-main job-detail-page" data-job-id={id}>
     <a class="job-back-link" href="/jobs">← All jobs</a>
     <p id="job-detail-status" class="feed-status" role="status" aria-live="polite">Loading job…</p>
@@ -386,7 +386,7 @@ if (!id) throw new Error("A job URL is required.");
       `Posted ${formatDate(job.created_at)}`,
       job.status === "open" ? "Accepting applications" : "Closed",
     ].join(" · ");
-    poster.textContent = "Posted by an iConi member";
+    poster.textContent = "Posted by a Tejoc member";
     if (job.page_id) {
       const { data: page, error: pageError } = await supabase.from("pages")
         .select("name,slug")

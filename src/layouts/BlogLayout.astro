@@ -4,6 +4,7 @@ import GoogleAnalytics from "../components/GoogleAnalytics.astro";
 import PwaControls from "../components/PwaControls.astro";
 import PwaHead from "../components/PwaHead.astro";
 import SiteFooter from "../components/SiteFooter.astro";
+import { SITE_NAME, SOCIAL_HANDLE } from "../config/site";
 
 interface Props {
   title: string;
@@ -21,7 +22,7 @@ const {
   title,
   description,
   robots = "index, follow",
-  ogTitle = `${title} | iConi`,
+  ogTitle = `${title} | ${SITE_NAME}`,
   ogDescription = description,
   ogImage = new URL("/og-iconi-banner.png", Astro.site).href,
   ogUrl = new URL(Astro.url.pathname, Astro.site).href,
@@ -44,12 +45,13 @@ const structuredDataMarkup = structuredData
     <meta name="description" content={description} />
     <link rel="canonical" href={ogUrl} />
     <meta property="og:type" content={ogType} />
-    <meta property="og:site_name" content="iConi" />
+    <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:title" content={ogTitle} />
     <meta property="og:description" content={ogDescription} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:url" content={ogUrl} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content={SOCIAL_HANDLE} />
     <meta name="twitter:title" content={ogTitle} />
     <meta name="twitter:description" content={ogDescription} />
     <meta name="twitter:image" content={ogImage} />
@@ -61,19 +63,19 @@ const structuredDataMarkup = structuredData
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <title>{title} | iConi</title>
+    <title>{title} | {SITE_NAME}</title>
   </head>
   <body class="publication-body">
     <div class="publication-shell">
       <header class="publication-header">
         <div class="publication-header-inner">
-          <a class="publication-brand" href="/" aria-label="iConi home">
+          <a class="publication-brand" href="/" aria-label={`${SITE_NAME} home`}>
             <img src="/icon.svg" width="36" height="36" alt="" />
-            <span>iConi</span>
+            <span>{SITE_NAME}</span>
           </a>
           <nav class="publication-nav" aria-label="Journal navigation">
             <a class="publication-journal-link" href="/blog">Journal</a>
-            <a class="publication-join" href="/signup">Join iConi <span aria-hidden="true">↗</span></a>
+            <a class="publication-join" href="/signup">Join {SITE_NAME} <span aria-hidden="true">↗</span></a>
           </nav>
         </div>
       </header>

@@ -4,12 +4,12 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
 <SocialLayout
   title="Search"
-  description="Search community profiles, published posts, and hashtags on iConi."
+  description="Search community profiles, published posts, and hashtags on Tejoc."
   activePage="search"
 >
   <main class="social-main search-page">
     <section class="social-intro" aria-labelledby="search-heading">
-      <p class="social-kicker">Explore iConi</p>
+      <p class="social-kicker">Explore Tejoc</p>
       <h1 id="search-heading">Search.</h1>
       <p>Find people, published posts, and hashtags in your community.</p>
     </section>
@@ -287,7 +287,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       emptyMessage = "Search results are unavailable. Try again.";
       renderResults();
       setStatus(
-        `Could not search iConi: ${error instanceof Error ? error.message : "Please try again."}`,
+        `Could not search Tejoc: ${error instanceof Error ? error.message : "Please try again."}`,
         "error",
       );
     }

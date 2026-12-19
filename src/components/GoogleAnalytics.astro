@@ -1,4 +1,8 @@
-<script is:inline>
+---
+import { SITE_NAME } from "../config/site";
+---
+
+<script is:inline define:vars={{ siteName: SITE_NAME }}>
   window.dataLayer = window.dataLayer || [];
   window.gtag = window.gtag || function () {
     window.dataLayer.push(arguments);
@@ -18,7 +22,7 @@
   window.gtag("event", "page_view", {
     page_path: pagePath,
     page_location: window.location.origin + pagePath,
-    page_title: "iConi",
+    page_title: siteName,
     page_referrer: document.referrer ? new URL(document.referrer).origin : "",
   });
 </script>

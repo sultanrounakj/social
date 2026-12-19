@@ -43,7 +43,7 @@ const nextPath = "/social";
     <span class="field-hint">Your email or username works.</span>
     <a href="/forgot-password">Forgot password?</a>
   </div>
-  <p class="auth-switch">New to iConi? <a href={`/signup?next=${encodeURIComponent(nextPath)}`}>Create an account</a></p>
+  <p class="auth-switch">New to Tejoc? <a href={`/signup?next=${encodeURIComponent(nextPath)}`}>Create an account</a></p>
 </AccountLayout>
 
 <script>
@@ -59,7 +59,7 @@ const nextPath = "/social";
   const message = document.querySelector<HTMLDivElement>("#login-message");
 
   if (!form || !submitButton || !message) {
-    throw new Error("The iConi login form could not be initialized.");
+    throw new Error("The Tejoc login form could not be initialized.");
   }
 
   const setMessage = (text: string, kind: "error" | "success" = "error") => {
