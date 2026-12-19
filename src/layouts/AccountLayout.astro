@@ -2,6 +2,7 @@
 import PwaHead from "../components/PwaHead.astro";
 import PwaControls from "../components/PwaControls.astro";
 import ErrorBoundary from "../components/ErrorBoundary.astro";
+import BrandWordmark from "../components/BrandWordmark.astro";
 import AccountProtection from "../components/AccountProtection.astro";
 import GoogleAnalytics from "../components/GoogleAnalytics.astro";
 import SiteFooter from "../components/SiteFooter.astro";
@@ -41,7 +42,7 @@ const showAccountProtection = Astro.url.pathname !== "/login";
       <aside class="account-story">
         <a class="account-brand" href="/" aria-label={`${SITE_NAME} home`}>
           <img src="/icon.svg" width="38" height="38" alt="" />
-          <span>{SITE_NAME}</span>
+          <BrandWordmark />
         </a>
         <div class="account-story-copy">
           <span class="account-story-eyebrow">SOCIAL + ARCADE BY {SITE_NAME}</span>
@@ -69,7 +70,7 @@ const showAccountProtection = Astro.url.pathname !== "/login";
             <article class="account-post-preview">
               <div class="account-post-image">
                 <img src="/images/post-vibe.webp" width="720" height="720" alt="" />
-                <span>{SITE_NAME}</span>
+                <BrandWordmark />
               </div>
               <strong>Little moments, big energy ✨</strong>
               <div class="account-post-meta">

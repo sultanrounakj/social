@@ -6,8 +6,9 @@
       <stop offset="1" stop-color="#172657"/>
     </linearGradient>
     <linearGradient id="brand" x1="64" y1="61" x2="118" y2="115" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#60A5FA"/>
-      <stop offset="1" stop-color="#2563EB"/>
+      <stop stop-color="#4F6AF6"/>
+      <stop offset=".55" stop-color="#6156E8"/>
+      <stop offset="1" stop-color="#854BDA"/>
     </linearGradient>
     <linearGradient id="screen" x1="713" y1="88" x2="1097" y2="566" gradientUnits="userSpaceOnUse">
       <stop stop-color="#17284F"/>
@@ -46,11 +47,20 @@
   <circle cx="622" cy="530" r="1.5" fill="#fff" fill-opacity=".45"/>
   <circle cx="1128" cy="515" r="2" fill="#BFDBFE" fill-opacity=".6"/>
 
-  <rect x="70" y="63" width="54" height="54" rx="16" fill="url(#brand)"/>
-  <path d="m97 73 15 8.7v17.6L97 108l-15-8.7V81.7L97 73Z" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>
-  <path d="M97 90c-4-2.7-5.7-5.2-5.7-7.3 0-2.3 2.4-3.8 5.7-3.8s5.7 1.5 5.7 3.8c0 2.1-1.7 4.6-5.7 7.3Zm0 0c4 2.7 5.7 5.2 5.7 7.3 0 2.3-2.4 3.8-5.7 3.8s-5.7-1.5-5.7-3.8c0-2.1 1.7-4.6 5.7-7.3Z" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>
-  <circle cx="97" cy="90" r="2.2" fill="#FBBF24"/>
-  <text x="140" y="101" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="35" font-weight="700" letter-spacing="-.7">Tejoc</text>
+  <g transform="translate(70 63) scale(.10546875)">
+    <rect width="512" height="512" rx="128" fill="url(#brand)"/>
+    <path d="M153 98H359C392.1 98 419 124.9 419 158V283C419 316.1 392.1 343 359 343H286L226 397V343H153C119.9 343 93 316.1 93 283V158C93 124.9 119.9 98 153 98Z" fill="#FFFFFF" fill-opacity=".08" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round"/>
+    <path d="M238 190C220 177 198 187 196 206C194 226 211 242 233 252C251 260 271 251 276 232C281 214 269 198 252 190C247 188 242 188 238 190Z" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M274 263C294 250 316 261 319 281C323 302 307 321 284 329C262 337 242 324 241 304C240 285 254 270 274 263Z" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M256 118C245 133 238 142 238 153C238 165 246 173 256 173C266 173 274 165 274 153C274 142 267 133 256 118Z" fill="#FFC94A" stroke="#FFFFFF" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M249 153C249.5 148 252 143 256 138" stroke="#FFFFFF" stroke-opacity=".72" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <text x="140" y="101" fill="#fff" font-family="Avenir Next, Arial, sans-serif" font-size="35" font-weight="700" letter-spacing="-1.2">tej</text>
+  <g transform="translate(183 77) scale(.58)">
+    <path d="M29 6C20 2 11 5 6 13C0 23 5 35 15 38C25 41 36 34 38 24C40 16 36 9 30 6" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M30 6 33.5 2.5" stroke="#FFC94A" stroke-width="4.5" stroke-linecap="round"/>
+  </g>
+  <text x="211" y="101" fill="#fff" font-family="Avenir Next, Arial, sans-serif" font-size="35" font-weight="700" letter-spacing="-1.2">c</text>
   <text x="72" y="192" fill="#93C5FD" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" letter-spacing="2.5">YOUR NEXT SOCIAL SPACE</text>
 
   <text x="68" y="278" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="65" font-weight="700" letter-spacing="-2.5">A place for</text>
@@ -76,8 +86,14 @@
   <g filter="url(#shadow)">
     <rect x="681" y="78" width="456" height="480" rx="30" fill="url(#screen)" stroke="#FFFFFF" stroke-opacity=".18"/>
     <rect x="704" y="101" width="410" height="58" rx="17" fill="#FFFFFF" fill-opacity=".055"/>
-    <rect x="721" y="114" width="32" height="32" rx="10" fill="url(#brand)"/>
-    <path d="m737 119 9 5.2v10.6l-9 5.2-9-5.2v-10.6l9-5.2Z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+    <g transform="translate(721 114) scale(.0625)">
+      <rect width="512" height="512" rx="128" fill="url(#brand)"/>
+      <path d="M153 98H359C392.1 98 419 124.9 419 158V283C419 316.1 392.1 343 359 343H286L226 397V343H153C119.9 343 93 316.1 93 283V158C93 124.9 119.9 98 153 98Z" fill="#FFFFFF" fill-opacity=".08" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round"/>
+      <path d="M238 190C220 177 198 187 196 206C194 226 211 242 233 252C251 260 271 251 276 232C281 214 269 198 252 190C247 188 242 188 238 190Z" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M274 263C294 250 316 261 319 281C323 302 307 321 284 329C262 337 242 324 241 304C240 285 254 270 274 263Z" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M256 118C245 133 238 142 238 153C238 165 246 173 256 173C266 173 274 165 274 153C274 142 267 133 256 118Z" fill="#FFC94A" stroke="#FFFFFF" stroke-width="7" stroke-linejoin="round"/>
+      <path d="M249 153C249.5 148 252 143 256 138" stroke="#FFFFFF" stroke-opacity=".72" stroke-width="5" stroke-linecap="round"/>
+    </g>
     <text x="766" y="126" fill="#F8FAFC" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700">Your feed</text>
     <text x="766" y="144" fill="#9AA9C5" font-family="Arial, Helvetica, sans-serif" font-size="11">A little more you, every day</text>
     <circle cx="1081" cy="130" r="4" fill="#34D399"/>

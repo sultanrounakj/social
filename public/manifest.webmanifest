@@ -6,7 +6,7 @@
   "start_url": "https://tejoc.com/",
   "scope": "https://tejoc.com/",
   "display": "standalone",
-  "theme_color": "#2563EB",
+  "theme_color": "#5B5FE8",
   "background_color": "#F8FAFC",
   "icons": [
     {

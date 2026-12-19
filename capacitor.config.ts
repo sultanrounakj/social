@@ -5,6 +5,7 @@ const config: CapacitorConfig = {
   appName: "Tejoc",
   webDir: "dist/capacitor",
   server: {
+    hostname: "tejoc.com",
     url: "https://tejoc.com",
     cleartext: false,
     allowNavigation: ["tejoc.com", "www.tejoc.com"],

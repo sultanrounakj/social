@@ -3,6 +3,7 @@ import ErrorBoundary from "../components/ErrorBoundary.astro";
 import GoogleAnalytics from "../components/GoogleAnalytics.astro";
 import PwaControls from "../components/PwaControls.astro";
 import PwaHead from "../components/PwaHead.astro";
+import BrandWordmark from "../components/BrandWordmark.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import { SITE_NAME, SOCIAL_HANDLE } from "../config/site";
 
@@ -24,7 +25,7 @@ const {
   robots = "index, follow",
   ogTitle = `${title} | ${SITE_NAME}`,
   ogDescription = description,
-  ogImage = new URL("/og-iconi-banner.png", Astro.site).href,
+  ogImage = new URL("/og-tejoc-banner.png", Astro.site).href,
   ogUrl = new URL(Astro.url.pathname, Astro.site).href,
   ogType = "website",
   structuredData,
@@ -71,7 +72,7 @@ const structuredDataMarkup = structuredData
         <div class="publication-header-inner">
           <a class="publication-brand" href="/" aria-label={`${SITE_NAME} home`}>
             <img src="/icon.svg" width="36" height="36" alt="" />
-            <span>{SITE_NAME}</span>
+            <BrandWordmark />
           </a>
           <nav class="publication-nav" aria-label="Journal navigation">
             <a class="publication-journal-link" href="/blog">Journal</a>

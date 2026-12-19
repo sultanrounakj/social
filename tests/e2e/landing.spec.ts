@@ -10,6 +10,16 @@ test("tells Tejoc's story with product mockups and fits mobile screens", async (
 
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/");
+  await expect(page).toHaveTitle(/Tejoc/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://tejoc.com");
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    "https://tejoc.com/og-tejoc-banner.png",
+  );
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
+    "content",
+    "https://tejoc.com/og-tejoc-banner.png",
+  );
 
   await expect(page.locator(".signal-group")).toHaveCount(2);
   await expect(page.locator(".signal-track")).toHaveCSS("animation-name", "signal-scroll");

@@ -21,7 +21,7 @@ const description = blog?.meta_description ?? (hasLoadError
   ? "The Tejoc Journal is temporarily unavailable."
   : "This Tejoc Journal article could not be found.");
 const canonical = new URL(`/blog/${encodeURIComponent(slug)}`, Astro.site).href;
-const fallbackImage = new URL("/og-iconi-banner.png", Astro.site).href;
+const fallbackImage = new URL("/og-tejoc-banner.png", Astro.site).href;
 const cover = blog?.cover_image_url
   ? (() => {
       try {

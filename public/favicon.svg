@@ -1,13 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
-    <linearGradient id="iconiBlueGrad" x1="4" y1="2" x2="40" y2="42" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#3B82F6"/>
-      <stop offset="100%" stop-color="#1D4ED8"/>
+    <linearGradient id="tejocGradient" x1="52" y1="24" x2="462" y2="494" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4F6AF6"/>
+      <stop offset=".55" stop-color="#6156E8"/>
+      <stop offset="1" stop-color="#854BDA"/>
     </linearGradient>
+    <radialGradient id="tejocGlow" cx="0" cy="0" r="1" gradientTransform="matrix(0 286 -300 0 170 72)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
   </defs>
-  <rect x="2" y="2" width="40" height="40" rx="11" fill="url(#iconiBlueGrad)"/>
-  <path d="M12 6.5H19" stroke="white" stroke-opacity="0.45" stroke-width="2.2" stroke-linecap="round"/>
-  <path d="M22 10L32 15.8V28.2L22 34L12 28.2V15.8L22 10Z" stroke="white" stroke-width="2.3" stroke-linejoin="round"/>
-  <path d="M22 22C18.5 19.6 17 17.5 17 15.6C17 13.7 19.2 12.5 22 12.5C24.8 12.5 27 13.7 27 15.6C27 17.5 25.5 19.6 22 22ZM22 22C25.5 24.4 27 26.5 27 28.4C27 30.3 24.8 31.5 22 31.5C19.2 31.5 17 30.3 17 28.4C17 26.5 18.5 24.4 22 22Z" stroke="white" stroke-width="2.1" stroke-linejoin="round"/>
-  <circle cx="22" cy="22" r="2.2" fill="#F59E0B"/>
+  <rect width="512" height="512" rx="128" fill="url(#tejocGradient)"/>
+  <rect width="512" height="512" rx="128" fill="url(#tejocGlow)"/>
+  <path d="M153 98H359C392.1 98 419 124.9 419 158V283C419 316.1 392.1 343 359 343H286L226 397V343H153C119.9 343 93 316.1 93 283V158C93 124.9 119.9 98 153 98Z" fill="#FFFFFF" fill-opacity=".08" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M238 190C220 177 198 187 196 206C194 226 211 242 233 252C251 260 271 251 276 232C281 214 269 198 252 190C247 188 242 188 238 190Z" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M274 263C294 250 316 261 319 281C323 302 307 321 284 329C262 337 242 324 241 304C240 285 254 270 274 263Z" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M256 118C245 133 238 142 238 153C238 165 246 173 256 173C266 173 274 165 274 153C274 142 267 133 256 118Z" fill="#FFC94A" stroke="#FFFFFF" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M249 153C249.5 148 252 143 256 138" stroke="#FFFFFF" stroke-opacity=".72" stroke-width="5" stroke-linecap="round"/>
 </svg>

@@ -11,7 +11,7 @@ const description = profile
   ? profile.bio.trim().slice(0, 300) || `View ${profile.display_name}'s public Tejoc profile.`
   : "This public Tejoc profile is unavailable.";
 const canonical = new URL(`/member/${encodeURIComponent(handle)}`, Astro.site).href;
-const fallbackImage = new URL("/iconi-campus.jpg", Astro.site).href;
+const fallbackImage = new URL("/tejoc-campus.jpg", Astro.site).href;
 const image = profile?.avatar_url?.startsWith("https://") ? profile.avatar_url : fallbackImage;
 const schema = profile ? {
   "@context": "https://schema.org",

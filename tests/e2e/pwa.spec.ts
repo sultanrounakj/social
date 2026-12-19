@@ -1,5 +1,18 @@
 import { expect, test } from "@playwright/test";
 
+test("serves the Tejoc manifest on the canonical origin", async ({ page }) => {
+  await page.goto("/");
+  const response = await page.request.get("/manifest.webmanifest");
+
+  expect(response.ok()).toBe(true);
+  await expect(response.json()).resolves.toMatchObject({
+    name: "Tejoc",
+    short_name: "Tejoc",
+    start_url: "https://tejoc.com/",
+    scope: "https://tejoc.com/",
+  });
+});
+
 test("offers the browser install prompt to mobile visitors", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.clear();

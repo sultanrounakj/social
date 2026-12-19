@@ -8,7 +8,7 @@ export interface PageSeo {
   structuredData?: Record<string, unknown>;
 }
 
-const defaultImage = new URL("/iconi-campus.jpg", window.location.origin).href;
+const defaultImage = new URL("/tejoc-campus.jpg", window.location.origin).href;
 
 const setMetaContent = (selector: string, value: string) => {
   const element = document.head.querySelector<HTMLMetaElement>(selector);

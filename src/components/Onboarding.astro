@@ -1,5 +1,6 @@
 ---
 import { SITE_NAME } from "../config/site";
+import BrandWordmark from "./BrandWordmark.astro";
 ---
 
 <dialog id="onboarding-dialog" class="onboarding-dialog" aria-labelledby="onboarding-title">
@@ -7,7 +8,7 @@ import { SITE_NAME } from "../config/site";
     <header class="onboarding-topbar">
       <a class="onboarding-brand" href="/social" aria-label="Tejoc home">
         <img src="/icon.svg" width="32" height="32" alt="" />
-        <span>{SITE_NAME}</span>
+        <BrandWordmark />
       </a>
       <div class="onboarding-topbar-actions">
         <span class="onboarding-step-count" id="onboarding-step-count">01 / 04</span>

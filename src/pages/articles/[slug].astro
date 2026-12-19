@@ -17,7 +17,7 @@ if (!slug) throw new Error("An article URL is required.");
 const article = await getPublishedArticleBySlug(slug);
 const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL?.trim().replace(/\/$/, "");
 const anonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY?.trim();
-const defaultImage = new URL("/iconi-campus.jpg", Astro.site).href;
+const defaultImage = new URL("/tejoc-campus.jpg", Astro.site).href;
 let image = defaultImage;
 if (article?.cover_url && supabaseUrl && anonKey) {
   const encodedPath = article.cover_url.split("/").map(encodeURIComponent).join("/");
@@ -355,7 +355,7 @@ const schema = article
             "@type": "Article",
             headline: article.title,
             description,
-            image: coverImage.hidden ? new URL("/iconi-campus.jpg", window.location.origin).href : coverImage.src,
+            image: coverImage.hidden ? new URL("/tejoc-campus.jpg", window.location.origin).href : coverImage.src,
             ...(article.published_at ? { datePublished: article.published_at } : {}),
             author: {
               "@type": "Person",

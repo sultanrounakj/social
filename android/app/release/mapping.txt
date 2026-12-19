@@ -3,8 +3,8 @@
 # min_api: 26
 # common_typos_disable
 # {"id":"com.android.tools.r8.mapping","version":"2.2"}
-# pg_map_id: 09b2757179506b2f9ed50868d8af29abc615e277e4138ecadbd812f4505f3392
-# pg_map_hash: SHA-256 09b2757179506b2f9ed50868d8af29abc615e277e4138ecadbd812f4505f3392
+# pg_map_id: c2278bd251405aa399b09e47b03fbed8290c0a4ba0129b036211b681afefabdc
+# pg_map_hash: SHA-256 c2278bd251405aa399b09e47b03fbed8290c0a4ba0129b036211b681afefabdc
 android.app.AppComponentFactory -> android.app.AppComponentFactory:
 # {"id":"com.android.tools.r8.synthesized"}
     void <clinit>() -> <clinit>
@@ -2151,13 +2151,13 @@ androidx.activity.EdgeToEdge$$ExternalSyntheticLambda0 -> n9:
       # {"id":"com.android.tools.r8.residualsignature","signature":"Lul;"}
       # {"id":"com.android.tools.r8.synthesized"}
     androidx.activity.ComponentActivity androidx.activity.EdgeToEdge$$InternalSyntheticLambda$1$9a42e9363e5487e4fb51f7345e5f2ef903843261e9124d057e9fd4546d739cb8$0.f$3 -> d
-      # {"id":"com.android.tools.r8.residualsignature","signature":"Lin/iconi/app/MainActivity;"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Lcom/tejoc/app/MainActivity;"}
       # {"id":"com.android.tools.r8.synthesized"}
     android.view.View androidx.activity.EdgeToEdge$$InternalSyntheticLambda$1$9a42e9363e5487e4fb51f7345e5f2ef903843261e9124d057e9fd4546d739cb8$0.f$4 -> e
       # {"id":"com.android.tools.r8.synthesized"}
-    1:14:void EdgeToEdge$$ExternalSyntheticLambda0.<init>(EdgeToEdgeApi26,SystemBarStyle,SystemBarStyle,in.iconi.app.MainActivity,android.view.View):0:0 -> <init>
+    1:14:void EdgeToEdge$$ExternalSyntheticLambda0.<init>(EdgeToEdgeApi26,SystemBarStyle,SystemBarStyle,com.tejoc.app.MainActivity,android.view.View):0:0 -> <init>
       # {"id":"com.android.tools.r8.synthesized"}
-      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lq9;Lul;Lul;Lin/iconi/app/MainActivity;Landroid/view/View;)V"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lq9;Lul;Lul;Lcom/tejoc/app/MainActivity;Landroid/view/View;)V"}
     1:9:void androidx.activity.EdgeToEdge.enableEdgeToEdge$lambda$1(androidx.activity.EdgeToEdgeImpl,androidx.activity.SystemBarStyle,androidx.activity.SystemBarStyle,androidx.activity.ComponentActivity,android.view.View):104:104 -> run
       # {"id":"com.android.tools.r8.residualsignature","signature":"()V"}
     10:13:kotlin.jvm.functions.Function1 androidx.activity.SystemBarStyle.getDetectDarkMode$activity():137:137 -> run
@@ -5370,7 +5370,7 @@ androidx.appcompat.app.AppCompatActivity$1 -> c2:
     7:13:void androidx.savedstate.Recreator$SavedStateProvider.<init>(androidx.savedstate.SavedStateRegistry):78:78 -> <init>
     14:19:void androidx.savedstate.Recreator$SavedStateProvider.<init>(androidx.savedstate.SavedStateRegistry):81:81 -> <init>
     20:20:void <init>(androidx.appcompat.app.AppCompatActivity):115:115 -> <init>
-      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lin/iconi/app/MainActivity;)V"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lcom/tejoc/app/MainActivity;)V"}
     9:10:android.os.Bundle androidx.savedstate.Recreator$SavedStateProvider.saveState():102:102 -> a
     11:20:android.os.Bundle androidx.savedstate.Recreator$SavedStateProvider.saveState():118:118 -> a
     21:26:android.os.Bundle androidx.savedstate.Recreator$SavedStateProvider.saveState():85:85 -> a
@@ -5385,9 +5385,9 @@ androidx.appcompat.app.AppCompatActivity$1 -> c2:
 androidx.appcompat.app.AppCompatActivity$2 -> d2:
 # {"id":"sourceFile","fileName":"AppCompatActivity.java"}
     androidx.appcompat.app.AppCompatActivity this$0 -> a
-      # {"id":"com.android.tools.r8.residualsignature","signature":"Lin/iconi/app/MainActivity;"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Lcom/tejoc/app/MainActivity;"}
     1:6:void <init>(androidx.appcompat.app.AppCompatActivity):123:123 -> <init>
-      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lin/iconi/app/MainActivity;)V"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lcom/tejoc/app/MainActivity;)V"}
     1:6:void onContextAvailable(android.content.Context):126:126 -> a
       # {"id":"com.android.tools.r8.residualsignature","signature":"(Lw7;)V"}
     7:9:void onContextAvailable(android.content.Context):127:127 -> a
@@ -43675,7 +43675,7 @@ com.getcapacitor.Bridge -> w5:
     com.getcapacitor.CapConfig config -> a
       # {"id":"com.android.tools.r8.residualsignature","signature":"Ln6;"}
     androidx.appcompat.app.AppCompatActivity context -> b
-      # {"id":"com.android.tools.r8.residualsignature","signature":"Lin/iconi/app/MainActivity;"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Lcom/tejoc/app/MainActivity;"}
     com.getcapacitor.WebViewLocalServer localServer -> c
       # {"id":"com.android.tools.r8.residualsignature","signature":"Lro;"}
     java.lang.String localUrl -> d
@@ -43715,7 +43715,7 @@ com.getcapacitor.Bridge -> w5:
     java.util.List DISABLEABLE_PLUGINS -> y
     1:17:void <clinit>():82:82 -> <clinit>
     5:7:void <init>(androidx.appcompat.app.AppCompatActivity,com.getcapacitor.ServerPath,androidx.fragment.app.Fragment,android.webkit.WebView,java.util.List,java.util.List,com.getcapacitor.CapConfig):167:167 -> <init>
-      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lin/iconi/app/MainActivity;Landroid/webkit/WebView;Ljava/util/ArrayList;Ljava/util/ArrayList;)V"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lcom/tejoc/app/MainActivity;Landroid/webkit/WebView;Ljava/util/ArrayList;Ljava/util/ArrayList;)V"}
     8:14:void <init>(androidx.appcompat.app.AppCompatActivity,com.getcapacitor.ServerPath,androidx.fragment.app.Fragment,android.webkit.WebView,java.util.List,java.util.List,com.getcapacitor.CapConfig):110:110 -> <init>
     15:21:void <init>(androidx.appcompat.app.AppCompatActivity,com.getcapacitor.ServerPath,androidx.fragment.app.Fragment,android.webkit.WebView,java.util.List,java.util.List,com.getcapacitor.CapConfig):111:111 -> <init>
     22:28:void <init>(androidx.appcompat.app.AppCompatActivity,com.getcapacitor.ServerPath,androidx.fragment.app.Fragment,android.webkit.WebView,java.util.List,java.util.List,com.getcapacitor.CapConfig):112:112 -> <init>
@@ -44632,11 +44632,11 @@ com.getcapacitor.Bridge$Builder -> v5:
     java.util.List pluginInstances -> c
       # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/util/ArrayList;"}
     androidx.appcompat.app.AppCompatActivity activity -> d
-      # {"id":"com.android.tools.r8.residualsignature","signature":"Lin/iconi/app/MainActivity;"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Lcom/tejoc/app/MainActivity;"}
     java.util.List webViewListeners -> e
       # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/util/ArrayList;"}
     1:4:void <init>(androidx.appcompat.app.AppCompatActivity):1403:1403 -> <init>
-      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lin/iconi/app/MainActivity;)V"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lcom/tejoc/app/MainActivity;)V"}
     5:6:void <init>(androidx.appcompat.app.AppCompatActivity):1393:1393 -> <init>
     7:13:void <init>(androidx.appcompat.app.AppCompatActivity):1395:1395 -> <init>
     14:20:void <init>(androidx.appcompat.app.AppCompatActivity):1396:1396 -> <init>
@@ -46677,7 +46677,7 @@ com.getcapacitor.WebViewLocalServer -> ro:
     com.getcapacitor.Bridge bridge -> h
       # {"id":"com.android.tools.r8.residualsignature","signature":"Lw5;"}
     1:3:void <init>(android.content.Context,com.getcapacitor.Bridge,com.getcapacitor.JSInjector,java.util.ArrayList,boolean):137:137 -> <init>
-      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lin/iconi/app/MainActivity;Lw5;Lhe;Ljava/util/ArrayList;Z)V"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lcom/tejoc/app/MainActivity;Lw5;Lhe;Ljava/util/ArrayList;Z)V"}
     4:5:void <init>(android.content.Context,com.getcapacitor.Bridge,com.getcapacitor.JSInjector,java.util.ArrayList,boolean):138:138 -> <init>
     6:9:void com.getcapacitor.UriMatcher.<init>(java.lang.Object):32:32 -> <init>
     6:9:void <init>(android.content.Context,com.getcapacitor.Bridge,com.getcapacitor.JSInjector,java.util.ArrayList,boolean):138 -> <init>
@@ -48187,7 +48187,7 @@ com.getcapacitor.util.HostMask$Util -> R8$$REMOVED$$CLASS$$140:
 # {"id":"sourceFile","fileName":"HostMask.java"}
 com.getcapacitor.util.InternalUtils -> R8$$REMOVED$$CLASS$$141:
 # {"id":"sourceFile","fileName":"InternalUtils.java"}
-in.iconi.app.MainActivity -> in.iconi.app.MainActivity:
+com.tejoc.app.MainActivity -> com.tejoc.app.MainActivity:
 # {"id":"sourceFile","fileName":"MainActivity.java"}
     com.getcapacitor.Bridge com.getcapacitor.BridgeActivity.bridge -> A
       # {"id":"com.android.tools.r8.residualsignature","signature":"Lw5;"}
@@ -54201,7 +54201,7 @@ org.chromium.support_lib_boundary.util.BoundaryInterfaceReflectionUtil -> o5:
     120:128:java.lang.Class kotlin.jvm.JvmClassMappingKt.getJavaObjectType(kotlin.reflect.KClass):62:62 -> o
     129:132:java.lang.Class kotlin.jvm.JvmClassMappingKt.getJavaObjectType(kotlin.reflect.KClass):70:70 -> o
     1:5:java.lang.String com.getcapacitor.JSExport.getMiscFileJS(java.util.ArrayList,android.content.Context):36:36 -> p
-      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/util/ArrayList;Lin/iconi/app/MainActivity;)Ljava/lang/String;"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/util/ArrayList;Lcom/tejoc/app/MainActivity;)Ljava/lang/String;"}
     6:20:java.lang.String com.getcapacitor.JSExport.getMiscFileJS(java.util.ArrayList,android.content.Context):38:38 -> p
     21:45:java.lang.String com.getcapacitor.JSExport.getMiscFileJS(java.util.ArrayList,android.content.Context):40:40 -> p
     46:49:java.lang.String com.getcapacitor.JSExport.getMiscFileJS(java.util.ArrayList,android.content.Context):41:41 -> p
@@ -54369,7 +54369,7 @@ org.chromium.support_lib_boundary.util.BoundaryInterfaceReflectionUtil -> o5:
     47:51:boolean com.getcapacitor.util.PermissionHelper.hasDefinedPermission(android.content.Context,java.lang.String):46:46 -> x
     52:61:boolean com.getcapacitor.util.PermissionHelper.hasDefinedPermission(android.content.Context,java.lang.String):47:47 -> x
     1:7:boolean com.getcapacitor.util.PermissionHelper.hasPermissions(android.content.Context,java.lang.String[]):26:26 -> y
-      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lin/iconi/app/MainActivity;[Ljava/lang/String;)Z"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lcom/tejoc/app/MainActivity;[Ljava/lang/String;)Z"}
     8:19:boolean com.getcapacitor.util.PermissionHelper.hasPermissions(android.content.Context,java.lang.String[]):27:27 -> y
     1:15:java.lang.Class com.getcapacitor.plugin.util.HttpRequestHandler.findSSLPinningClass():468:468 -> z
     1:15:java.lang.Boolean com.getcapacitor.plugin.util.HttpRequestHandler.isDomainExcludedFromSSL(com.getcapacitor.Bridge,java.net.URL):456 -> z

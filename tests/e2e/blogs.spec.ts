@@ -72,6 +72,15 @@ test("published blog routes are public and use the standalone publication layout
   await expect(page).not.toHaveURL(/\/login/);
   await expect(page.locator(".publication-header")).toBeVisible();
   await expect(page.locator(".feed-sidebar-left, .feed-sidebar-right")).toHaveCount(0);
+  await expect(page).toHaveTitle(/Tejoc/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://tejoc.com/blog/public-access-check",
+  );
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    "https://tejoc.com/og-tejoc-banner.png",
+  );
 });
 
 test("denies regular users access to blog management without loading articles", async ({ page }) => {

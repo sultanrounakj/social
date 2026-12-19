@@ -4,13 +4,14 @@ import GoogleAnalytics from "../components/GoogleAnalytics.astro";
 import PwaControls from "../components/PwaControls.astro";
 import AccountProtection from "../components/AccountProtection.astro";
 import SiteFooter from "../components/SiteFooter.astro";
+import BrandWordmark from "../components/BrandWordmark.astro";
 import { COMPANY_NAME, FOUNDER_NAME, SITE_NAME, SITE_TAGLINE, SITE_URL, SOCIAL_HANDLE } from "../config/site";
 
 const title = `${SITE_TAGLINE} | ${SITE_NAME}`;
 const description =
   `Anonymous Tea Room confessions, playful Roast & Toast, and private vanish voice notes. Join ${SITE_NAME}, the next-gen social space for Gen-Z.`;
 const canonical = SITE_URL;
-const socialPreview = new URL("/og-iconi-banner.png", canonical).href;
+const socialPreview = new URL("/og-tejoc-banner.png", canonical).href;
 
 const organizationSchema = {
   "@context": "https://schema.org",
@@ -66,7 +67,7 @@ const websiteSchema = {
     <header class="site-header">
       <a class="brand" href="#top" aria-label={`${SITE_NAME} home`}>
         <img src="/icon.svg" width="36" height="36" alt="" />
-        <span>{SITE_NAME}</span>
+        <BrandWordmark />
       </a>
       <button
         class="menu-toggle"
@@ -117,7 +118,7 @@ const websiteSchema = {
             <div class="hero-product">
               <div class="product-window">
                 <div class="product-topbar">
-                  <span class="product-brand"><img src="/icon.svg" width="24" height="24" alt="" /> {SITE_NAME}</span>
+                  <span class="product-brand"><img src="/icon.svg" width="24" height="24" alt="" /> <BrandWordmark /></span>
                   <span class="product-search"><b>⌕</b> Find your people, ideas, and more</span>
                   <span class="product-avatar">K</span>
                 </div>
