@@ -564,6 +564,32 @@ summary:focus-visible, [tabindex]:not([tabindex="-1"]):focus-visible {
 .feed-aside-card p { margin: 0; color: #626879; font-size: 9px; line-height: 1.75; }
 .feed-aside-note { display: flex; align-items: flex-start; gap: 9px; padding: 11px; border-radius: 10px; background: #f5f6ff; color: #747a8d; font-size: 8px; line-height: 1.6; }
 .feed-aside-note span { color: #4f5cdc; font-size: 13px; }
+.invite-card { display: grid; gap: 11px; border-color: #e2e2ff; background: linear-gradient(145deg, #fff 20%, #f5f5ff); }
+.invite-card[hidden] { display: none !important; }
+.invite-card-heading { display: flex; align-items: center; gap: 10px; }
+.invite-card-heading h2 { margin: 0 0 3px; color: #262940; font: 800 15px "Bricolage Grotesque", sans-serif; }
+.invite-card-heading p { margin: 0; color: #666b80; font-size: 11px; line-height: 1.45; }
+.invite-card-mark { display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center; border-radius: 12px; background: #5b5ef4; color: #fff; font-size: 19px; font-weight: 800; }
+.invite-card .invite-link { width: 100%; min-width: 0; min-height: 38px; padding: 0 10px; border: 1px solid #e4e5f4; border-radius: 9px; background: #fff; color: #4d5068; font: 600 11px/1.4 "Inter", sans-serif; }
+.invite-card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.invite-card-actions button { min-height: 36px; padding: 0 10px; border: 1px solid #5b5ef4; border-radius: 9px; background: #5b5ef4; color: #fff; cursor: pointer; font: 700 11px "Inter", sans-serif; }
+.invite-card-actions .invite-share-button { background: #fff; color: #5053df; }
+.invite-friends-count { margin: 0; color: #363a50; font-size: 12px; font-weight: 800; }
+.invite-card-status { min-height: 0; margin: -5px 0 0; color: #4d50dc; font-size: 11px; }
+.invite-card-status:empty { display: none; }
+.invite-tracking-note { margin: 0; padding-top: 9px; border-top: 1px solid #e8e8f5; color: #74788a; font-size: 10px; line-height: 1.5; }
+.referral-admin-panel { display: grid; gap: 16px; }
+.referral-admin-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.referral-admin-header h2 { margin: 0; color: #24283b; font: 800 20px "Bricolage Grotesque", sans-serif; }
+.referral-admin-header p { margin: 5px 0 0; color: #70768a; font-size: 13px; }
+.referral-admin-table-wrap { width: 100%; overflow-x: auto; }
+.referral-admin-table { width: 100%; border-collapse: collapse; text-align: left; }
+.referral-admin-table th, .referral-admin-table td { padding: 12px 10px; border-bottom: 1px solid #eceef4; color: #464b5f; font-size: 12px; white-space: nowrap; }
+.referral-admin-table th { color: #73788a; font-size: 11px; font-weight: 800; }
+.referral-admin-table td:first-child { display: grid; gap: 3px; white-space: normal; }
+.referral-admin-table td:first-child span { color: #73788a; font-size: 11px; }
+.referral-admin-table code { color: #5457e7; font-weight: 800; }
+.referral-admin-empty { padding-block: 26px !important; color: #74788a !important; text-align: center; }
 .social-footer { display: flex; justify-content: space-between; gap: 15px; padding: 18px max(24px, calc((100vw - 1060px) / 2)); border-top: 1px solid #ffffff1a; background: var(--iconi-navy); color: #a3a8ba; font-size: 8px; }
 .social-footer a { color: var(--iconi-lime); font-weight: 700; }
 

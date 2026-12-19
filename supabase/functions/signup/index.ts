@@ -71,12 +71,30 @@ Deno.serve(async (request) => {
   if (typeof body.emailRedirectTo !== "string" || !body.emailRedirectTo) {
     return jsonResponse(400, { message: "The email confirmation link is missing. Please refresh and try again." });
   }
+  if (
+    body.referralCode !== undefined
+    && body.referralCode !== null
+    && typeof body.referralCode !== "string"
+  ) {
+    return jsonResponse(400, { message: "The invite code is not valid." });
+  }
+  if (
+    body.source !== undefined
+    && body.source !== "web"
+    && body.source !== "apk"
+  ) {
+    return jsonResponse(400, { message: "The sign-up source is not valid." });
+  }
 
   const fullName = body.fullName.trim();
   const username = body.username.trim().toLowerCase();
   const email = body.email.trim().toLowerCase();
   const password = body.password;
   const interests = body.interests;
+  const referralCode = typeof body.referralCode === "string"
+    ? body.referralCode.trim().toUpperCase()
+    : "";
+  const source = body.source === "apk" ? "apk" : "web";
   if (fullName.length < 2 || fullName.length > 80) {
     return jsonResponse(400, { message: "Your name must be between 2 and 80 characters." });
   }
@@ -91,6 +109,9 @@ Deno.serve(async (request) => {
   }
   if (password.length > 256) {
     return jsonResponse(400, { message: "Your password must be no more than 256 characters." });
+  }
+  if (referralCode && !/^[A-Z0-9_-]{3,20}$/.test(referralCode)) {
+    return jsonResponse(400, { message: "The invite code must be 3–20 letters, numbers, underscores, or hyphens." });
   }
   if (interests.length > 5) {
     return jsonResponse(400, { message: "Choose no more than five interests." });
@@ -158,7 +179,25 @@ Deno.serve(async (request) => {
       }
       return jsonResponse(400, { message: error.message });
     }
-    return jsonResponse(200, { user: data.user, session: data.session });
+
+    let referralTrackingUnavailable = false;
+    if (data.user && data.user.identities?.length !== 0 && referralCode) {
+      const { error: referralError } = await adminClient.rpc("create_referral_for_signup", {
+        p_referee_id: data.user.id,
+        p_referral_code: referralCode,
+        p_source: source,
+      });
+      if (referralError) {
+        console.error("Could not record signup referral attribution:", referralError.message);
+        referralTrackingUnavailable = true;
+      }
+    }
+
+    return jsonResponse(200, {
+      user: data.user,
+      session: data.session,
+      referralTrackingUnavailable,
+    });
   } catch (error) {
     console.error(
       "Sign-up failed:",

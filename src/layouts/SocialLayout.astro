@@ -8,6 +8,7 @@ import Avatar from "../components/Avatar.astro";
 import BrandWordmark from "../components/BrandWordmark.astro";
 import GoogleAnalytics from "../components/GoogleAnalytics.astro";
 import SiteFooter from "../components/SiteFooter.astro";
+import InviteCard from "../components/InviteCard.astro";
 import { SITE_NAME, SOCIAL_HANDLE } from "../config/site";
 
 interface Props {
@@ -73,6 +74,7 @@ const pathActivePage: Record<string, NonNullable<Props["activePage"]>> = {
   "/admin/analytics": "admin",
   "/admin/blogs": "admin",
   "/admin/user-activity": "admin",
+  "/admin/referrals": "admin",
 };
 const selectedPage = activePage === "none"
   ? pathActivePage[Astro.url.pathname]
@@ -230,6 +232,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
                 <a id="admin-analytics-link" href="/admin/analytics" aria-current={isActivePage("admin") && Astro.url.pathname === "/admin/analytics" ? "page" : undefined} hidden>Analytics</a>
                 <a id="admin-blogs-link" href="/admin/blogs" aria-current={isActivePage("admin") && Astro.url.pathname === "/admin/blogs" ? "page" : undefined} hidden>Blog engine</a>
                 <a id="admin-user-activity-link" href="/admin/user-activity" aria-current={isActivePage("admin") && Astro.url.pathname === "/admin/user-activity" ? "page" : undefined} hidden>User activity</a>
+                <a id="admin-referrals-link" href="/admin/referrals" aria-current={isActivePage("admin") && Astro.url.pathname === "/admin/referrals" ? "page" : undefined} hidden>Referral report</a>
               </section>
             </div>
           </details>
@@ -306,6 +309,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
             <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="m13 13 4 4"></path></svg>
           </button>
         </form>
+        <InviteCard />
         <section class="feed-aside-card feed-widget">
           <div class="feed-widget-heading">
             <h2>Trends for you</h2>
@@ -399,6 +403,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
   const adminAnalyticsLink = document.querySelector<HTMLAnchorElement>("#admin-analytics-link");
   const adminBlogsLink = document.querySelector<HTMLAnchorElement>("#admin-blogs-link");
   const adminUserActivityLink = document.querySelector<HTMLAnchorElement>("#admin-user-activity-link");
+  const adminReferralsLink = document.querySelector<HTMLAnchorElement>("#admin-referrals-link");
   const feedAdminTools = document.querySelector<HTMLElement>("#feed-admin-tools");
   const leftSidebar = document.querySelector<HTMLElement>("#feed-sidebar-left");
   const mobileMenuButton = document.querySelector<HTMLButtonElement>("#feed-mobile-menu-button");
@@ -417,7 +422,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
     !badge || !notificationBadge || !messageBadge || !liveStatus || !xpLevelToast ||
     !accountXp || !accountXpBar || !accountXpFill ||
     !adminReportsLink || !adminAuditLink || !adminVerifyLink || !adminAIUsageLink || !adminHealthLink ||
-    !adminAnalyticsLink || !adminBlogsLink || !adminUserActivityLink ||
+    !adminAnalyticsLink || !adminBlogsLink || !adminUserActivityLink || !adminReferralsLink ||
     !leftSidebar || !mobileMenuButton || !mobileMenuCloseButton || !mobileMenuBackdrop ||
     !accountName || !accountHandle || accountAvatars.length === 0
   ) {
@@ -746,6 +751,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
         adminAnalyticsLink.hidden = isAdmin !== true;
         adminBlogsLink.hidden = isAdmin !== true;
         adminUserActivityLink.hidden = isAdmin !== true;
+        adminReferralsLink.hidden = isAdmin !== true;
         if (feedAdminTools) feedAdminTools.hidden = isAdmin !== true;
       };
 

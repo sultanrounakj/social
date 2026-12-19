@@ -20,6 +20,18 @@ export const onRequest = defineMiddleware(async ({ cookies, locals, request }, n
     Object.assign(responseHeaders, headers);
   });
 
+  if (locals.supabase) {
+    const { data: sessionData, error: sessionError } = await locals.supabase.auth.getSession();
+    if (sessionError) {
+      console.error("Could not read the request session for activity tracking:", sessionError);
+    } else if (sessionData.session?.user) {
+      const { error: activityError } = await locals.supabase.rpc("touch_profile_activity");
+      if (activityError) {
+        console.warn("Could not update profile activity for this request:", activityError);
+      }
+    }
+  }
+
   const response = await next();
   for (const [name, value] of Object.entries(responseHeaders)) {
     response.headers.set(name, value);

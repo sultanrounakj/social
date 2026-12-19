@@ -1,0 +1,122 @@
+---
+import SocialLayout from "../../layouts/SocialLayout.astro";
+import {
+  parseReferralReport,
+  summarizeReferrals,
+  type ReferralSummary,
+} from "../../lib/referral-report";
+
+let accessMessage = "";
+let accessAllowed = false;
+let summaries: ReferralSummary[] = [];
+
+const client = Astro.locals.supabase;
+if (!client) {
+  Astro.response.status = 503;
+  accessMessage = "Referral reporting is unavailable because Supabase is not configured.";
+} else {
+  const { data: sessionData, error: sessionError } = await client.auth.getSession();
+  if (sessionError) {
+    console.error("Could not read the session for the referral report:", sessionError);
+    Astro.response.status = 503;
+    accessMessage = "Could not verify administrator access right now.";
+  } else if (!sessionData.session) {
+    return Astro.redirect("/login?next=%2Fadmin%2Freferrals");
+  } else {
+    const { data: userData, error: userError } = await client.auth.getUser();
+    if (userError) {
+      console.error("Could not verify access to the referral report:", userError);
+      Astro.response.status = 503;
+      accessMessage = "Could not verify administrator access right now.";
+    } else if (!userData.user) {
+      return Astro.redirect("/login?next=%2Fadmin%2Freferrals");
+    } else {
+      const { data: isAdmin, error: adminError } = await client.rpc("is_admin");
+      if (adminError) {
+        console.error("Could not check admin access to the referral report:", adminError);
+        Astro.response.status = 503;
+        accessMessage = "Could not verify administrator access right now.";
+      } else if (isAdmin !== true) {
+        Astro.response.status = 403;
+        accessMessage = "Administrator access is required to view referral analytics.";
+      } else {
+        const { data, error: reportError } = await client.rpc("get_admin_referral_report");
+        if (reportError) {
+          console.error("Could not load the admin referral report:", reportError);
+          Astro.response.status = 503;
+          accessMessage = "Could not load referral analytics right now.";
+        } else {
+          try {
+            summaries = summarizeReferrals(parseReferralReport(data));
+            accessAllowed = true;
+          } catch (error) {
+            console.error("The admin referral report returned invalid data:", error);
+            Astro.response.status = 500;
+            accessMessage = "The referral report returned data in an unexpected format.";
+          }
+        }
+      }
+    }
+  }
+}
+
+const formatDate = (value: string) =>
+  new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" })
+    .format(new Date(value));
+---
+
+<SocialLayout
+  title="Referral analytics"
+  description="Review Tejoc invite link signups."
+  activePage="admin"
+>
+  <main class="social-main">
+    <section class="social-intro" aria-labelledby="admin-referrals-heading">
+      <p class="social-kicker">Tejoc administration</p>
+      <h1 id="admin-referrals-heading">Referral analytics.</h1>
+      <p>See how people are finding their way into the community.</p>
+    </section>
+    {accessAllowed ? (
+      <section class="feed-card referral-admin-panel" aria-label="Referral report">
+        <div class="referral-admin-header">
+          <div>
+            <h2>Invites by community member</h2>
+            <p>Signup source is shown for each invite.</p>
+          </div>
+          <a class="primary-button" href="/api/admin/referrals.csv">Download CSV</a>
+        </div>
+        <div class="referral-admin-table-wrap">
+          <table class="referral-admin-table">
+            <thead>
+              <tr>
+                <th scope="col">Referrer</th>
+                <th scope="col">Code</th>
+                <th scope="col">Total invites</th>
+                <th scope="col">Web / APK</th>
+                <th scope="col">Latest invite</th>
+              </tr>
+            </thead>
+            <tbody>
+              {summaries.length ? summaries.map((summary) => (
+                <tr>
+                  <td>
+                    <strong>{summary.referrer_name || "Tejoc member"}</strong>
+                    <span>{summary.referrer_email || "Email unavailable"}</span>
+                  </td>
+                  <td><code>{summary.referrer_code}</code></td>
+                  <td>{summary.total}</td>
+                  <td>{summary.web} / {summary.apk}</td>
+                  <td><time datetime={summary.latest_invite_at}>{formatDate(summary.latest_invite_at)}</time></td>
+                </tr>
+              )) : (
+                <tr><td class="referral-admin-empty" colspan="5">No invite signups yet.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    ) : (
+      <p class="feed-status" role="status">{accessMessage}</p>
+    )}
+  </main>
+</SocialLayout>

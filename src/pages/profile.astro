@@ -1,6 +1,7 @@
 ---
 import SocialLayout from "../layouts/SocialLayout.astro";
 import Avatar from "../components/Avatar.astro";
+import InviteCard from "../components/InviteCard.astro";
 ---
 
 <SocialLayout
@@ -24,6 +25,8 @@ import Avatar from "../components/Avatar.astro";
       <a id="profile-view-member" class="secondary-button" href="/member" hidden>View your visual profile</a>
       <a class="secondary-button" href="/settings/profile">Edit Experience, Education &amp; Skills</a>
     </section>
+
+    <InviteCard />
 
     <section class="feed-card profile-achievements" aria-labelledby="profile-achievements-heading">
       <div class="profile-achievements-heading">

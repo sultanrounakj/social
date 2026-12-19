@@ -40,6 +40,10 @@ const nextPath = "/social";
         <label for="signup-email">Email address</label>
         <input id="signup-email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required />
       </div>
+      <div class="field">
+        <label for="signup-invite-code">Invite code <span>(optional)</span></label>
+        <input id="signup-invite-code" name="referralCode" type="text" autocomplete="off" maxlength="20" pattern="[A-Za-z0-9_-]{3,20}" placeholder="Enter a code if you have one" />
+      </div>
       <div class="password-pair">
         <div class="field">
           <label for="signup-password">Password</label>
@@ -84,9 +88,11 @@ const nextPath = "/social";
 </AccountLayout>
 
 <script>
+  import { Capacitor } from "@capacitor/core";
   import type { Session, User } from "@supabase/supabase-js";
   import { supabase } from "../lib/supabase";
   import { ensureProfileForUser, ProfileSetupError } from "../lib/profile";
+  import { captureReferralCode, normalizeReferralCode } from "../lib/referrals";
   import { getSafeNextPath } from "../lib/auth-redirect";
   import { edgeFunctionMessage, edgeFunctionResponse, rateLimitMessage } from "../lib/edge-function";
 
@@ -101,11 +107,13 @@ const nextPath = "/social";
   const profileIndicator = document.querySelector<HTMLSpanElement>("#step-profile");
   const interestsIndicator = document.querySelector<HTMLSpanElement>("#step-interests");
   const interestCount = document.querySelector<HTMLParagraphElement>("#interest-count");
+  const inviteCodeInput = document.querySelector<HTMLInputElement>("#signup-invite-code");
   const mobileSignupMedia = window.matchMedia("(max-width: 600px)");
 
   if (
     !form || !profileStep || !interestsStep || !continueButton || !backButton ||
     !submitButton || !message || !stepper || !profileIndicator || !interestsIndicator || !interestCount
+    || !inviteCodeInput
   ) {
     throw new Error("The Tejoc sign-up form could not be initialized.");
   }
@@ -113,6 +121,10 @@ const nextPath = "/social";
     new URLSearchParams(window.location.search).get("next"),
     window.location.origin,
   );
+  inviteCodeInput.value = captureReferralCode() ?? "";
+  inviteCodeInput.addEventListener("input", () => {
+    inviteCodeInput.value = inviteCodeInput.value.toUpperCase();
+  });
 
   const setMessage = (text: string, kind: "error" | "success" = "error") => {
     message.textContent = text;
@@ -214,6 +226,14 @@ const nextPath = "/social";
 
     if (mobileSignupMedia.matches && !validateProfile()) return;
 
+    const enteredReferralCode = inviteCodeInput.value.trim();
+    const referralCode = normalizeReferralCode(enteredReferralCode);
+    if (enteredReferralCode && !referralCode) {
+      setMessage("Invite codes use 3–20 letters, numbers, underscores, or hyphens.");
+      inviteCodeInput.focus();
+      return;
+    }
+
     if (!supabase) {
       setMessage("Sign-up is not connected yet. Your details were not sent or saved. Add the Supabase URL and public anon key to this project’s .env file to enable accounts.");
       return;
@@ -252,6 +272,8 @@ const nextPath = "/social";
         password: password.value,
         privateProfile: privateProfile.checked,
         interests,
+        referralCode,
+        source: Capacitor.isNativePlatform() ? "apk" : "web",
         emailRedirectTo: new URL(
           `/login?confirmed=1&next=${encodeURIComponent(nextPath)}`,
           window.location.origin,
@@ -263,12 +285,14 @@ const nextPath = "/social";
           ...payload,
           email: maskEmail(payload.email),
           password: payload.password ? "[REDACTED]" : "",
+          referralCode: payload.referralCode ? "[REDACTED]" : null,
         });
       }
 
       const { data, error } = await supabase.functions.invoke<{
         user: User | null;
         session: Session | null;
+        referralTrackingUnavailable?: boolean;
       }>("signup", {
         body: payload,
       });
@@ -302,6 +326,9 @@ const nextPath = "/social";
       accountCreated = true;
 
       if (data.session) {
+        if (data.referralTrackingUnavailable) {
+          console.error("The account was created, but invite tracking could not be saved.");
+        }
         const { error: sessionError } = await supabase.auth.setSession({
           access_token: data.session.access_token,
           refresh_token: data.session.refresh_token,
@@ -318,12 +345,13 @@ const nextPath = "/social";
       form.reset();
       interestCount.textContent = "0 of 5 selected";
       showProfile();
-      setMessage(
-        data.session
-          ? "Account created. The Tejoc community workspace is not connected in this build yet."
-          : "Account request received. Check your email to confirm your address, then log in.",
-        "success",
-      );
+      const confirmationMessage = data.session
+        ? "Account created. The Tejoc community workspace is not connected in this build yet."
+        : "Account request received. Check your email to confirm your address, then log in.";
+      const referralMessage = data.referralTrackingUnavailable
+        ? " Invite tracking could not be saved for this signup."
+        : "";
+      setMessage(`${confirmationMessage}${referralMessage}`, "success");
     } catch (error) {
       if (error instanceof ProfileSetupError) {
         setMessage("Your account was created, but its profile could not be prepared. Please try logging in again.");

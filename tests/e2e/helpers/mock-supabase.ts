@@ -641,6 +641,7 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
           id: user.id,
           full_name: user.user_metadata.full_name,
           username: state.username,
+          referral_code: "TEJOC123",
           avatar_url: state.avatarUrl,
           bio: "",
           is_private: false,

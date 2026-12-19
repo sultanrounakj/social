@@ -1,0 +1,138 @@
+<section
+  class="feed-aside-card invite-card"
+  data-invite-card
+  aria-label="Invite friends"
+  hidden
+>
+  <div class="invite-card-heading">
+    <span class="invite-card-mark" aria-hidden="true">↗</span>
+    <div>
+      <h2>Invite friends</h2>
+      <p>Your people. Your private little corner.</p>
+    </div>
+  </div>
+  <input class="invite-link" type="text" aria-label="Your invite link" readonly value="" />
+  <div class="invite-card-actions">
+    <button class="invite-copy-button" type="button" data-invite-copy>Copy link</button>
+    <button class="invite-share-button" type="button" data-invite-share>Share</button>
+  </div>
+  <p class="invite-friends-count" data-invite-count>Friends joined: —</p>
+  <p class="invite-card-status" data-invite-status role="status" aria-live="polite"></p>
+  <p class="invite-tracking-note">Invite tracking helps us understand growth. No rewards are currently offered.</p>
+</section>
+
+<script>
+  import { Capacitor } from "@capacitor/core";
+  import { SITE_URL } from "../config/site";
+  import { supabase } from "../lib/supabase";
+
+  const cards = document.querySelectorAll<HTMLElement>("[data-invite-card]");
+
+  if (cards.length && supabase) {
+    void (async () => {
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError) {
+        console.error("Could not check the signed-in user for invite sharing:", userError);
+        return;
+      }
+      if (!userData.user) return;
+
+      const [profileResult, referralResult] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("referral_code")
+          .eq("id", userData.user.id)
+          .maybeSingle(),
+        supabase
+          .from("referrals")
+          .select("id", { count: "exact", head: true })
+          .eq("referrer_id", userData.user.id),
+      ]);
+
+      if (profileResult.error) {
+        console.error("Could not load the invite code:", profileResult.error);
+        return;
+      }
+      if (!profileResult.data?.referral_code) {
+        console.error("The signed-in profile has no invite code.");
+        return;
+      }
+
+      const cardsWithStatus = Array.from(cards, (card) => ({
+        card,
+        status: card.querySelector<HTMLElement>("[data-invite-status]"),
+      }));
+      const code = profileResult.data.referral_code;
+      for (const { card } of cardsWithStatus) {
+        const heading = card.querySelector<HTMLElement>(".invite-card-heading h2");
+        const linkInput = card.querySelector<HTMLInputElement>(".invite-link");
+        const count = card.querySelector<HTMLElement>("[data-invite-count]");
+        if (!heading || !linkInput || !count) {
+          throw new Error("An invite card is missing its link or count element.");
+        }
+
+        if (Capacitor.isNativePlatform()) heading.textContent = "Bring your people";
+        const inviteUrl = new URL("/signup", SITE_URL);
+        inviteUrl.searchParams.set("ref", code);
+        linkInput.value = inviteUrl.href;
+        count.textContent = referralResult.error
+          ? "Friends joined: unavailable"
+          : `Friends joined: ${new Intl.NumberFormat("en-IN").format(referralResult.count ?? 0)}`;
+        card.hidden = false;
+      }
+
+      if (referralResult.error) {
+        console.error("Could not load the joined-friends count:", referralResult.error);
+      }
+
+      for (const { card, status } of cardsWithStatus) {
+        const linkInput = card.querySelector<HTMLInputElement>(".invite-link");
+        const copyButton = card.querySelector<HTMLButtonElement>("[data-invite-copy]");
+        const shareButton = card.querySelector<HTMLButtonElement>("[data-invite-share]");
+        if (!linkInput || !copyButton || !shareButton || !status) {
+          throw new Error("An invite card is missing an action or status element.");
+        }
+
+        copyButton.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(linkInput.value);
+            status.textContent = "Link copied";
+          } catch (error) {
+            console.error("Could not copy the invite link:", error);
+            status.textContent = "Could not copy the link. Select it to copy manually.";
+          }
+        });
+
+        shareButton.addEventListener("click", async () => {
+          const shareData = {
+            title: "Join me on Tejoc",
+            text: "Your people. Your private little corner.",
+            url: linkInput.value,
+          };
+
+          try {
+            if (navigator.share) {
+              await navigator.share(shareData);
+              status.textContent = "Invite shared";
+              return;
+            }
+
+            const message = `${shareData.text} ${shareData.url}`;
+            window.open(
+              `https://wa.me/?text=${encodeURIComponent(message)}`,
+              "_blank",
+              "noopener,noreferrer",
+            );
+            status.textContent = "Opening WhatsApp";
+          } catch (error) {
+            if (error instanceof DOMException && error.name === "AbortError") return;
+            console.error("Could not share the invite link:", error);
+            status.textContent = "Could not share the link. Copy it instead.";
+          }
+        });
+      }
+    })().catch((error: unknown) => {
+      console.error("Could not initialize invite sharing:", error);
+    });
+  }
+</script>
