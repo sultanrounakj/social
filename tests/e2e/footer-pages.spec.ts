@@ -49,6 +49,41 @@ test("publishes complete legal and account deletion routes", async ({ page }) =>
   expect(aliasResponse.headers().location).toBe("/delete-account");
 });
 
+test("uses a consistent responsive layout on all public information pages", async ({ page }) => {
+  const routes = [
+    { path: "/delete-account", heading: "Delete your account" },
+    { path: "/community-guidelines", heading: "Community Guidelines" },
+    { path: "/privacy", heading: "Privacy Policy" },
+    { path: "/terms", heading: "Terms of Use" },
+    { path: "/support", heading: "Support" },
+  ];
+
+  for (const route of routes) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const response = await page.goto(route.path, { waitUntil: "domcontentloaded" });
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(route.heading);
+    await expect(page.locator(".site-header")).toBeVisible();
+    await expect(page.locator(".info-hero")).toBeVisible();
+    await expect(page.locator(".info-card")).toBeVisible();
+    await expect(page.locator(".navigation .nav-cta")).toBeVisible();
+    const shell = await page.locator(".info-shell").boundingBox();
+    if (!shell) throw new Error("The information page layout bounds could not be measured.");
+    expect(shell.width).toBeLessThanOrEqual(1120);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator("#public-menu-toggle")).toBeVisible();
+    await expect(page.locator(".info-hero")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  }
+
+  await page.goto("/delete-account");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator("#public-menu-toggle").click();
+  await expect(page.locator("#public-menu-toggle")).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#primary-navigation .nav-cta")).toBeVisible();
+});
+
 test("keeps the footer in one desktop row and wraps cleanly at 320px", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");

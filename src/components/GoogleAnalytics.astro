@@ -1,8 +1,8 @@
 ---
-import { GTM_CONTAINER_ID, SITE_NAME } from "../config/site";
+import { GTM_CONTAINER_ID } from "../config/site";
 ---
 
-<script is:inline define:vars={{ siteName: SITE_NAME, gtmId: GTM_CONTAINER_ID }}>
+<script is:inline define:vars={{ gtmId: GTM_CONTAINER_ID }}>
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
   var gtmScript = document.createElement("script");
@@ -12,27 +12,4 @@ import { GTM_CONTAINER_ID, SITE_NAME } from "../config/site";
   if (firstScript && firstScript.parentNode) {
     firstScript.parentNode.insertBefore(gtmScript, firstScript);
   }
-
-  window.gtag = window.gtag || function () {
-    window.dataLayer.push(arguments);
-  };
-  window.gtag("js", new Date());
-  window.gtag("config", "G-KL746W034F", {
-    send_page_view: false,
-    allow_google_signals: false,
-    allow_ad_personalization_signals: false,
-  });
-
-  var pagePath = window.location.pathname;
-  var dynamicRoute = /^\/(member|articles|jobs|events|groups|pages|thread|hashtag)\/[^/]+\/?$/;
-  var dynamicRouteMatch = dynamicRoute.exec(pagePath);
-  if (dynamicRouteMatch) pagePath = "/" + dynamicRouteMatch[1] + "/:id";
-
-  window.gtag("event", "page_view", {
-    page_path: pagePath,
-    page_location: window.location.origin + pagePath,
-    page_title: siteName,
-    page_referrer: document.referrer ? new URL(document.referrer).origin : "",
-  });
 </script>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-KL746W034F"></script>
