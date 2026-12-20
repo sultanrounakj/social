@@ -1,0 +1,41 @@
+---
+import InfoPage from "../components/InfoPage.astro";
+import { CONTACT_EMAIL } from "../config/site";
+---
+
+<InfoPage
+  title="Community Guidelines"
+  eyebrow="Make room for people"
+  description="Tejoc should feel expressive, playful, and safe enough for people to show up as themselves."
+  message="Last updated: 20 December 2026. These guidelines apply to posts, comments, messages, profiles, events, and every other Tejoc feature."
+  contactEmail={CONTACT_EMAIL}
+>
+  <h2>Be a person, not a pile-on</h2>
+  <ul>
+    <li>Do not threaten, bully, harass, stalk, or encourage violence against anyone.</li>
+    <li>Do not target people with hateful abuse based on identity or protected characteristics.</li>
+    <li>Do not share someone’s private information, intimate images, or identifying details without permission.</li>
+    <li>Do not impersonate people, mislead members about who you are, or coordinate spam and scams.</li>
+  </ul>
+
+  <h2>Share responsibly</h2>
+  <ul>
+    <li>Post only content you have the right to share. Respect copyright, privacy, and consent.</li>
+    <li>Do not post illegal content, malware, sexual exploitation, sexual content involving minors, or child sexual abuse material (CSAM).</li>
+    <li>Do not use AI Mates for crisis support or professional advice; do not send sensitive information to AI providers.</li>
+    <li>Keep invite links and referral features for community growth; they do not offer rewards.</li>
+  </ul>
+
+  <h2>Report, block, and get help</h2>
+  <p>
+    Use Report on a post or comment and use profile controls to block or mute members. Reports go
+    to authorized moderators for review. Do not use reporting to target or silence someone in bad
+    faith. For safety concerns or an appeal, contact
+    <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+  </p>
+  <p>
+    We may remove content or limit accounts that violate these guidelines or our
+    <a href="/terms">Terms of Use</a>. If you need to leave, see the public
+    <a href="/delete-account">account deletion instructions</a>.
+  </p>
+</InfoPage>

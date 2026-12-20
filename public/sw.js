@@ -1,6 +1,7 @@
-const CACHE_PREFIX = "iconi-pwa-";
-const SHELL_CACHE = `${CACHE_PREFIX}shell-v19`;
-const ASSET_CACHE = `${CACHE_PREFIX}assets-v19`;
+const CACHE_PREFIX = "tejoc-pwa-";
+const LEGACY_CACHE_PREFIX = "iconi-pwa-";
+const SHELL_CACHE = `${CACHE_PREFIX}shell-v20`;
+const ASSET_CACHE = `${CACHE_PREFIX}assets-v20`;
 const PRECACHE_URLS = [
   "/",
   "/social/",
@@ -101,7 +102,10 @@ self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const cacheNames = await caches.keys();
     await Promise.all(cacheNames
-      .filter((name) => name.startsWith(CACHE_PREFIX) && name !== SHELL_CACHE && name !== ASSET_CACHE)
+      .filter((name) =>
+        (name.startsWith(CACHE_PREFIX) && name !== SHELL_CACHE && name !== ASSET_CACHE)
+        || name.startsWith(LEGACY_CACHE_PREFIX)
+      )
       .map((name) => caches.delete(name)));
     await self.clients.claim();
   })());

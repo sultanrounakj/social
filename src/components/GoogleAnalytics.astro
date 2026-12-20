@@ -1,9 +1,18 @@
 ---
-import { SITE_NAME } from "../config/site";
+import { GTM_CONTAINER_ID, SITE_NAME } from "../config/site";
 ---
 
-<script is:inline define:vars={{ siteName: SITE_NAME }}>
+<script is:inline define:vars={{ siteName: SITE_NAME, gtmId: GTM_CONTAINER_ID }}>
   window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
+  var gtmScript = document.createElement("script");
+  gtmScript.async = true;
+  gtmScript.src = "https://www.googletagmanager.com/gtm.js?id=" + encodeURIComponent(gtmId);
+  var firstScript = document.getElementsByTagName("script")[0];
+  if (firstScript && firstScript.parentNode) {
+    firstScript.parentNode.insertBefore(gtmScript, firstScript);
+  }
+
   window.gtag = window.gtag || function () {
     window.dataLayer.push(arguments);
   };

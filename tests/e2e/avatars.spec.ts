@@ -76,7 +76,7 @@ test("loads profile identity and edits the avatar from its profile page", async 
   await expect(page.locator("#profile-self-avatar")).toContainText("EU");
   await expect(page.locator("#profile-xp-level")).toHaveText("Level 2");
   state.username = "zyan";
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent("iconi:profile-updated")));
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("tejoc:profile-updated")));
   await expect(page.locator("#feed-account-handle")).toHaveText("@zyan");
   await page.locator("#profile-avatar-edit").click();
   await expect(page.locator("#profile-avatar-dialog")).toBeVisible();

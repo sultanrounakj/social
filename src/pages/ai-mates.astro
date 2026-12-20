@@ -47,6 +47,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   import type { User } from "@supabase/supabase-js";
   import { supabase } from "../lib/supabase";
   import { edgeFunctionMessage, rateLimitMessage } from "../lib/edge-function";
+  import { signOutWithNativePush } from "../lib/native-push";
 
   interface ChatMessage {
     role: "user" | "assistant";
@@ -196,7 +197,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     if (!supabase) return;
     logoutButton.disabled = true;
     try {
-      const { error } = await supabase.auth.signOut();
+      const { error } = await signOutWithNativePush(supabase);
       if (error) throw error;
       window.location.assign("/login");
     } catch (error) {

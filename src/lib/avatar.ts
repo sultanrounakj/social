@@ -41,7 +41,7 @@ export const setAvatarElement = (
   name: string,
   url: string | null | undefined,
 ) => {
-  element.classList.add("iconi-avatar");
+  element.classList.add("tejoc-avatar");
   element.setAttribute("aria-hidden", "true");
   const safeUrl = safeAvatarUrl(url, window.location.origin);
   if (safeUrl) {
@@ -50,12 +50,12 @@ export const setAvatarElement = (
     image.alt = "";
     image.loading = "lazy";
     image.decoding = "async";
-    element.style.removeProperty("--iconi-avatar-fallback");
+    element.style.removeProperty("--tejoc-avatar-fallback");
     element.replaceChildren(image);
     return;
   }
 
-  element.style.setProperty("--iconi-avatar-fallback", avatarFallbackColor(name));
+  element.style.setProperty("--tejoc-avatar-fallback", avatarFallbackColor(name));
   element.textContent = avatarInitials(name);
 };
 

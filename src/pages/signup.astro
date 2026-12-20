@@ -40,6 +40,10 @@ const nextPath = "/social";
         <label for="signup-email">Email address</label>
         <input id="signup-email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required />
       </div>
+      <div class="privacy-choice age-attestation">
+        <input id="adult-confirmation" name="adultConfirmed" type="checkbox" required />
+        <span><label for="adult-confirmation">I confirm I am 18 or older and agree to the</label> <a href="/terms" target="_blank" rel="noopener">Terms of Use</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+      </div>
       <div class="field">
         <label for="signup-invite-code">Invite code <span>(optional)</span></label>
         <input id="signup-invite-code" name="referralCode" type="text" autocomplete="off" maxlength="20" pattern="[A-Za-z0-9_-]{3,20}" placeholder="Enter a code if you have one" />
@@ -183,6 +187,16 @@ const nextPath = "/social";
       return false;
     }
 
+    const adultConfirmed = form.elements.namedItem("adultConfirmed");
+    if (!(adultConfirmed instanceof HTMLInputElement)) {
+      throw new Error("The age confirmation field could not be found.");
+    }
+    if (!adultConfirmed.checked) {
+      adultConfirmed.focus();
+      adultConfirmed.reportValidity();
+      return false;
+    }
+
     const password = form.elements.namedItem("password");
     const confirmation = form.elements.namedItem("confirmPassword");
     if (!(password instanceof HTMLInputElement) || !(confirmation instanceof HTMLInputElement)) {
@@ -244,13 +258,15 @@ const nextPath = "/social";
     const email = form.elements.namedItem("email");
     const password = form.elements.namedItem("password");
     const privateProfile = form.elements.namedItem("privateProfile");
+    const adultConfirmed = form.elements.namedItem("adultConfirmed");
 
     if (
       !(fullName instanceof HTMLInputElement) ||
       !(username instanceof HTMLInputElement) ||
       !(email instanceof HTMLInputElement) ||
       !(password instanceof HTMLInputElement) ||
-      !(privateProfile instanceof HTMLInputElement)
+      !(privateProfile instanceof HTMLInputElement) ||
+      !(adultConfirmed instanceof HTMLInputElement)
     ) {
       throw new Error("The sign-up profile fields could not be read.");
     }
@@ -270,6 +286,7 @@ const nextPath = "/social";
         username: username.value.trim().toLowerCase(),
         email: email.value.trim(),
         password: password.value,
+        adultConfirmed: adultConfirmed.checked,
         privateProfile: privateProfile.checked,
         interests,
         referralCode,

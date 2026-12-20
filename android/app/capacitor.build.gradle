@@ -8,7 +8,9 @@ android {
 }
 
 dependencies {
-
+    implementation project(':capacitor-app')
+    implementation project(':capacitor-push-notifications')
+    implementation project(':capacitor-share')
 
 }
 

@@ -78,7 +78,7 @@ test("prepares an anonymous Tea Room spill as a reviewable DM draft", async ({ p
   await loginAs(page);
   await page.evaluate(() => {
     sessionStorage.setItem(
-      "iconi:tea-room-share",
+      "tejoc:tea-room-share",
       "#CollegeLife\nI miss the people I met in my first year.",
     );
   });
@@ -94,7 +94,7 @@ test("prepares an anonymous Tea Room spill as a reviewable DM draft", async ({ p
   await expect(page.locator("#messages-live-status")).toContainText(
     "Review it before sending",
   );
-  expect(await page.evaluate(() => sessionStorage.getItem("iconi:tea-room-share"))).toBeNull();
+  expect(await page.evaluate(() => sessionStorage.getItem("tejoc:tea-room-share"))).toBeNull();
 });
 
 test("protects Secret Vault media behind the four-digit PIN", async ({ page }) => {

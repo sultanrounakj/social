@@ -39,7 +39,7 @@ const structuredDataMarkup = structuredData
 <html lang="en-IN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     {import.meta.env.PROD && <GoogleAnalytics />}
     <PwaHead />
     <meta name="robots" content={robots} />
@@ -75,7 +75,7 @@ const structuredDataMarkup = structuredData
             <BrandWordmark />
           </a>
           <nav class="publication-nav" aria-label="Journal navigation">
-            <a class="publication-journal-link" href="/blog">Journal</a>
+            <a class="publication-journal-link" href="/blog" aria-current="page">Journal</a>
             <a class="publication-join" href="/signup">Join {SITE_NAME} <span aria-hidden="true">↗</span></a>
           </nav>
         </div>
@@ -97,12 +97,17 @@ const structuredDataMarkup = structuredData
   :global(body.publication-body) {
     display: flex;
     min-height: 100vh;
+    min-height: 100dvh;
     flex-direction: column;
     margin: 0;
     background: #fff;
     color: #172033;
     font-family: "Inter", "Plus Jakarta Sans", sans-serif;
     -webkit-font-smoothing: antialiased;
+  }
+
+  :global(html[data-platform="android"] body.publication-body) {
+    padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
   }
 
   .publication-shell {

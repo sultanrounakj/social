@@ -66,6 +66,15 @@ import SettingsDashboard from "../../components/SettingsDashboard.astro";
     </section>
 
     <section class="feed-card browser-notifications" aria-labelledby="browser-notifications-heading">
+      <h2 id="native-notifications-heading" class="feed-card-heading" hidden>Android notifications</h2>
+      <p id="native-notifications-description" class="profile-help" hidden>
+        Enable notifications on this Android device. Delivery requires Tejoc’s Firebase project configuration.
+      </p>
+      <div id="native-notification-actions" class="browser-notification-actions" hidden>
+        <button id="enable-native-notifications" class="primary-button" type="button">Enable Android Notifications</button>
+        <button id="disable-native-notifications" class="secondary-button" type="button" hidden>Disable on this device</button>
+      </div>
+      <p id="native-notification-status" class="form-message" role="status" aria-live="polite" hidden></p>
       <h2 id="browser-notifications-heading" class="feed-card-heading">Browser notifications</h2>
       <p class="profile-help">Enable OS-level alerts in this browser. Push delivery requires a supported browser and an HTTPS connection.</p>
       <div class="browser-notification-actions">
@@ -81,6 +90,12 @@ import SettingsDashboard from "../../components/SettingsDashboard.astro";
 <script>
   import { supabase } from "../../lib/supabase";
   import { edgeFunctionMessage } from "../../lib/edge-function";
+  import {
+    isNativeAndroid,
+    registerNativePush,
+    signOutWithNativePush,
+    unregisterNativePush,
+  } from "../../lib/native-push";
 
   const status = document.querySelector<HTMLParagraphElement>("#notification-settings-status");
   const preferenceMessage = document.querySelector<HTMLParagraphElement>("#notification-preference-message");
@@ -89,6 +104,14 @@ import SettingsDashboard from "../../components/SettingsDashboard.astro";
   const enablePushButton = document.querySelector<HTMLButtonElement>("#enable-browser-notifications");
   const disablePushButton = document.querySelector<HTMLButtonElement>("#disable-browser-notifications");
   const pushStatus = document.querySelector<HTMLParagraphElement>("#browser-notification-status");
+  const nativeHeading = document.querySelector<HTMLHeadingElement>("#native-notifications-heading");
+  const nativeDescription = document.querySelector<HTMLParagraphElement>("#native-notifications-description");
+  const nativeActions = document.querySelector<HTMLDivElement>("#native-notification-actions");
+  const enableNativeButton = document.querySelector<HTMLButtonElement>("#enable-native-notifications");
+  const disableNativeButton = document.querySelector<HTMLButtonElement>("#disable-native-notifications");
+  const nativePushStatus = document.querySelector<HTMLParagraphElement>("#native-notification-status");
+  const browserHeading = document.querySelector<HTMLHeadingElement>("#browser-notifications-heading");
+  const browserActions = document.querySelector<HTMLDivElement>(".browser-notification-actions:not(#native-notification-actions)");
   const preferenceInputs = Array.from(
     document.querySelectorAll<HTMLInputElement>("input[data-preference]"),
   );
@@ -101,6 +124,22 @@ import SettingsDashboard from "../../components/SettingsDashboard.astro";
   ) {
     throw new Error("Notification settings could not be initialized.");
   }
+  const onAndroidApp = isNativeAndroid();
+  if (
+    !nativeHeading || !nativeDescription || !nativeActions || !enableNativeButton ||
+    !disableNativeButton || !nativePushStatus || !browserHeading || !browserActions
+  ) {
+    throw new Error("Native notification controls could not be initialized.");
+  }
+  nativeHeading.hidden = !onAndroidApp;
+  nativeDescription.hidden = !onAndroidApp;
+  nativeActions.hidden = !onAndroidApp;
+  nativePushStatus.hidden = !onAndroidApp;
+  browserHeading.hidden = onAndroidApp;
+  browserActions.hidden = onAndroidApp;
+  enablePushButton.hidden = onAndroidApp;
+  disablePushButton.hidden = onAndroidApp;
+  pushStatus.hidden = onAndroidApp;
 
   type PreferenceKey =
     | "follow_email" | "follow_push" | "dm_email" | "dm_push"
@@ -125,6 +164,50 @@ import SettingsDashboard from "../../components/SettingsDashboard.astro";
     element.dataset.kind = kind;
     element.hidden = !text;
   };
+
+  const updateNativePushButtons = () => {
+    const token = window.localStorage.getItem("tejoc-native-push-token");
+    enableNativeButton.hidden = Boolean(token);
+    disableNativeButton.hidden = !token;
+  };
+
+  enableNativeButton.addEventListener("click", async () => {
+    enableNativeButton.disabled = true;
+    setStatus(nativePushStatus, "");
+    try {
+      await registerNativePush((message, success) => {
+        setStatus(nativePushStatus, message, success ? "success" : "error");
+        updateNativePushButtons();
+      });
+      setStatus(nativePushStatus, "Waiting for Android to register this device…", "success");
+    } catch (error) {
+      console.error("Could not enable Android notifications:", error);
+      setStatus(
+        nativePushStatus,
+        error instanceof Error ? error.message : "Android notifications could not be enabled.",
+      );
+    } finally {
+      enableNativeButton.disabled = false;
+    }
+  });
+
+  disableNativeButton.addEventListener("click", async () => {
+    disableNativeButton.disabled = true;
+    setStatus(nativePushStatus, "");
+    try {
+      await unregisterNativePush();
+      setStatus(nativePushStatus, "Android notifications are disabled on this device.", "success");
+      updateNativePushButtons();
+    } catch (error) {
+      console.error("Could not disable Android notifications:", error);
+      setStatus(
+        nativePushStatus,
+        error instanceof Error ? error.message : "Android notifications could not be disabled.",
+      );
+    } finally {
+      disableNativeButton.disabled = false;
+    }
+  });
 
   const defaultsFor = (userId: string): Preferences => ({
     user_id: userId,
@@ -301,7 +384,7 @@ import SettingsDashboard from "../../components/SettingsDashboard.astro";
     if (!supabase) return;
     logoutButton.disabled = true;
     try {
-      const { error } = await supabase.auth.signOut();
+      const { error } = await signOutWithNativePush(supabase);
       if (error) throw error;
       window.location.assign("/login");
     } catch (error) {
@@ -327,7 +410,8 @@ import SettingsDashboard from "../../components/SettingsDashboard.astro";
     if (preferenceError) throw preferenceError;
     applyPreferences(preference ? preference as Preferences : defaultsFor(sessionData.session.user.id));
     status.hidden = true;
-    await updatePushButtons();
+    if (onAndroidApp) updateNativePushButtons();
+    else await updatePushButtons();
   };
 
   void initialize().catch((error: unknown) => {

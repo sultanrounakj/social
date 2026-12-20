@@ -333,7 +333,7 @@ import BrandWordmark from "./BrandWordmark.astro";
     setStatus("");
   };
 
-  const onboardingStorageKey = () => activeUserId ? `iconi:onboarding-completed:${activeUserId}` : null;
+  const onboardingStorageKey = () => activeUserId ? `tejoc:onboarding-completed:${activeUserId}` : null;
   const markOnboardingCompleteLocally = () => {
     const key = onboardingStorageKey();
     if (!key) return;
@@ -371,24 +371,14 @@ import BrandWordmark from "./BrandWordmark.astro";
       }
     }
 
-    let data: OnboardingStatus;
-    try {
-      const response = await client.functions.invoke("social-write", {
-        body: { action: "onboarding_status", payload: {} },
-      });
-      if (response.error) throw response.error;
-      if (!isOnboardingStatus(response.data)) {
-        throw new Error("Onboarding status returned an unexpected response.");
-      }
-      data = response.data;
-    } catch (error) {
-      console.error("Could not check onboarding status; treating onboarding as incomplete:", error);
-      data = {
-        has_completed_onboarding: false,
-        has_panic_pin: false,
-        has_vault_pin: false,
-      };
+    const response = await client.functions.invoke("social-write", {
+      body: { action: "onboarding_status", payload: {} },
+    });
+    if (response.error) throw response.error;
+    if (!isOnboardingStatus(response.data)) {
+      throw new Error("Onboarding status returned an unexpected response.");
     }
+    const data = response.data;
     if (data.has_completed_onboarding) return;
 
     panicOption.hidden = data.has_panic_pin;

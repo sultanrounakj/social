@@ -12,10 +12,10 @@ import InviteCard from "../components/InviteCard.astro";
   <main class="social-main profile-page profile-data-loading" aria-busy="true">
     <section class="social-intro" aria-labelledby="profile-heading">
       <div class="profile-page-heading">
-        <button id="profile-avatar-edit" class="profile-avatar-edit" type="button" aria-label="Edit profile picture">
+        <div class="profile-avatar-edit">
           <Avatar id="profile-self-avatar" class="profile-page-avatar" name="Your profile" />
-          <span class="profile-avatar-edit-mark" aria-hidden="true">Edit</span>
-        </button>
+          <button id="profile-avatar-edit" class="profile-avatar-edit-mark" type="button">Edit</button>
+        </div>
         <div>
           <p class="social-kicker">Your Tejoc space</p>
           <h1 id="profile-heading">Your profile.</h1>
@@ -207,6 +207,7 @@ import InviteCard from "../components/InviteCard.astro";
   import { createAvatarElement, setAvatarElement } from "../lib/avatar";
   import { createAvatarCropSession, type AvatarCropSession } from "../lib/avatar-cropper";
   import { uploadAvatarImage } from "../lib/avatar-upload";
+  import { signOutWithNativePush } from "../lib/native-push";
 
   interface SearchProfile {
     user_id: string;
@@ -755,10 +756,10 @@ import InviteCard from "../components/InviteCard.astro";
       if (profileError) throw profileError;
       const savedName = nameInput.value.trim();
       setAvatarElement(profileSelfAvatar, savedName, currentAvatarUrl);
-      window.dispatchEvent(new CustomEvent("iconi:avatar-updated", {
+      window.dispatchEvent(new CustomEvent("tejoc:avatar-updated", {
         detail: { name: savedName, avatarUrl: currentAvatarUrl ?? "" },
       }));
-      window.dispatchEvent(new CustomEvent("iconi:profile-updated"));
+      window.dispatchEvent(new CustomEvent("tejoc:profile-updated"));
       setStatus(profileStatus, "Your profile is up to date.", "success");
     } catch (error) {
       setStatus(profileStatus, error instanceof Error ? error.message : "Could not save your profile.");
@@ -825,10 +826,10 @@ import InviteCard from "../components/InviteCard.astro";
       const displayName = nameInput.value.trim() || "Your profile";
       setAvatarElement(profileSelfAvatar, displayName, avatarUrl);
       setAvatarElement(profileAvatarPreview, displayName, avatarUrl);
-      window.dispatchEvent(new CustomEvent("iconi:avatar-updated", {
+      window.dispatchEvent(new CustomEvent("tejoc:avatar-updated", {
         detail: { name: displayName, avatarUrl },
       }));
-      window.dispatchEvent(new CustomEvent("iconi:profile-updated"));
+      window.dispatchEvent(new CustomEvent("tejoc:profile-updated"));
       profileAvatarStatus.textContent = "Profile picture updated.";
       profileAvatarStatus.dataset.kind = "success";
       profileAvatarStatus.hidden = false;
@@ -865,7 +866,7 @@ import InviteCard from "../components/InviteCard.astro";
     if (!supabase) return;
     logoutButton.disabled = true;
     try {
-      const { error } = await supabase.auth.signOut();
+      const { error } = await signOutWithNativePush(supabase);
       if (error) throw error;
       window.location.assign("/login");
     } catch (error) {

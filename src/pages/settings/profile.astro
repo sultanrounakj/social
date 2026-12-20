@@ -732,10 +732,10 @@ import Avatar from "../../components/Avatar.astro";
       const croppedWebP = await avatarCropSession.cropToWebP();
       const avatarUrl = await uploadAvatarImage(supabase, currentUser.id, croppedWebP);
       setAvatarElement(avatarPreview, currentDisplayName, avatarUrl);
-      window.dispatchEvent(new CustomEvent("iconi:avatar-updated", {
+      window.dispatchEvent(new CustomEvent("tejoc:avatar-updated", {
         detail: { name: currentDisplayName, avatarUrl },
       }));
-      window.dispatchEvent(new CustomEvent("iconi:profile-updated"));
+      window.dispatchEvent(new CustomEvent("tejoc:profile-updated"));
       setAvatarStatus("Profile picture updated.");
       avatarDialog.close();
     } catch (error) {

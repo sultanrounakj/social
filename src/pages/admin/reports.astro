@@ -30,6 +30,7 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
   import type { User } from "@supabase/supabase-js";
   import { downloadPostImage } from "../../lib/post-images";
   import { supabase } from "../../lib/supabase";
+  import { signOutWithNativePush } from "../../lib/native-push";
 
   type ReportTab = "posts" | "comments" | "messages" | "images";
   type Reason = "spam" | "harassment" | "inappropriate" | "false_information" | "other";
@@ -536,7 +537,7 @@ import SocialLayout from "../../layouts/SocialLayout.astro";
   logoutButton.addEventListener("click", async () => {
     if (!supabase) return;
     try {
-      await supabase.auth.signOut();
+      await signOutWithNativePush(supabase);
       window.location.assign("/login");
     } catch (error) {
       setStatus(errorMessage(error));

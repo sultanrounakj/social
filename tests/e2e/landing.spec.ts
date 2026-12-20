@@ -52,13 +52,13 @@ test("tells Tejoc's story with product mockups and fits mobile screens", async (
   await expect(page.locator(".vanish-spotlight")).toContainText("best-effort");
   await expect(page.getByRole("heading", { name: /Your social life deserves more than a scroll/ })).toBeVisible();
   await expect(page.locator(".comparison-old")).toContainText("Family watching every update");
-  await expect(page.locator(".comparison-iconi")).toContainText("Anonymous Tea Room confessions");
+  await expect(page.locator(".comparison-tejoc")).toContainText("Anonymous Tea Room confessions");
   await expect(page.locator("#roadmap")).toContainText("PHASE 01");
   await expect(page.locator("#roadmap")).toContainText("LIVE NOW");
   await expect(page.locator("#roadmap")).toContainText("Tejoc for Android");
   await expect(page.locator("#roadmap")).toContainText("end-to-end encrypted DMs");
   await expect(page.locator(".roadmap-pricing")).toContainText("FREE TO JOIN NOW");
-  await expect(page.locator(".roadmap-pricing")).toContainText("Premium features and a mobile app");
+  await expect(page.locator(".roadmap-pricing")).toContainText("Premium features are on the way.");
   await expect(page.getByRole("heading", { name: /Ready to join the Tea Party/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "Join the Tea Party" }).last()).toHaveAttribute("href", "/signup");
 

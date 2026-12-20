@@ -1,10 +1,87 @@
 ---
 import InfoPage from "../components/InfoPage.astro";
+import { CONTACT_EMAIL } from "../config/site";
 ---
 
 <InfoPage
   title="Privacy Policy"
   eyebrow="Your privacy"
-  description="Your trust matters. We are preparing a clear, complete explanation of how Tejoc handles personal information."
-  message="The full Privacy Policy is coming soon. In the meantime, you can review your privacy controls in Settings. Product activity records use broad action types and page labels; they do not include passwords, private message content, search text, or URL query strings. Network addresses are reduced to approximate ranges and activity records are removed after 90 days. Each profile has a referral_code. If you sign up through an invite link, the inviter’s code is stored in referred_by; invite source and activity timestamps are used to understand community growth."
-/>
+  description="How Tejoc collects, uses, shares, and protects information when you use our services."
+  message="Last updated: 20 December 2026. This policy applies to Tejoc websites and the Android app operated by Rdelab Technologies Private Limited. It describes current product behavior; some features depend on optional provider configuration."
+  contactEmail={CONTACT_EMAIL}
+>
+  <h2>Information we collect</h2>
+  <ul>
+    <li><strong>Account and profile information:</strong> name, email address, username, profile details, interests, privacy choices, and account settings.</li>
+    <li><strong>Content and communications:</strong> posts, comments, uploaded profile images, photos, videos, voice notes, resumes or other documents, direct messages, reports, and support messages you choose to send.</li>
+    <li><strong>Voice notes:</strong> audio you choose to record and send in direct messages. Tejoc requests microphone access only when you start recording.</li>
+    <li><strong>Service activity:</strong> broad page names and selected product actions used for reliability and administration. Activity records do not include passwords, private message content, search text, or URL query strings. Network addresses are reduced to approximate ranges, and activity records are removed after 90 days.</li>
+    <li><strong>Notifications:</strong> browser push subscription details and, when you opt in on Android, a Firebase Cloud Messaging (FCM) device registration token.</li>
+    <li><strong>Referral analytics:</strong> profiles have a referral code; when you join through an invite, the referring code, source (web or APK), and activity timestamps may be stored to measure community growth. Referral tracking is analytics only; no rewards are currently offered.</li>
+  </ul>
+
+  <h2>AI Mates</h2>
+  <p>
+    If you use AI Mates, the text you submit and the instructions needed to produce a reply are sent
+    to the AI service provider configured for that feature (currently Groq and/or Google Gemini).
+    AI Mates chat text is not stored as Tejoc chat history. Do not send passwords, financial
+    details, health information, or other sensitive information. AI replies can be inaccurate and
+    are not professional, medical, legal, or emergency advice. AI providers process requests under
+    their own terms and privacy policies.
+  </p>
+
+  <h2>How information is used and shared</h2>
+  <p>
+    We use information to provide accounts, social features, messages, moderation, security,
+    notifications, support, and service analytics. We use service providers to operate the product:
+    Supabase for authentication, database, and storage; Cloudflare for hosting and delivery; Resend
+    for email delivery; Google Tag Manager for website tag configuration; Google Analytics for
+    route-level page views; Firebase Cloud Messaging for Android push notifications when enabled;
+    and Sentry for sanitized technical error and crash monitoring when configured. Google
+    Analytics receives a normalized page path without
+    query strings, and ad personalization signals are disabled. Information is shared with these
+    providers only as needed for their services. We do not sell personal information or use it for
+    third-party advertising.
+  </p>
+  <p>
+    Public posts and profile fields may be visible to other members according to your settings.
+    Reports may be reviewed by authorized moderators. A block or mute changes how members interact
+    but does not erase content already shared with others.
+  </p>
+
+  <h2>Cookies and local storage</h2>
+  <p>
+    Tejoc uses essential sign-in/session storage, a local preference for dismissing the install
+    prompt, and referral storage in local storage and a 30-day first-party cookie when an invite
+    link is opened. Browser push uses a service worker after you opt in. You can clear browser data
+    or disable notifications in your browser settings; doing so may sign you out or reset preferences.
+  </p>
+
+  <h2>Retention and account deletion</h2>
+  <p>
+    We keep account information while your account is active and as needed to provide the service.
+    Service activity records are removed after 90 days. You can request a data export, correct
+    profile details in your account settings, or permanently delete your account in Settings →
+    Account, or use the public <a href="/delete-account">account deletion instructions</a>.
+    Deletion removes your
+    profile and uploaded post media, hides your posts, anonymizes your comments, and deletes
+    messages you sent. Messages sent by other people may remain with your identity shown as a
+    deleted user. Some records may be retained when required for security, legal compliance, or
+    dispute handling; backups may persist until their normal rotation.
+  </p>
+
+  <h2>Your choices and children</h2>
+  <p>
+    You can access a copy of your account data, correct profile information, edit privacy settings,
+    control notification preferences, block or mute members, and request account deletion. Tejoc
+    is for people aged 18 or
+    older. We do not knowingly allow anyone under 18 to create an account; contact support if you
+    believe a minor has provided information.
+  </p>
+
+  <h2>Changes and contact</h2>
+  <p>
+    We may update this policy as the service changes and will revise the date above. For privacy
+    questions or requests, contact <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+  </p>
+</InfoPage>

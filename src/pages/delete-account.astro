@@ -1,0 +1,36 @@
+---
+import InfoPage from "../components/InfoPage.astro";
+import { CONTACT_EMAIL } from "../config/site";
+---
+
+<InfoPage
+  title="Delete your account"
+  eyebrow="Your account, your choice"
+  description="You can permanently delete your Tejoc account from the app or ask our support team for help."
+  message="Last updated: 20 December 2026. Account deletion is available to signed-in members and does not require a paid plan."
+  contactEmail={CONTACT_EMAIL}
+>
+  <h2>Delete from Tejoc</h2>
+  <ol>
+    <li>Sign in to the Tejoc website or Android app.</li>
+    <li>Open Settings → Account.</li>
+    <li>Under Delete your account, enter your username and confirm the permanent deletion.</li>
+  </ol>
+  <p>You can also open <a href="/settings/account">Account settings</a> directly after signing in.</p>
+
+  <h2>What happens to your information</h2>
+  <p>
+    Your account profile is removed and uploaded post media is deleted. Your posts are hidden,
+    comments are anonymized, and messages you sent are deleted. Messages sent by other people may
+    remain with your identity shown as a deleted user. Some information may be retained when
+    necessary for legal compliance, security, or dispute handling, and backups may persist until
+    normal rotation. See the <a href="/privacy">Privacy Policy</a> for details.
+  </p>
+  <p>
+    If you cannot sign in or complete the in-app flow, email
+    <a href={`mailto:${CONTACT_EMAIL}?subject=Account%20deletion%20request`}>{CONTACT_EMAIL}</a>
+    from the address on your account. Include your username; do not send your password or sign-in
+    code. We may ask for reasonable verification before acting. We aim to complete verified email
+    requests within 7 days.
+  </p>
+</InfoPage>

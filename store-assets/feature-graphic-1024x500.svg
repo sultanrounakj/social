@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500" fill="none">
+  <defs>
+    <linearGradient id="background" x1="20" y1="22" x2="1000" y2="490" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#11152F"/>
+      <stop offset=".55" stop-color="#20245B"/>
+      <stop offset="1" stop-color="#3C3BB0"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="657" y1="92" x2="882" y2="397" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C9C6FF"/>
+      <stop offset=".53" stop-color="#7775FF"/>
+      <stop offset="1" stop-color="#A65EFF"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="90" y1="324" x2="495" y2="324" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#AFAEFF"/>
+      <stop offset="1" stop-color="#E9D1FF"/>
+    </linearGradient>
+    <filter id="glow" x="577" y="13" width="418" height="475" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="27"/>
+    </filter>
+  </defs>
+  <path fill="url(#background)" d="M0 0h1024v500H0z"/>
+  <circle cx="805" cy="248" r="151" fill="#7775FF" fill-opacity=".26" filter="url(#glow)"/>
+  <circle cx="919" cy="82" r="3" fill="#D6D5FF"/>
+  <circle cx="605" cy="410" r="2.5" fill="#B7A7FF"/>
+  <circle cx="962" cy="378" r="4" fill="#C68BFF"/>
+  <path d="M89 66h42" stroke="#A8A8FF" stroke-width="4" stroke-linecap="round"/>
+  <text x="88" y="197" fill="#FFF" font-family="Inter, Arial, sans-serif" font-size="91" font-weight="800" letter-spacing="-5">tejoc</text>
+  <text x="92" y="274" fill="#E9E8FF" font-family="Inter, Arial, sans-serif" font-size="31" font-weight="650">Spill the Tea.</text>
+  <text x="92" y="324" fill="url(#accent)" font-family="Inter, Arial, sans-serif" font-size="31" font-weight="650">Get Roasted.</text>
+  <text x="92" y="374" fill="#E9E8FF" font-family="Inter, Arial, sans-serif" font-size="31" font-weight="650">Vanish.</text>
+  <text x="93" y="431" fill="#BFC2E8" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="2.6">YOUR PEOPLE. YOUR PRIVATE LITTLE CORNER.</text>
+  <g transform="translate(665 89)">
+    <circle cx="123" cy="158" r="120" fill="#7775FF" fill-opacity=".13"/>
+    <path d="M120 43c-44 0-73 28-73 62 0 30 23 48 52 60-29 12-52 31-52 61 0 35 29 62 73 62 44 0 73-27 73-62 0-30-23-49-52-61 29-12 52-30 52-60 0-34-29-62-73-62Z" stroke="url(#mark)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M120 112c-27 0-45 18-45 41 0 21 17 33 45 45 28-12 45-24 45-45 0-23-18-41-45-41Z" fill="#272B73" stroke="#D8D6FF" stroke-width="8"/>
+    <circle cx="205" cy="68" r="13" fill="#FFCF74"/>
+    <path d="M205 45c-8 9-12 16-12 23a12 12 0 1 0 24 0c0-7-4-14-12-23Z" fill="#FFCF74"/>
+    <circle cx="36" cy="206" r="8" fill="#AEB1FF"/>
+    <circle cx="238" cy="254" r="6" fill="#D99AFF"/>
+  </g>
+  <path d="M800 41v24M788 53h24" stroke="#D6D5FF" stroke-opacity=".65" stroke-width="2" stroke-linecap="round"/>
+</svg>

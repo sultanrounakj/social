@@ -4,6 +4,9 @@ dist/
 .env
 .env.*
 !.env.example
+/docs/play-store-review-access.local.md
+/docs/play-store-review-access.md
+/android/jdk17.tar.gz
 supabase/.temp/
 test-results/
 playwright-report/

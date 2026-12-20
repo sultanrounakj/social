@@ -62,6 +62,9 @@ Deno.serve(async (request) => {
   if (typeof body.password !== "string" || !body.password) {
     return jsonResponse(400, { message: "Enter a password to create an account." });
   }
+  if (body.adultConfirmed !== true) {
+    return jsonResponse(400, { message: "You must confirm that you are 18 or older to create an account." });
+  }
   if (typeof body.privateProfile !== "boolean") {
     return jsonResponse(400, { message: "Your profile privacy choice is missing. Please try again." });
   }
@@ -168,6 +171,7 @@ Deno.serve(async (request) => {
           handle: username,
           username,
           interests,
+          age_18_confirmed: true,
           private_profile: body.privateProfile,
           onboarding_complete: true,
         },

@@ -29,6 +29,7 @@ import AccountLayout from "../../layouts/AccountLayout.astro";
 
 <script>
   import { supabase } from "../../lib/supabase";
+  import { signOutWithNativePush } from "../../lib/native-push";
 
   const form = document.querySelector<HTMLFormElement>("#reset-form");
   const fields = document.querySelector<HTMLFieldSetElement>("#reset-fields");
@@ -93,7 +94,7 @@ import AccountLayout from "../../layouts/AccountLayout.astro";
       } else {
         form.reset();
         fields.disabled = true;
-        const { error: signOutError } = await supabase.auth.signOut();
+        const { error: signOutError } = await signOutWithNativePush(supabase);
         if (signOutError) {
           setMessage("Your password was updated, but this session could not be signed out. Please log out manually.");
           return;

@@ -7,13 +7,13 @@ import PwaControls from "../components/PwaControls.astro";
 <html lang="en-IN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
     <PwaHead />
     <title>You’re offline | Tejoc</title>
     <style>
       :root { color-scheme: light; font-family: system-ui, sans-serif; background: #f8fafc; color: #172554; }
-      body { display: grid; min-height: 100vh; min-height: 100dvh; margin: 0; place-items: center; padding: 24px; box-sizing: border-box; }
+      body { display: grid; min-height: 100vh; min-height: 100dvh; margin: 0; place-items: center; padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); box-sizing: border-box; }
       main { width: min(100%, 440px); padding: 36px; border: 1px solid #dce4f7; border-radius: 24px; background: white; box-shadow: 0 18px 54px #17255412; text-align: center; }
       img { width: 64px; height: 64px; }
       h1 { margin: 20px 0 10px; font-size: clamp(26px, 7vw, 36px); letter-spacing: -.04em; }

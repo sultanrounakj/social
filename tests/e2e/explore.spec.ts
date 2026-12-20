@@ -63,6 +63,8 @@ test("styles Explore cards, hashtags, and section spacing for the light theme", 
     "System Status",
     "Careers",
     "Terms of Use",
+    "Community Guidelines",
+    "Delete Account",
     "Report Security Issues",
     "Privacy Policy",
   ]);
@@ -71,8 +73,8 @@ test("styles Explore cards, hashtags, and section spacing for the light theme", 
   );
   await expect(page.locator(".site-footer-row")).toHaveCSS("display", "flex");
   await expect(page.locator(".site-footer-row")).toHaveCSS("justify-content", "center");
-  await expect(page.locator(".site-footer-row")).toHaveCSS("font-size", "14px");
-  await expect(page.locator(".site-footer-links")).toHaveCSS("font-size", "14px");
+  await expect(page.locator(".site-footer-row")).toHaveCSS("font-size", "12px");
+  await expect(page.locator(".site-footer-links")).toHaveCSS("font-size", "12px");
   await expect(page.locator(".site-footer-links a").first()).toHaveCSS("color", "rgb(107, 114, 128)");
   await expect(page.locator('section[aria-labelledby="top-posts-heading"]')).toHaveCSS("row-gap", "16px");
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

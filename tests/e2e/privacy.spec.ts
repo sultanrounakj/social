@@ -32,7 +32,7 @@ test("Panic immediately locks every protected page and validates unlock PINs", a
 
   await page.goto("/settings/privacy");
   await expect(page.locator("#panic-lock-title")).toHaveText("Account Locked");
-  await expect(page.locator("#privacy-controls-heading")).toBeHidden();
+  await expect(page.locator(".feed-page-layout")).toHaveJSProperty("inert", true);
 
   await page.locator("#panic-unlock-pin").fill("000000");
   await page.locator("#panic-unlock-submit").click();

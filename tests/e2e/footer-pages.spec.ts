@@ -12,6 +12,8 @@ test("footer links open the requested informational pages", async ({ page }) => 
     { label: "System Status", path: "/system-status", heading: "System Status" },
     { label: "Careers", path: "/careers", heading: "Careers" },
     { label: "Terms of Use", path: "/terms", heading: "Terms of Use" },
+    { label: "Community Guidelines", path: "/community-guidelines", heading: "Community Guidelines" },
+    { label: "Delete Account", path: "/delete-account", heading: "Delete your account" },
     { label: "Report Security Issues", path: "/report-security", heading: "Report Security Issues" },
     { label: "Privacy Policy", path: "/privacy", heading: "Privacy Policy" },
   ];
@@ -27,6 +29,24 @@ test("footer links open the requested informational pages", async ({ page }) => 
 
   await page.goto("/settings/people", { waitUntil: "domcontentloaded" });
   await expect(page.locator(".privacy-tabs")).toBeVisible();
+});
+
+test("publishes complete legal and account deletion routes", async ({ page }) => {
+  for (const route of [
+    { path: "/privacy", text: "Groq and/or Google Gemini" },
+    { path: "/terms", text: "at least 18 years old" },
+    { path: "/support", text: "Frequently asked questions" },
+    { path: "/community-guidelines", text: "Report, block, and get help" },
+    { path: "/delete-account", text: "Settings → Account" },
+  ]) {
+    const response = await page.goto(route.path, { waitUntil: "domcontentloaded" });
+    expect(response?.status()).toBe(200);
+    await expect(page.locator("main")).toContainText(route.text);
+  }
+
+  const aliasResponse = await page.request.get("/account/delete", { maxRedirects: 0 });
+  expect(aliasResponse.status()).toBe(301);
+  expect(aliasResponse.headers().location).toBe("/delete-account");
 });
 
 test("keeps the footer in one desktop row and wraps cleanly at 320px", async ({ page }) => {
@@ -54,10 +74,15 @@ test("keeps the footer in one desktop row and wraps cleanly at 320px", async ({ 
 test("Blog is available in More navigation and active on blog pages", async ({ page }) => {
   await mockSupabase(page);
   await loginAs(page);
-  await page.goto("/blog", { waitUntil: "domcontentloaded" });
+  await page.goto("/social", { waitUntil: "domcontentloaded" });
 
+  await page.locator("#feed-more-menu > summary").click();
   const blogLink = page.locator(".feed-blog-link");
   await expect(blogLink).toBeVisible();
   await expect(blogLink).toHaveAttribute("href", "/blog");
-  await expect(blogLink).toHaveAttribute("aria-current", "page");
+
+  await page.goto("/blog", { waitUntil: "domcontentloaded" });
+  const journalLink = page.locator(".publication-journal-link");
+  await expect(journalLink).toBeVisible();
+  await expect(journalLink).toHaveAttribute("aria-current", "page");
 });

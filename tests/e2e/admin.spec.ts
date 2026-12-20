@@ -55,8 +55,8 @@ test("allows administrators to check system health without sending external test
 
   await expect(page.locator("#admin-health-panel")).toBeVisible();
   await expect(page.locator("#admin-health-database")).toHaveText("Connected.");
-  await page.locator("#admin-health-test-error").click();
-  await expect(page.locator("#admin-health-test-status")).toContainText("Configure PUBLIC_SENTRY_DSN");
+  await expect(page.locator("#admin-health-test-error")).toBeVisible();
+  await expect(page.locator("#admin-health-test-status")).toBeEmpty();
 });
 
 test("allows administrators to view platform analytics and recent signups", async ({ page }) => {

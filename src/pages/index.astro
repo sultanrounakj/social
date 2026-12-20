@@ -37,7 +37,7 @@ const websiteSchema = {
 <html lang="en-IN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     {import.meta.env.PROD && <GoogleAnalytics />}
     <PwaHead />
     <meta name="description" content={description} />
@@ -58,7 +58,7 @@ const websiteSchema = {
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={socialPreview} />
-    <meta name="theme-color" content="#2563eb" />
+    <meta name="theme-color" content="#5B5FE8" />
     <title>{title}</title>
     <script type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
     <script type="application/ld+json" set:html={JSON.stringify(websiteSchema)} />
@@ -409,9 +409,9 @@ const websiteSchema = {
             </ul>
             <div class="compare-footer">More noise. Less intention.</div>
           </article>
-          <article class="comparison-card comparison-iconi reveal">
+          <article class="comparison-card comparison-tejoc reveal">
             <div class="compare-glow" aria-hidden="true"></div>
-            <div class="compare-card-head"><span class="compare-mark iconi-mark">✳</span><span><small>YOUR SPACE, REIMAGINED</small><b>{SITE_NAME}</b></span><span class="compare-spark">✦</span></div>
+            <div class="compare-card-head"><span class="compare-mark tejoc-mark">✳</span><span><small>YOUR SPACE, REIMAGINED</small><b>{SITE_NAME}</b></span><span class="compare-spark">✦</span></div>
             <ul>
               <li><span>✓</span> Anonymous Tea Room confessions</li>
               <li><span>✓</span> Opt-in Roast & Toast with XP</li>
@@ -463,7 +463,7 @@ const websiteSchema = {
             </li>
           </ol>
           <p class="roadmap-note">The roadmap can evolve as we learn from the people building {SITE_NAME} with us.</p>
-          <div class="roadmap-pricing"><span>FREE TO JOIN NOW</span><p>Premium features and a mobile app are on the way.</p></div>
+          <div class="roadmap-pricing"><span>FREE TO JOIN NOW</span><p>Premium features are on the way.</p></div>
         </div>
       </section>
 
@@ -570,6 +570,8 @@ const websiteSchema = {
     background: #ffffffeb;
     backdrop-filter: blur(18px);
   }
+  :global(html[data-platform="android"]) .site-header { top: env(safe-area-inset-top); }
+  :global(html[data-platform="android"] body) { padding-bottom: env(safe-area-inset-bottom); }
   .brand { display: inline-flex; align-items: center; gap: 9px; color: var(--ink); font-size: 22px; font-weight: 800; letter-spacing: -1.2px; }
   .brand img { display: block; width: 34px; height: 34px; border-radius: 11px; }
   .navigation { display: flex; align-items: center; gap: clamp(16px, 2.4vw, 31px); color: #58627a; font-size: 12px; font-weight: 650; }
@@ -935,25 +937,25 @@ const websiteSchema = {
   .comparison-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
   .comparison-card { position: relative; overflow: hidden; min-height: 315px; padding: 22px 19px 16px; border: 1px solid #e7e9ef; border-radius: 19px; }
   .comparison-old { background: linear-gradient(145deg, #f5f6f8, #eceef2); color: #737b89; }
-  .comparison-iconi { border-color: #d9e0ff; background: linear-gradient(145deg, #f2f5ff, #e5ebff 60%, #f6f8ff); color: #364675; box-shadow: 0 16px 40px #4d64e817; }
+  .comparison-tejoc { border-color: #d9e0ff; background: linear-gradient(145deg, #f2f5ff, #e5ebff 60%, #f6f8ff); color: #364675; box-shadow: 0 16px 40px #4d64e817; }
   .compare-glow { position: absolute; top: -100px; right: -100px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, #a8bbff87, transparent 70%); filter: blur(10px); }
   .compare-card-head { position: relative; z-index: 1; display: flex; align-items: center; gap: 9px; padding-bottom: 16px; border-bottom: 1px solid #ffffffb0; }
   .compare-card-head > span:nth-child(2) { display: grid; gap: 4px; }
   .compare-card-head small { color: #989eaa; font-size: 6px; font-weight: 850; letter-spacing: .8px; }
   .compare-card-head b { color: #586171; font-size: 10px; }
-  .comparison-iconi .compare-card-head small { color: #7785c1; }
-  .comparison-iconi .compare-card-head b { color: #293d80; }
+  .comparison-tejoc .compare-card-head small { color: #7785c1; }
+  .comparison-tejoc .compare-card-head b { color: #293d80; }
   .compare-mark { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 10px; font-size: 17px; }
   .old-mark { background: #e5e7eb; color: #818895; }
-  .iconi-mark { background: linear-gradient(145deg, #7890f4, #536add); box-shadow: 0 5px 13px #536ce847; color: white; }
+  .tejoc-mark { background: linear-gradient(145deg, #7890f4, #536add); box-shadow: 0 5px 13px #536ce847; color: white; }
   .compare-spark { margin-left: auto; color: #94a8ef; font-size: 16px; }
   .comparison-card ul { position: relative; z-index: 1; display: grid; gap: 13px; margin: 18px 0; padding: 0; list-style: none; }
   .comparison-card li { display: flex; align-items: flex-start; gap: 8px; color: #77808c; font-size: 8px; line-height: 1.6; }
   .comparison-card li > span { flex: 0 0 auto; color: #a2a8b1; font-size: 12px; font-weight: 800; }
-  .comparison-iconi li { color: #596991; }
-  .comparison-iconi li > span { color: #6381d6; }
+  .comparison-tejoc li { color: #596991; }
+  .comparison-tejoc li > span { color: #6381d6; }
   .compare-footer { position: absolute; right: 18px; bottom: 16px; left: 18px; padding-top: 11px; border-top: 1px solid #ffffffa6; color: #959ba5; font-size: 7px; font-weight: 750; }
-  .comparison-iconi .compare-footer { color: #7182b7; }
+  .comparison-tejoc .compare-footer { color: #7182b7; }
 
   .roadmap-section { overflow: hidden; padding: 110px 0 104px; background: linear-gradient(180deg, #f8f9fd, #f5f7fc); }
   .roadmap-intro { margin-bottom: 50px; }
@@ -993,6 +995,7 @@ const websiteSchema = {
   .roadmap-pricing { display: flex; align-items: center; justify-content: center; gap: 11px; margin: 20px auto 0; padding: 11px 15px; border: 1px solid #e1e6f4; border-radius: 12px; background: #ffffffa8; width: fit-content; }
   .roadmap-pricing > span { padding: 5px 8px; border-radius: 99px; background: #edf7e2; color: #688e42; font-size: 6px; font-weight: 900; letter-spacing: .8px; }
   .roadmap-pricing p { margin: 0; color: #66738d; font-size: 9px; font-weight: 650; }
+  :global(html[data-platform="android"]) .roadmap-pricing { display: none; }
 
   .closing-section { padding-top: 90px; padding-bottom: 80px; }
   .closing-card { position: relative; display: grid; min-height: 430px; place-items: center; overflow: hidden; border: 1px solid #e0e6ff; border-radius: 28px; background: radial-gradient(ellipse at 50% 0%, #e6eaff 0, #f4f6ff 46%, #f9fbff 100%); text-align: center; isolation: isolate; }

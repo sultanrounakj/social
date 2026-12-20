@@ -13,6 +13,20 @@ test("serves the Tejoc manifest on the canonical origin", async ({ page }) => {
   });
 });
 
+test("hides the consumer roadmap offer inside the Android wrapper", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "Capacitor", {
+      configurable: true,
+      value: {
+        isNativePlatform: () => true,
+        getPlatform: () => "android",
+      },
+    });
+  });
+  await page.goto("/");
+  await expect(page.locator(".roadmap-pricing")).toHaveCSS("display", "none");
+});
+
 test("offers the browser install prompt to mobile visitors", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.clear();

@@ -31,6 +31,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   import { appendSocialTextLinks, loadVisibleMentionUsernames } from "../lib/social-text";
   import { supabase } from "../lib/supabase";
   import { createAvatarElement } from "../lib/avatar";
+  import { signOutWithNativePush } from "../lib/native-push";
 
   interface SavedPostRow {
     post_id: string;
@@ -502,7 +503,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     if (!supabase) return;
     logoutButton.disabled = true;
     try {
-      const { error } = await supabase.auth.signOut();
+      const { error } = await signOutWithNativePush(supabase);
       if (error) throw error;
       window.location.assign("/login");
     } catch (error) {

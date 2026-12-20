@@ -351,6 +351,8 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 </SocialLayout>
 
 <script>
+  import { Capacitor } from "@capacitor/core";
+  import { Share } from "@capacitor/share";
   import type { User } from "@supabase/supabase-js";
   import { ensureProfileForUser, ProfileSetupError } from "../lib/profile";
   import {
@@ -2286,7 +2288,14 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     shareButton.addEventListener("click", async () => {
       const url = new URL(`/social#post-${encodeURIComponent(post.id)}`, window.location.origin).href;
       try {
-        if (navigator.share) {
+        if (Capacitor.isNativePlatform()) {
+          await Share.share({
+            title: post.title || "Tejoc post",
+            text: post.excerpt || postLabel,
+            url,
+            dialogTitle: "Share post",
+          });
+        } else if (navigator.share) {
           await navigator.share({
             title: post.title || "Tejoc post",
             text: post.excerpt || postLabel,
@@ -2299,7 +2308,10 @@ import SocialLayout from "../layouts/SocialLayout.astro";
           throw new Error("Sharing is not supported by this browser.");
         }
       } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
+        if (
+          error instanceof DOMException && error.name === "AbortError"
+          || error instanceof Error && error.message === "Share canceled"
+        ) return;
         setStatus(`Could not share this post: ${errorMessage(error)}`, "error");
       }
     });

@@ -66,13 +66,12 @@ test("closes onboarding from the privacy step without setting PINs", async ({ pa
   );
 });
 
-test("defaults to incomplete onboarding if its status lookup fails", async ({ page }) => {
+test("surfaces onboarding status lookup failures without opening the flow", async ({ page }) => {
   await mockSupabase(page, { failOnboardingStatus: true });
   await loginAs(page);
 
-  await expect(page.locator("#onboarding-dialog")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Welcome to Tejoc" })).toBeVisible();
-  await expect(page.locator("#social-live-status")).not.toContainText("onboarding status could not be checked");
+  await expect(page.locator("#onboarding-dialog")).toBeHidden();
+  await expect(page.locator("#social-live-status")).toContainText("Onboarding lookup unavailable.");
 });
 
 test("continues into the app if saving optional PINs fails", async ({ page }) => {

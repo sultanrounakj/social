@@ -4,4 +4,7 @@
     <string name="title_activity_main">Tejoc</string>
     <string name="package_name">com.tejoc.app</string>
     <string name="custom_url_scheme">com.tejoc.app</string>
+    <string name="default_notification_channel_id">tejoc_default</string>
+    <string name="notification_channel_name">Tejoc notifications</string>
+    <string name="notification_channel_description">Updates from your Tejoc community.</string>
 </resources>

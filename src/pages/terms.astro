@@ -1,10 +1,85 @@
 ---
 import InfoPage from "../components/InfoPage.astro";
+import { CONTACT_EMAIL } from "../config/site";
 ---
 
 <InfoPage
   title="Terms of Use"
   eyebrow="The ground rules"
   description="A clear, practical guide to using Tejoc and taking care of the community."
-  message="Our full Terms of Use are being prepared and will be published here soon. Please check back for the complete terms covering accounts, acceptable use, and community responsibilities. Each profile has a referral_code, and when you join through an invite link the inviter’s code is stored in referred_by for community growth analytics."
-/>
+  message="Last updated: 20 December 2026. By creating an account or using Tejoc, you agree to these terms. Tejoc is operated by Rdelab Technologies Private Limited."
+>
+  <h2>Who can use Tejoc</h2>
+  <p>
+    You must be at least 18 years old and able to enter a binding agreement to create or use an
+    account. Keep your account information accurate, protect your sign-in credentials, and tell us
+    if you suspect unauthorized access. One person may not impersonate another person or create
+    accounts to evade a restriction.
+  </p>
+
+  <h2>Community conduct and content</h2>
+  <p>
+    You are responsible for content you submit and for having the rights and permissions needed to
+    share it. Do not use Tejoc to threaten, harass, stalk, exploit, or impersonate people; expose
+    private or identifying information without permission; post illegal, hateful, sexually
+    exploitative material or sexual content involving minors (including child sexual abuse
+    material); distribute malware or spam; infringe intellectual property; or interfere with the
+    service or another member’s use of it.
+  </p>
+  <p>
+    Use in-product reporting tools or contact <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+    {" "}to report content or safety concerns. We may review reports, remove content, limit features,
+    or suspend or close accounts when reasonably necessary to enforce these terms or protect the
+    community. See the <a href="/community-guidelines">Community Guidelines</a> for more detail.
+  </p>
+
+  <h2>Your content and our service</h2>
+  <p>
+    You retain rights to content you create. You grant Tejoc a limited, non-exclusive licence to
+    host, process, display, and distribute that content only as needed to operate, secure, and
+    improve the features you choose to use. The licence ends when the content is deleted, subject
+    to copies shared with others, backups, and legal or security retention.
+  </p>
+  <p>
+    Tejoc’s software, branding, and service design are protected by applicable intellectual
+    property laws. These terms do not transfer ownership of them to you.
+  </p>
+
+  <h2>AI features and referrals</h2>
+  <p>
+    AI Mates uses third-party AI services and may generate inaccurate or unsuitable responses. It
+    is not professional or emergency advice; use your own judgment and do not submit sensitive
+    information. See the <a href="/privacy">Privacy Policy</a> for provider details.
+  </p>
+  <p>
+    Invite codes and referral links are used for growth analytics only. No monetary rewards,
+    payments, or payouts are currently offered for referrals.
+  </p>
+
+  <h2>Availability and liability</h2>
+  <p>
+    We work to keep Tejoc available and secure, but features may change or be interrupted for
+    maintenance, safety, or circumstances outside our control. To the extent allowed by law, Tejoc
+    is provided without a guarantee that it will always be uninterrupted or error-free. Nothing in
+    these terms excludes rights or remedies that cannot legally be excluded.
+  </p>
+
+  <h2>Account closure and changes</h2>
+  <p>
+    You may delete your account from Settings → Account or follow our
+    <a href="/delete-account">public deletion instructions</a>. We may restrict or end access for
+    serious or repeated violations, while respecting rights provided by applicable law. We may
+    update these terms; continued use after an update means you accept the revised terms where
+    legally permitted.
+  </p>
+
+  <h2>Questions and disputes</h2>
+  <p>
+    If you have a concern about Tejoc or these terms, contact us at
+    <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> first so we can try to resolve it
+    informally. This process does not limit any rights or remedies that apply under local law.
+  </p>
+
+  <h2>Contact</h2>
+  <p>Questions about these terms? Contact <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
+</InfoPage>

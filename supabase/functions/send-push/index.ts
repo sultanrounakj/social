@@ -1,6 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webPush from "npm:web-push@3.6.7";
 import { isValidPushEndpoint } from "../_shared/push-endpoint.ts";
+import {
+  FcmDeliveryError,
+  getFcmAccessToken,
+  getFcmServiceAccount,
+  sendFcmMessage,
+} from "../_shared/fcm.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -65,8 +71,8 @@ Deno.serve(async (request) => {
   const vapidPublicKey = Deno.env.get("VAPID_PUBLIC_KEY");
   const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY");
   const vapidSubject = Deno.env.get("VAPID_SUBJECT") ?? "mailto:notifications@tejoc.com";
-  if (!supabaseUrl || !serviceRoleKey || !vapidPublicKey || !vapidPrivateKey) {
-    console.error("Push delivery is missing Supabase or VAPID configuration.");
+  if (!supabaseUrl || !serviceRoleKey) {
+    console.error("Push delivery is missing Supabase configuration.");
     return jsonResponse(503, { message: "Push delivery is not configured." });
   }
   if (request.headers.get("Authorization") !== `Bearer ${serviceRoleKey}`) {
@@ -130,15 +136,26 @@ Deno.serve(async (request) => {
     }
   }
 
-  const { data: subscriptions, error: subscriptionError } = await serviceClient
-    .from("push_subscriptions")
-    .select("id,endpoint,keys")
-    .eq("user_id", notification.recipient_id);
-  if (subscriptionError) {
-    console.error("Could not load push subscriptions:", subscriptionError);
+  const [
+    { data: subscriptions, error: subscriptionError },
+    { data: nativeTokens, error: nativeTokenError },
+  ] = await Promise.all([
+    serviceClient
+      .from("push_subscriptions")
+      .select("id,endpoint,keys")
+      .eq("user_id", notification.recipient_id),
+    serviceClient
+      .from("native_push_tokens")
+      .select("token")
+      .eq("user_id", notification.recipient_id),
+  ]);
+  if (subscriptionError || nativeTokenError) {
+    console.error("Could not load push subscriptions:", subscriptionError ?? nativeTokenError);
     return jsonResponse(500, { message: "Push subscriptions could not be loaded." });
   }
-  if (!subscriptions?.length) return jsonResponse(200, { ok: true, sent: 0 });
+  if (!subscriptions?.length && !nativeTokens?.length) {
+    return jsonResponse(200, { ok: true, sent: 0 });
+  }
 
   let actorName = "A community member";
   if (notification.actor_id) {
@@ -168,16 +185,29 @@ Deno.serve(async (request) => {
     postTitle = typeof post?.title === "string" ? post.title : null;
   }
 
-  webPush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
   const copy = notificationCopy(notification.type, actorName, postTitle);
+  const destination = new URL(
+    destinationFor(notification.type, notification.actor_id, notification.post_id),
+    siteUrl,
+  ).toString();
   const payload = JSON.stringify({
     ...copy,
-    url: new URL(destinationFor(notification.type, notification.actor_id, notification.post_id), siteUrl).toString(),
+    url: destination,
     notificationId: notification.id,
   });
   let sent = 0;
   let failed = 0;
-  for (const subscription of subscriptions) {
+  const vapidConfiguration = vapidPublicKey && vapidPrivateKey
+    ? { publicKey: vapidPublicKey, privateKey: vapidPrivateKey }
+    : null;
+  if (subscriptions?.length && !vapidConfiguration) {
+    console.error("Web push subscriptions exist, but VAPID is not configured.");
+    failed += subscriptions.length;
+  } else if (subscriptions?.length && vapidConfiguration) {
+    webPush.setVapidDetails(vapidSubject, vapidConfiguration.publicKey, vapidConfiguration.privateKey);
+  }
+  for (const subscription of subscriptions ?? []) {
+    if (!vapidConfiguration) continue;
     if (
       typeof subscription.endpoint !== "string"
       || !isValidPushEndpoint(subscription.endpoint)
@@ -209,6 +239,67 @@ Deno.serve(async (request) => {
       } else {
         console.error("Push delivery failed:", error instanceof Error ? error.message : "Unexpected push provider error");
         failed += 1;
+      }
+    }
+  }
+
+  if (nativeTokens?.length) {
+    let serviceAccount: ReturnType<typeof getFcmServiceAccount> = null;
+    try {
+      serviceAccount = getFcmServiceAccount();
+      if (!serviceAccount) throw new Error("FCM_SERVICE_ACCOUNT_JSON is not configured.");
+    } catch (error) {
+      console.error(
+        "Native push delivery is not configured:",
+        error instanceof Error ? error.message : "Invalid Firebase configuration.",
+      );
+      failed += nativeTokens.length;
+    }
+    if (serviceAccount) {
+      try {
+        const accessToken = await getFcmAccessToken(serviceAccount);
+        for (const row of nativeTokens) {
+          if (typeof row.token !== "string") {
+            failed += 1;
+            continue;
+          }
+          try {
+            await sendFcmMessage(
+              serviceAccount,
+              accessToken,
+              row.token,
+              copy.title,
+              copy.body,
+              destination,
+            );
+            sent += 1;
+          } catch (error) {
+            if (
+              error instanceof FcmDeliveryError
+              && (error.status === 404 || error.providerCode === "UNREGISTERED")
+            ) {
+              const { error: deleteError } = await serviceClient
+                .from("native_push_tokens")
+                .delete()
+                .eq("token", row.token)
+                .eq("user_id", notification.recipient_id);
+              if (deleteError) {
+                console.error("Could not remove an expired native push token:", deleteError);
+              }
+            }
+            console.error(
+              "Firebase Cloud Messaging delivery failed:",
+              error instanceof Error ? error.message : "Unexpected provider error.",
+            );
+            failed += 1;
+          }
+        }
+      } catch (error) {
+        console.error(
+          "Could not authorize Firebase Cloud Messaging delivery:",
+          error instanceof Error ? error.message : "Unexpected provider error.",
+        );
+        failed += nativeTokens.length;
       }
     }
   }

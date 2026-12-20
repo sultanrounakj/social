@@ -1,11 +1,11 @@
 :root {
-  --iconi-blue: #2563eb;
-  --iconi-navy: #0f172a;
-  --iconi-lime: #d7fb63;
-  --iconi-canvas: #f8faff;
+  --tejoc-blue: #5B5EF4;
+  --tejoc-navy: #0f172a;
+  --tejoc-accent: #5B5EF4;
+  --tejoc-canvas: #f8faff;
   font-family: "Plus Jakarta Sans", sans-serif;
   color: #171a2c;
-  background: var(--iconi-canvas);
+  background: var(--tejoc-canvas);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -16,9 +16,9 @@
 body { min-width: 320px; min-height: 100vh; margin: 0; }
 a { color: inherit; text-decoration: none; }
 button, input { font: inherit; }
-button, a, input { outline-color: var(--iconi-blue); }
+button, a, input { outline-color: var(--tejoc-blue); }
 button:focus-visible, a:focus-visible, input:focus-visible {
-  outline: 2px solid var(--iconi-blue);
+  outline: 2px solid var(--tejoc-blue);
   outline-offset: 3px;
 }
 
@@ -38,15 +38,15 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   background:
     radial-gradient(ellipse at 75% 67%, #dbeafe 0, #e6edff 27%, transparent 58%),
     linear-gradient(135deg, #f8faff, #eef3ff 58%, #e0edff);
-  color: var(--iconi-navy);
+  color: var(--tejoc-navy);
 }
-.account-brand { display: inline-flex; width: fit-content; align-items: center; gap: 9px; color: var(--iconi-navy); font: 800 22px "Bricolage Grotesque", sans-serif; letter-spacing: -.8px; }
+.account-brand { display: inline-flex; width: fit-content; align-items: center; gap: 9px; color: var(--tejoc-navy); font: 800 22px "Bricolage Grotesque", sans-serif; letter-spacing: -.8px; }
 .account-brand img { display: block; width: 38px; height: 38px; }
 .account-story-copy { position: relative; z-index: 1; width: 100%; max-width: 790px; margin: auto; padding: 24px 0; }
-.account-story-eyebrow, .account-eyebrow { color: var(--iconi-blue); font-size: 10px; font-weight: 800; letter-spacing: 1.5px; }
+.account-story-eyebrow, .account-eyebrow { color: var(--tejoc-blue); font-size: 10px; font-weight: 800; letter-spacing: 1.5px; }
 .account-story-copy h2 { margin: 13px 0 12px; font: 800 clamp(34px, 3.2vw, 44px)/1.08 "Bricolage Grotesque", sans-serif; letter-spacing: -1.7px; }
-.account-story-copy h2 span { display: block; color: var(--iconi-blue); }
-.account-story-copy h2 .account-story-final { color: var(--iconi-navy); }
+.account-story-copy h2 span { display: block; color: var(--tejoc-blue); }
+.account-story-copy h2 .account-story-final { color: var(--tejoc-navy); }
 .account-story-copy > p:not(.account-story-foot) { max-width: 520px; margin: 0; color: #5b6578; font-size: 13px; line-height: 1.75; }
 .account-art { position: relative; isolation: isolate; width: min(100%, 660px); height: clamp(240px, 22vw, 310px); margin: 20px auto 0; }
 .account-art-glow { position: absolute; top: 5%; left: 12%; width: 60%; height: 82%; border-radius: 50%; background: linear-gradient(135deg, #f4c2f4aa, #bfdbfeaa); filter: blur(38px); }
@@ -58,7 +58,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .account-orbit-center img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .orbit-chip { position: absolute; padding: 5px 8px; border: 1px solid #e8eefb; border-radius: 18px; background: #ffffffed; color: #526078; font-size: 8px; font-weight: 800; box-shadow: 0 5px 14px #17255412; }
 .orbit-chip-one { top: 0; left: 50%; transform: translateX(-50%); }
-.orbit-chip-two { right: 0; bottom: 29px; color: var(--iconi-blue); }
+.orbit-chip-two { right: 0; bottom: 29px; color: var(--tejoc-blue); }
 .orbit-chip-three { bottom: 29px; left: 0; }
 .account-phone { position: absolute; top: 3%; left: 42%; z-index: 1; width: 150px; height: 260px; padding: 5px; transform: rotate(4deg); border: 7px solid #0f172a; border-radius: 35px; background: #0f172a; box-shadow: 0 24px 50px #17255440; }
 .account-phone-screen { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 26px; background: #0f172a; }
@@ -71,7 +71,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .account-post-preview { position: absolute; bottom: 5%; left: 7%; z-index: 2; width: 270px; max-width: 58%; padding: 9px; transform: rotate(-2deg); border: 1px solid #ffffff; border-radius: 17px; background: white; box-shadow: 0 18px 38px #17255425; }
 .account-post-image { position: relative; height: 125px; overflow: hidden; border-radius: 11px; background: #eef2ff; }
 .account-post-image img { width: 100%; height: 100%; object-fit: cover; }
-.account-post-image span { position: absolute; top: 8px; left: 8px; padding: 4px 7px; border-radius: 6px; background: var(--iconi-blue); color: white; font-size: 8px; font-weight: 800; }
+.account-post-image span { position: absolute; top: 8px; left: 8px; padding: 4px 7px; border-radius: 6px; background: var(--tejoc-blue); color: white; font-size: 8px; font-weight: 800; }
 .account-post-preview > strong { display: block; overflow: hidden; margin-top: 8px; color: #1e293b; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .account-post-meta { display: flex; align-items: center; gap: 6px; margin-top: 7px; font-size: 8px; font-weight: 700; }
 .account-post-meta span:first-child { padding: 4px 7px; border-radius: 20px; background: #fff1f2; color: #e11d48; }
@@ -86,10 +86,10 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .account-main { display: flex; min-width: 0; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; gap: 15px; padding: clamp(20px, 4vw, 52px); background: white; }
 .account-card { width: min(100%, 360px); margin: 0; padding: clamp(20px, 2.5vw, 30px); border: 1px solid #eef2f7; border-radius: 22px; background: white; box-shadow: 0 14px 36px #17255412; }
 .account-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
-.account-card-brand { display: inline-flex; align-items: center; gap: 7px; color: var(--iconi-navy); font: 800 17px "Bricolage Grotesque", sans-serif; letter-spacing: -.4px; }
+.account-card-brand { display: inline-flex; align-items: center; gap: 7px; color: var(--tejoc-navy); font: 800 17px "Bricolage Grotesque", sans-serif; letter-spacing: -.4px; }
 .account-card-brand img { display: block; width: 32px; height: 32px; }
 .account-back { color: #64748b; font-size: 10px; font-weight: 700; }
-.account-back:hover { color: var(--iconi-blue); }
+.account-back:hover { color: var(--tejoc-blue); }
 .account-eyebrow { display: inline-block; margin-bottom: 8px; }
 .account-card h1 { margin: 0 0 7px; font: 800 clamp(25px, 2.4vw, 31px)/1.1 "Bricolage Grotesque", sans-serif; letter-spacing: -1px; }
 .account-description { margin: 0 0 19px; color: #64748b; font-size: 12px; line-height: 1.65; }
@@ -98,7 +98,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .auth-tabs a[aria-current="page"] { background: white; box-shadow: 0 1px 3px #1c203012; color: #171a2c; }
 .form-stepper { display: flex; align-items: center; gap: 9px; margin-bottom: 19px; color: #9b9fad; font-size: 9px; font-weight: 700; }
 .form-stepper span { display: inline-grid; width: 21px; height: 21px; place-items: center; border: 1px solid #dddfe8; border-radius: 50%; }
-.form-stepper [aria-current="step"] { border-color: var(--iconi-blue); background: var(--iconi-blue); color: #fff; }
+.form-stepper [aria-current="step"] { border-color: var(--tejoc-blue); background: var(--tejoc-blue); color: #fff; }
 .form-stepper i { width: 25px; height: 1px; background: #dcdee6; }
 #signup-form { min-height: 450px; }
 .account-form fieldset { display: grid; min-width: 0; gap: 13px; margin: 0; padding: 0; border: 0; }
@@ -123,7 +123,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   padding: 0 16px;
   border: 0;
   border-radius: 9px;
-  background: var(--iconi-blue);
+  background: var(--tejoc-blue);
   color: #fff;
   cursor: pointer;
   font-size: 11px;
@@ -137,17 +137,17 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .form-secondary:hover { background: #f7f7fa; color: #171a2c; }
 .form-actions { display: flex; gap: 9px; }.form-actions > * { flex: 1; }
 .auth-options { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
-.auth-options a, .auth-switch a { color: var(--iconi-blue); font-size: 10px; font-weight: 700; }
+.auth-options a, .auth-switch a { color: var(--tejoc-blue); font-size: 10px; font-weight: 700; }
 .auth-options a:hover, .auth-switch a:hover { text-decoration: underline; }
 .auth-switch { margin: 18px 0 0; color: #818697; text-align: center; font-size: 10px; }
 .privacy-choice { display: flex; align-items: flex-start; gap: 9px; margin: 2px 0; color: #545a6d; font-size: 10px; line-height: 1.6; cursor: pointer; }
-.privacy-choice input { width: 14px; height: 14px; flex: 0 0 auto; margin: 1px 0 0; accent-color: var(--iconi-blue); }
+.privacy-choice input { width: 14px; height: 14px; flex: 0 0 auto; margin: 1px 0 0; accent-color: var(--tejoc-blue); }
 .interest-grid { display: flex; flex-wrap: wrap; gap: 7px; }
 .interest-chip { position: relative; cursor: pointer; }
 .interest-chip input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .interest-chip span { display: inline-flex; min-height: 31px; align-items: center; padding: 0 11px; border: 1px solid #e0e2e9; border-radius: 20px; background: white; color: #646a7d; font-size: 9px; font-weight: 700; transition: .15s ease; }
-.interest-chip input:checked + span { border-color: var(--iconi-blue); background: #eff6ff; color: #1d4ed8; }
-.interest-chip input:focus-visible + span { outline: 2px solid var(--iconi-blue); outline-offset: 2px; }
+.interest-chip input:checked + span { border-color: var(--tejoc-blue); background: #eff6ff; color: #1d4ed8; }
+.interest-chip input:focus-visible + span { outline: 2px solid var(--tejoc-blue); outline-offset: 2px; }
 .interest-limit { margin: -5px 0 0; color: #9297a6; font-size: 9px; }
 
 @media (max-width: 850px) {
@@ -188,4 +188,11 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .form-stepper[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+html[data-platform="android"] body { min-height: 100dvh; }
+html[data-platform="android"] .account-layout,
+html[data-platform="android"] .account-main { min-height: 100dvh; }
+html[data-platform="android"] .account-main {
+  padding-top: max(18px, env(safe-area-inset-top));
+  padding-bottom: max(18px, env(safe-area-inset-bottom));
 }

@@ -100,6 +100,7 @@ import SettingsDashboard from "../../components/SettingsDashboard.astro";
 <script>
   import { edgeFunctionMessage } from "../../lib/edge-function";
   import { supabase } from "../../lib/supabase";
+  import { signOutWithNativePush } from "../../lib/native-push";
 
   interface SearchProfile {
     user_id: string;
@@ -386,7 +387,7 @@ import SettingsDashboard from "../../components/SettingsDashboard.astro";
     if (!supabase) return;
     logoutButton.disabled = true;
     try {
-      const { error } = await supabase.auth.signOut();
+      const { error } = await signOutWithNativePush(supabase);
       if (error) throw error;
       window.location.assign("/login");
     } catch (error) {

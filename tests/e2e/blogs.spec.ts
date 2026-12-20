@@ -134,7 +134,7 @@ test("allows admins to manually generate and publish a blog", async ({ page }) =
   await expect(page.locator("#admin-blogs-panel")).toBeVisible();
 
   await page.getByRole("button", { name: "Generate article" }).click();
-  await expect(page.locator("#admin-blogs-status")).toContainText("A new article was generated and published");
+  await expect(page.locator("#admin-blogs-status")).toContainText("Article generated and published live successfully.");
   await expect(page.locator("#admin-blogs-list")).toContainText("A new guide to healthy online communities");
 });
 

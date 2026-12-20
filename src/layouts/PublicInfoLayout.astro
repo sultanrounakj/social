@@ -1,0 +1,147 @@
+---
+import PwaHead from "../components/PwaHead.astro";
+import PwaControls from "../components/PwaControls.astro";
+import GoogleAnalytics from "../components/GoogleAnalytics.astro";
+import BrandWordmark from "../components/BrandWordmark.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import { SITE_NAME, SITE_URL } from "../config/site";
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const canonicalUrl = new URL(Astro.url.pathname, SITE_URL).href;
+const pageSchema = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: title,
+  description,
+  url: canonicalUrl,
+}).replace(/</g, "\\u003c");
+---
+
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    {import.meta.env.PROD && <GoogleAnalytics />}
+    <PwaHead />
+    <meta name="robots" content="index, follow" />
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={`${title} | ${SITE_NAME}`} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={new URL("/og-tejoc-banner.png", SITE_URL).href} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>{title} | {SITE_NAME}</title>
+    <script type="application/ld+json" set:html={pageSchema} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :global(body) {
+        display: flex;
+        min-height: 100vh;
+        min-height: 100dvh;
+        flex-direction: column;
+        margin: 0;
+        background: #f8fafc;
+        color: #172033;
+        font-family: "Plus Jakarta Sans", Inter, sans-serif;
+      }
+
+      :global(html[data-platform="android"] body) {
+        padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+      }
+
+      .public-info-header {
+        display: flex;
+        min-height: 76px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 10px max(24px, calc((100vw - 1200px) / 2));
+        border-bottom: 1px solid #e8ebf2;
+        background: #fff;
+      }
+
+      .public-info-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+      }
+
+      .public-info-brand img {
+        width: 38px;
+        height: 38px;
+      }
+
+      .public-info-nav {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        color: #5b6475;
+        font-size: 14px;
+        font-weight: 650;
+      }
+
+      .public-info-nav a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .public-info-nav a:hover,
+      .public-info-nav a:focus-visible {
+        color: #4f46e5;
+      }
+
+      @media (max-width: 520px) {
+        .public-info-header {
+          min-height: 64px;
+          padding-inline: 16px;
+        }
+
+        .public-info-brand img {
+          width: 32px;
+          height: 32px;
+        }
+
+        .public-info-nav {
+          gap: 12px;
+          font-size: 12px;
+        }
+
+        .public-info-nav a:first-child {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="public-info-header">
+      <a class="public-info-brand" href="/" aria-label={`${SITE_NAME} home`}>
+        <img src="/icon.svg" width="38" height="38" alt="" />
+        <BrandWordmark />
+      </a>
+      <nav class="public-info-nav" aria-label="Public navigation">
+        <a href="/">Home</a>
+        <a href="/support">Support</a>
+        <a href="/login">Log in</a>
+      </nav>
+    </header>
+    <slot />
+    <SiteFooter />
+    <PwaControls />
+  </body>
+</html>

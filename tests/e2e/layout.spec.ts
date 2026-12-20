@@ -139,11 +139,11 @@ test("styles Professional Profile inputs and aligns primary save actions", async
   const addButton = page.getByRole("button", { name: "Add experience" });
   await expect(addButton).toHaveCSS("justify-self", "end");
   await expect(addButton).toHaveCSS("color", "rgb(255, 255, 255)");
-  await expect(addButton).toHaveCSS("background-color", "rgb(37, 99, 235)");
+  await expect(addButton).toHaveCSS("background-color", "rgb(91, 94, 244)");
 
   const saveButton = page.getByRole("button", { name: "Save changes" }).first();
   await expect(saveButton).toHaveClass(/primary-button/);
-  await expect(saveButton).toHaveCSS("background-color", "rgb(37, 99, 235)");
+  await expect(saveButton).toHaveCSS("background-color", "rgb(91, 94, 244)");
   const [saveBounds, actionsBounds] = await Promise.all([
     saveButton.boundingBox(),
     saveButton.locator("..").boundingBox(),

@@ -162,7 +162,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     spill.setAttribute("aria-label", "Share this anonymous confession in a DM");
     spill.addEventListener("click", () => {
       try {
-        sessionStorage.setItem("iconi:tea-room-share", `${confession.college_or_city_tag}\n${confession.content}`);
+        sessionStorage.setItem("tejoc:tea-room-share", `${confession.college_or_city_tag}\n${confession.content}`);
         window.location.assign("/messages?spill=1");
       } catch {
         setStatus("This browser couldn’t prepare the DM draft. Please try again or copy the confession text.", "error");

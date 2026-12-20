@@ -19,12 +19,12 @@ const {
   decorative = true,
 } = Astro.props;
 const imageUrl = safeAvatarUrl(avatarUrl, Astro.url.origin);
-const fallbackStyle = imageUrl ? undefined : `--iconi-avatar-fallback: ${avatarFallbackColor(name)}`;
+const fallbackStyle = imageUrl ? undefined : `--tejoc-avatar-fallback: ${avatarFallbackColor(name)}`;
 ---
 
 <span
   id={id}
-  class:list={["iconi-avatar", className]}
+  class:list={["tejoc-avatar", className]}
   style={fallbackStyle}
   aria-hidden={decorative ? "true" : undefined}
   aria-label={!decorative ? alt ?? `${name} profile picture` : undefined}

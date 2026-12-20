@@ -60,6 +60,7 @@ test("keeps signup details and sends interests on desktop and mobile", async ({ 
     await page.getByLabel("Email address").fill("kavya@example.test");
     await page.getByLabel("Password", { exact: true }).fill("A-safe-test-password-123!");
     await page.getByLabel("Confirm password").fill("A-safe-test-password-123!");
+    await page.locator("#adult-confirmation").check();
     if (viewport.width <= 600) {
       await expect(page.locator("#profile-step")).toBeVisible();
       await expect(page.locator("#interests-step")).toBeVisible();
@@ -77,6 +78,7 @@ test("keeps signup details and sends interests on desktop and mobile", async ({ 
       username: "kavya_rao",
       email: "kavya@example.test",
       password: "A-safe-test-password-123!",
+      adultConfirmed: true,
       privateProfile: false,
       interests: ["Design", "Gaming"],
     });
@@ -91,6 +93,7 @@ test("keeps signup details and sends interests on desktop and mobile", async ({ 
       username: "kavya_rao",
       email: "k***@example.test",
       password: "[REDACTED]",
+      adultConfirmed: true,
       interests: ["Design", "Gaming"],
     });
     expect(JSON.stringify(payload)).not.toContain("A-safe-test-password-123!");
@@ -106,10 +109,27 @@ test("shows the specific signup service error", async ({ page }) => {
   await page.getByLabel("Email address").fill("kavya@example.test");
   await page.getByLabel("Password", { exact: true }).fill("A-safe-test-password-123!");
   await page.getByLabel("Confirm password").fill("A-safe-test-password-123!");
+  await page.locator("#adult-confirmation").check();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Create account" }).click();
 
   await expect(page.locator("#signup-message")).toContainText(
     "This email address is already registered. Log in or reset your password.",
   );
+});
+
+test("requires an 18+ confirmation before moving to the next signup step", async ({ page }) => {
+  await page.goto("/signup");
+  await page.getByLabel("Your name").fill("Aarav Sharma");
+  await page.getByLabel("Username").fill("aarav_builds");
+  await page.getByLabel("Email address").fill("aarav@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("A-safe-test-password-123!");
+  await page.getByLabel("Confirm password").fill("A-safe-test-password-123!");
+
+  await page.getByRole("button", { name: "Continue" }).click();
+  const ageCheckbox = page.locator("#adult-confirmation");
+  await expect(ageCheckbox).toHaveAttribute("required", "");
+  await expect(ageCheckbox).not.toBeChecked();
+  await expect(page.locator("#step-profile")).toHaveAttribute("aria-current", "step");
+  await expect(page.locator("#step-interests")).not.toHaveAttribute("aria-current", "step");
 });

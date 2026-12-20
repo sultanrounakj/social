@@ -194,6 +194,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   import { subscribeWithRetry } from "../lib/realtime";
   import { createVerifiedBadge, loadVerifiedProfileIds } from "../lib/verified-badges";
   import { setAvatarElement } from "../lib/avatar";
+  import { signOutWithNativePush } from "../lib/native-push";
 
   interface MemberProfile {
     user_id: string;
@@ -2322,7 +2323,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     if (!supabase) return;
     logoutButton.disabled = true;
     try {
-      const { error } = await supabase.auth.signOut();
+      const { error } = await signOutWithNativePush(supabase);
       if (error) throw error;
       window.location.assign("/login");
     } catch (error) {

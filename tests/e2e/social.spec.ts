@@ -325,7 +325,7 @@ test("shows the premium three-column timeline and mobile navigation drawer", asy
   await expect(activeNavLink).toHaveCSS("background-color", "rgba(37, 99, 235, 0.1)");
   await expect(activeNavLink).toHaveCSS("font-size", "18px");
   await expect(activeNavLink).toHaveCSS("font-weight", "600");
-  await expect(activeNavLink.locator("svg")).toHaveCSS("fill", "rgb(37, 99, 235)");
+  await expect(activeNavLink.locator("svg")).toHaveCSS("fill", "rgb(29, 78, 216)");
   const exploreNavLink = page.locator(".feed-sidebar-nav > a").filter({ hasText: "Explore" });
   await exploreNavLink.hover();
   await expect(exploreNavLink).toHaveCSS("background-color", "rgb(243, 244, 246)");

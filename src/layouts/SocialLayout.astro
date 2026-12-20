@@ -93,7 +93,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
 <html lang="en-IN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     {import.meta.env.PROD && <GoogleAnalytics />}
     <meta name="robots" content={robots} />
     <PwaHead />
@@ -143,9 +143,10 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
     <button id="feed-mobile-menu-backdrop" class="feed-mobile-menu-backdrop" type="button" aria-label="Close navigation menu" hidden></button>
     <div class="feed-page-layout">
       <aside id="feed-sidebar-left" class="feed-sidebar feed-sidebar-left" aria-label="Main navigation" data-mobile-open="false">
-        <a class="feed-sidebar-brand" href="/social" aria-label={`${SITE_NAME} home`}>
+        <a class="feed-sidebar-brand" href="/social">
           <img src="/icon.svg" width="38" height="38" alt="" />
           <BrandWordmark />
+          <span class="visually-hidden">{SITE_NAME} home</span>
         </a>
         <button class="feed-mobile-drawer-close" id="feed-mobile-drawer-close" type="button" aria-label="Close navigation menu">×</button>
         <nav class="feed-sidebar-nav" aria-label="Main">
@@ -380,8 +381,11 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
 </html>
 
 <script>
+  import { App } from "@capacitor/app";
+  import { Capacitor } from "@capacitor/core";
   import { ensureProfileForUser } from "../lib/profile";
   import { supabase } from "../lib/supabase";
+  import { initializeNativePushListeners, signOutWithNativePush } from "../lib/native-push";
   import { subscribeWithRetry } from "../lib/realtime";
   import { getXpProgress } from "../lib/xp";
   import { setAvatarElement } from "../lib/avatar";
@@ -417,6 +421,16 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
   ));
   let messageFeaturesAvailable = false;
   let refreshAccountForUser: (() => Promise<void>) | undefined;
+
+  if (Capacitor.getPlatform() === "android" && Capacitor.isNativePlatform()) {
+    void App.addListener("backButton", ({ canGoBack }) => {
+      if (canGoBack) window.history.back();
+      else void App.exitApp();
+    });
+    void initializeNativePushListeners().catch((error: unknown) => {
+      console.error("Could not initialize Android notifications:", error);
+    });
+  }
 
   if (
     !badge || !notificationBadge || !messageBadge || !liveStatus || !xpLevelToast ||
@@ -491,7 +505,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
       setAvatarElement(avatar, name, url);
     }
   };
-  window.addEventListener("iconi:avatar-updated", (event) => {
+  window.addEventListener("tejoc:avatar-updated", (event) => {
     if (!(event instanceof CustomEvent) || typeof event.detail !== "object" || event.detail === null) return;
     const detail = event.detail as { name?: unknown; avatarUrl?: unknown };
     if (typeof detail.name !== "string" || typeof detail.avatarUrl !== "string") return;
@@ -504,7 +518,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
       setLiveStatus("Your account details could not be refreshed.");
     });
   };
-  window.addEventListener("iconi:profile-updated", refreshProfileDetails);
+  window.addEventListener("tejoc:profile-updated", refreshProfileDetails);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) refreshProfileDetails();
   });
@@ -594,7 +608,7 @@ const moreMenuOpen = ["/saved", "/drafts", "/groups", "/pages", "/events", "/job
         logoutButton.disabled = true;
       });
       try {
-        const { error } = await client.auth.signOut();
+        const { error } = await signOutWithNativePush(client);
         if (error) throw error;
         window.location.assign("/login");
       } catch (error) {

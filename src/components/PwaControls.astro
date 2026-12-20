@@ -37,7 +37,7 @@ import ReferralCapture from "./ReferralCapture.astro";
       || (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1);
     const isMobile = isIos || /Android/i.test(window.navigator.userAgent)
       || window.matchMedia("(pointer: coarse)").matches;
-    const dismissalKey = "iconi-install-dismissed-until";
+    const dismissalKey = "tejoc-install-dismissed-until";
     const dismissedUntil = Number(window.localStorage.getItem(dismissalKey) || 0);
     let installPrompt = null;
     let hideTimeout;

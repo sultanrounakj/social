@@ -1,5 +1,5 @@
 ---
-import SocialLayout from "../layouts/SocialLayout.astro";
+import PublicInfoLayout from "../layouts/PublicInfoLayout.astro";
 
 interface Props {
   title: string;
@@ -12,7 +12,7 @@ interface Props {
 const { title, eyebrow, description, message, contactEmail } = Astro.props;
 ---
 
-<SocialLayout title={title} description={description} robots="index, follow">
+<PublicInfoLayout title={title} description={description}>
   <main class="social-main info-page">
     <header class="info-intro">
       <p class="social-kicker">{eyebrow}</p>
@@ -21,6 +21,9 @@ const { title, eyebrow, description, message, contactEmail } = Astro.props;
     </header>
     <section class="feed-card info-card" aria-label={title}>
       <p>{message}</p>
+      <div class="info-content">
+        <slot />
+      </div>
       {contactEmail && (
         <a class="primary-button info-contact" href={`mailto:${contactEmail}`}>
           Contact {contactEmail}
@@ -28,7 +31,7 @@ const { title, eyebrow, description, message, contactEmail } = Astro.props;
       )}
     </section>
   </main>
-</SocialLayout>
+</PublicInfoLayout>
 
 <style>
   .info-page {
@@ -71,6 +74,47 @@ const { title, eyebrow, description, message, contactEmail } = Astro.props;
 
   .info-card > p {
     margin: 0;
+  }
+
+  .info-content :global(h2) {
+    margin: 28px 0 8px;
+    color: #172033;
+    font-size: 1.15rem;
+    line-height: 1.4;
+  }
+
+  .info-content :global(p) {
+    margin: 0 0 12px;
+  }
+
+  .info-content :global(ul),
+  .info-content :global(ol) {
+    margin: 0 0 16px;
+    padding-left: 1.4rem;
+  }
+
+  .info-content :global(li + li) {
+    margin-top: 6px;
+  }
+
+  .info-content :global(a) {
+    color: #4f46e5;
+    text-underline-offset: 3px;
+  }
+
+  .info-content :global(details) {
+    padding: 14px 0;
+    border-top: 1px solid #e8ebf2;
+  }
+
+  .info-content :global(summary) {
+    color: #172033;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .info-content :global(details p) {
+    margin: 10px 0 0;
   }
 
   .info-contact {
