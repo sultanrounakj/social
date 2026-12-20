@@ -44,6 +44,17 @@ const mockVoiceNotePlayback = async (page: Page) => {
   });
 };
 
+test("shows the empty inbox when no conversations are returned", async ({ page }) => {
+  await mockSupabase(page);
+  await loginAs(page);
+  await page.goto("/messages");
+
+  await expect(page.locator(".conversation-item")).toHaveCount(0);
+  await expect(page.locator(".conversation-list")).toContainText(
+    "No inbox conversations. Message an accepted connection to start one.",
+  );
+});
+
 test("filters conversations and keeps the split chat responsive", async ({ page }) => {
   await mockSupabase(page, { includeMessageConversations: true });
   await loginAs(page);

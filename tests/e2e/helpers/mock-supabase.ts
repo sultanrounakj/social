@@ -569,23 +569,19 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
             conversation_id: "00000000-0000-4000-8000-000000000201",
             other_user_id: postAuthorId,
             display_name: "Mira Chen",
-            avatar_url: null,
             handle: "mira",
             last_message: "Hey there",
             last_message_at: publishedAt,
             unread_count: 2,
-            is_request: false,
           },
           {
             conversation_id: "00000000-0000-4000-8000-000000000202",
             other_user_id: "00000000-0000-4000-8000-000000000004",
             display_name: "Tomas Rivera",
-            avatar_url: null,
             handle: "tomas",
             last_message: "Project update",
             last_message_at: publishedAt,
             unread_count: 0,
-            is_request: false,
           },
         ] : []);
       } else if (rpcName === "get_trending_hashtags") {

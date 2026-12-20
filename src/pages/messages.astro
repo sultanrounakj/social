@@ -144,6 +144,11 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     is_request?: boolean;
   }
 
+  type ConversationRpcRow = Omit<Conversation, "avatar_url" | "is_request"> & {
+    avatar_url?: string | null;
+    is_request?: boolean;
+  };
+
   interface DirectMessage {
     id: string;
     conversation_id: string;
@@ -240,13 +245,17 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     element.hidden = !text;
   };
 
-  const isConversation = (value: unknown): value is Conversation => {
+  const isConversation = (value: unknown): value is ConversationRpcRow => {
     if (typeof value !== "object" || value === null) return false;
     const conversation = value as Record<string, unknown>;
     return typeof conversation.conversation_id === "string"
       && (typeof conversation.other_user_id === "string" || conversation.other_user_id === null)
       && typeof conversation.display_name === "string"
-      && (typeof conversation.avatar_url === "string" || conversation.avatar_url === null)
+      && (
+        typeof conversation.avatar_url === "string"
+        || conversation.avatar_url === null
+        || conversation.avatar_url === undefined
+      )
       && (typeof conversation.handle === "string" || conversation.handle === null)
       && (typeof conversation.last_message === "string" || conversation.last_message === null)
       && typeof conversation.last_message_at === "string"
@@ -754,6 +763,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     }
     conversations = data.map((conversation) => ({
       ...conversation,
+      avatar_url: conversation.avatar_url ?? null,
       is_request: conversation.is_request === true,
     }));
     renderConversations();
