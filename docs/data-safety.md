@@ -14,7 +14,7 @@ Prepared for `com.tejoc.app`. This is a draft for the Play Console, not a substi
 | App info and performance | Sanitized errors and crash diagnostics when Sentry is configured | Reliability and abuse prevention. The intended retention is 90 days; confirm the actual Sentry project retention setting before submission. |
 | Device identifiers | Browser push subscription data and Android FCM registration token when notifications are enabled | Push notification delivery through browser push providers or Firebase Cloud Messaging. |
 
-Third-party processors in the codebase include Supabase (authentication, database, storage), Cloudflare (hosting/delivery), Resend (email), Google Tag Manager (container `GTM-MG7SH9X4`, which loads Google Analytics), Sentry (sanitized diagnostics), and Groq/Google Gemini for AI Mates. Google Firebase processes Android push tokens and notifications when that feature is enabled. Review the live Tag Manager container to ensure its tags match these disclosures. No OpenAI API integration or consumer payment processor was found in the current source.
+Third-party processors in the codebase include Supabase (authentication, database, storage), Cloudflare (hosting/delivery), Resend (email), Google Tag Manager (container `GTM-MG7SH9X4`, which loads Google Analytics), Sentry (sanitized diagnostics), and Groq/Google Gemini for AI Mates. Google Firebase processes Android push tokens and notifications when that feature is enabled. Review the live Tag Manager container to ensure its tags match these disclosures. No consumer payment processor was found in the current source.
 
 ## Not collected / not used
 
