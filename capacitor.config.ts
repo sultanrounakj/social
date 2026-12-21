@@ -7,8 +7,14 @@ const config: CapacitorConfig = {
   server: {
     hostname: "tejoc.com",
     url: "https://tejoc.com",
+    androidScheme: "https",
     cleartext: false,
     allowNavigation: ["tejoc.com", "www.tejoc.com"],
+  },
+  plugins: {
+    CapacitorCookies: {
+      enabled: true,
+    },
   },
 };
 

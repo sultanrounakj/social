@@ -36,6 +36,7 @@ export const initializeNativePushListeners = async (): Promise<void> => {
   if (!listenerSetup) {
     listenerSetup = (async () => {
       await PushNotifications.addListener("registration", async ({ value }) => {
+        console.info("[CapacitorPushNotifications] registration token received.");
         try {
           const previousToken = window.localStorage.getItem(TOKEN_STORAGE_KEY);
           if (previousToken && previousToken !== value && supabase) {
@@ -53,10 +54,18 @@ export const initializeNativePushListeners = async (): Promise<void> => {
         }
       });
       await PushNotifications.addListener("registrationError", (error) => {
-        console.error("Android notification registration failed:", error);
+        console.error("[CapacitorPushNotifications] registrationError:", error);
         showStatus("Android notifications could not be registered. Check Firebase setup and try again.");
       });
+      await PushNotifications.addListener("pushNotificationReceived", (notification) => {
+        console.info("[CapacitorPushNotifications] pushNotificationReceived.", {
+          notificationId: notification.id,
+        });
+      });
       await PushNotifications.addListener("pushNotificationActionPerformed", ({ notification }) => {
+        console.info("[CapacitorPushNotifications] pushNotificationActionPerformed.", {
+          notificationId: notification.id,
+        });
         const data = notification.data;
         if (typeof data !== "object" || data === null || !("url" in data) || typeof data.url !== "string") {
           return;
@@ -91,13 +100,12 @@ export const registerNativePush = async (onStatus: PushStatus): Promise<void> =>
   if (!isNativeAndroid()) throw new Error("Native Android notifications are only available in the Tejoc app.");
   statusHandler = onStatus;
   await initializeNativePushListeners();
-  const currentPermission = await PushNotifications.checkPermissions();
-  const permission = currentPermission.receive === "granted"
-    ? currentPermission
-    : await PushNotifications.requestPermissions();
+  const permission = await PushNotifications.requestPermissions();
+  console.info("[CapacitorPushNotifications] permission result:", permission.receive);
   if (permission.receive !== "granted") {
     throw new Error("Notification permission was not granted. Change it in Android Settings to enable alerts.");
   }
+  console.info("[CapacitorPushNotifications] register() called.");
   await PushNotifications.register();
 };
 

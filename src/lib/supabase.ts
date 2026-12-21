@@ -4,10 +4,21 @@ import {
 } from "@supabase/ssr";
 import type { AstroCookies } from "astro";
 import { reportFrontendError } from "./monitoring";
+import {
+  initializeNativeSessionBridge,
+  isNativeSessionBridgeSupported,
+} from "./native-session-bridge";
 
 const SUPABASE_REQUEST_TIMEOUT_MS = 15_000;
+const AUTH_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL?.trim();
 const supabaseAnonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY?.trim();
+const authCookieOptions = {
+  maxAge: AUTH_COOKIE_MAX_AGE_SECONDS,
+  sameSite: "lax" as const,
+  secure: true,
+  path: "/",
+};
 
 const fetchWithTimeout: typeof fetch = async (input, init) => {
   const controller = new AbortController();
@@ -73,7 +84,7 @@ const fetchWithTimeout: typeof fetch = async (input, init) => {
   return new Response(body, response);
 };
 
-export const supabase =
+const browserClient =
   supabaseUrl && supabaseAnonKey && typeof window !== "undefined"
     ? createBrowserClient(supabaseUrl, supabaseAnonKey, {
         auth: {
@@ -82,9 +93,33 @@ export const supabase =
           persistSession: true,
           flowType: "pkce",
         },
+        cookieOptions: authCookieOptions,
         global: { fetch: fetchWithTimeout },
       })
     : null;
+
+export const supabase = browserClient;
+
+if (browserClient && supabaseUrl && isNativeSessionBridgeSupported()) {
+  const projectRef = new URL(supabaseUrl).hostname.split(".")[0];
+  const authStorageKey = `sb-${projectRef}-auth-token`;
+  const rawGetSession = browserClient.auth.getSession.bind(browserClient.auth);
+  const rawGetUser = browserClient.auth.getUser.bind(browserClient.auth);
+  const sessionBridgeReady = initializeNativeSessionBridge(
+    browserClient,
+    authStorageKey,
+    rawGetSession,
+  );
+
+  browserClient.auth.getSession = async () => {
+    await sessionBridgeReady;
+    return rawGetSession();
+  };
+  browserClient.auth.getUser = async (jwt?: string) => {
+    await sessionBridgeReady;
+    return rawGetUser(jwt);
+  };
+}
 
 export function createServerClient(
   request: Request,
@@ -100,6 +135,7 @@ export function createServerClient(
       persistSession: true,
       flowType: "pkce",
     },
+    cookieOptions: authCookieOptions,
     global: { fetch: fetchWithTimeout },
     cookies: {
       getAll() {
@@ -115,7 +151,7 @@ export function createServerClient(
       },
       setAll(cookiesToSet, headers) {
         for (const { name, value, options } of cookiesToSet) {
-          cookies.set(name, value, options);
+          cookies.set(name, value, { ...options, ...authCookieOptions });
         }
         setResponseHeaders?.(headers);
       },

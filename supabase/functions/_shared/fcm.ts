@@ -150,7 +150,11 @@ export const sendFcmMessage = async (
           data: { url },
           android: {
             priority: "HIGH",
-            notification: { channel_id: "tejoc_default" },
+            notification: {
+              channel_id: "tejoc_default",
+              icon: "ic_notification",
+              color: "#FFFFFF",
+            },
           },
         },
       }),
