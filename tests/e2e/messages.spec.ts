@@ -50,9 +50,7 @@ test("shows the empty inbox when no conversations are returned", async ({ page }
   await page.goto("/messages");
 
   await expect(page.locator(".conversation-item")).toHaveCount(0);
-  await expect(page.locator(".conversation-list")).toContainText(
-    "No inbox conversations. Message an accepted connection to start one.",
-  );
+  await expect(page.locator(".conversation-list")).toContainText("No inbox conversations yet.");
 });
 
 test("filters conversations and keeps the split chat responsive", async ({ page }) => {
@@ -62,10 +60,11 @@ test("filters conversations and keeps the split chat responsive", async ({ page 
   await page.goto("/messages");
 
   await expect(page.locator(".conversation-item")).toHaveCount(2);
-  await expect(page.locator("#conversation-count")).toHaveAttribute("aria-label", "2 conversations");
   await expect(page.locator(".conversation-unread")).toHaveText("2");
-  await expect(page.locator('.chat-message[data-own="false"]')).toHaveCSS("background-color", "rgb(255, 255, 255)");
-  await expect(page.locator('.chat-message[data-own="true"]')).toHaveCSS("background-color", "rgb(219, 234, 254)");
+  await page.getByRole("button", { name: /Mira Chen/ }).click();
+  await expect(page.locator('.chat-message[data-own="false"]')).toHaveCSS("background-color", "rgb(242, 242, 247)");
+  await expect(page.locator('.chat-message[data-own="true"]')).toHaveCSS("background-color", "rgb(91, 94, 244)");
+  await page.getByRole("button", { name: "Back to messages" }).click();
 
   const search = page.getByRole("searchbox", { name: "Search conversations" });
   await search.fill("mira");
@@ -82,6 +81,110 @@ test("filters conversations and keeps the split chat responsive", async ({ page 
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await expect(page.locator(".feed-bottom-nav")).toBeVisible();
+});
+
+test("switches between the mobile inbox and compact chat view", async ({ page }) => {
+  await mockSupabase(page, { includeMessageConversations: true });
+  await loginAs(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/messages");
+
+  await expect(page.locator("#messages-heading")).toHaveText("Messages");
+  await expect(page.locator(".conversation-sidebar")).toBeVisible();
+  await expect(page.locator("#chat-panel")).toBeHidden();
+  await page.getByRole("button", { name: /Mira Chen/ }).click();
+
+  await expect(page.locator("body")).toHaveClass(/messages-chat-active/);
+  await expect(page.locator(".conversation-sidebar")).toBeHidden();
+  await expect(page.locator("#chat-panel")).toBeVisible();
+  await expect(page.locator("#chat-name")).toHaveText("Mira Chen");
+  await expect(page.locator(".message-day-separator")).toHaveCount(1);
+  await expect(page.locator(".chat-message time")).toHaveCount(0);
+  await expect(page.locator(".message-file-picker")).toHaveCount(0);
+  await expect(page.locator(".vanish-disclaimer")).toHaveCount(0);
+  await expect(page.locator(".message-form-footer")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Back to messages" }).click();
+  await expect(page.locator("body")).not.toHaveClass(/messages-chat-active/);
+  await expect(page.locator(".conversation-sidebar")).toBeVisible();
+});
+
+test("sends a DM optimistically once and resets the composer", async ({ page }) => {
+  const state = await mockSupabase(page, {
+    includeMessageConversations: true,
+    delaySendMessageMs: 200,
+  });
+  await loginAs(page);
+  await page.goto("/messages");
+  await page.getByRole("button", { name: /Mira Chen/ }).click();
+
+  const sendButton = page.locator("#send-message");
+  const messageBody = page.locator("#message-body");
+  await expect(sendButton).toHaveAttribute("data-mode", "record");
+  await expect(sendButton).toBeEnabled();
+  await messageBody.fill("A new DM");
+  await expect(sendButton).toBeEnabled();
+  await page.locator("#message-form").evaluate((form: HTMLFormElement) => {
+    form.requestSubmit();
+    form.requestSubmit();
+  });
+
+  const optimisticMessage = page.locator(
+    '.chat-message[data-optimistic="true"][data-status="sending"]',
+  );
+  await expect(optimisticMessage).toContainText("A new DM");
+  await expect(optimisticMessage).toContainText("Sending…");
+  await expect.poll(() => state.sendMessageCount).toBe(1);
+  await expect(messageBody).toHaveValue("");
+  await expect(sendButton).toHaveAttribute("data-mode", "record");
+  await expect(sendButton).toBeEnabled();
+  await expect(page.locator(".chat-message").filter({ hasText: "A new DM" })).toBeVisible();
+});
+
+test("keeps a failed DM draft and retries after a network error", async ({ page }) => {
+  const state = await mockSupabase(page, {
+    includeMessageConversations: true,
+    failFirstSendMessage: "network",
+  });
+  await loginAs(page);
+  await page.goto("/messages");
+  await page.getByRole("button", { name: /Mira Chen/ }).click();
+
+  const messageBody = page.locator("#message-body");
+  const sendButton = page.locator("#send-message");
+  await messageBody.fill("Retry this DM");
+  await sendButton.click();
+
+  await expect(page.locator("#messages-status")).toContainText("Message failed to send.");
+  await expect(messageBody).toHaveValue("Retry this DM");
+  await expect(sendButton).toBeEnabled();
+  const failedMessage = page.locator('.chat-message[data-status="failed"]');
+  await expect(failedMessage).toContainText("Retry this DM");
+  await failedMessage.getByRole("button", { name: "Retry" }).click();
+
+  await expect.poll(() => state.sendMessageCount).toBe(2);
+  await expect(messageBody).toHaveValue("");
+  await expect(page.locator(".chat-message").filter({ hasText: "Retry this DM" })).toBeVisible();
+});
+
+test("shows the Edge Function error when a DM is rejected", async ({ page }) => {
+  const state = await mockSupabase(page, {
+    includeMessageConversations: true,
+    failFirstSendMessage: "server",
+    sendMessageError: "This message was rejected by the server.",
+  });
+  await loginAs(page);
+  await page.goto("/messages");
+  await page.getByRole("button", { name: /Mira Chen/ }).click();
+  await page.locator("#message-body").fill("Please show the backend error");
+  await page.locator("#send-message").click();
+
+  await expect(page.locator("#messages-status")).toContainText(
+    "This message was rejected by the server.",
+  );
+  await expect(page.locator("#message-body")).toHaveValue("Please show the backend error");
+  await expect(page.locator("#send-message")).toBeEnabled();
+  expect(state.sendMessageCount).toBe(1);
 });
 
 test("prepares an anonymous Tea Room spill as a reviewable DM draft", async ({ page }) => {
@@ -135,8 +238,8 @@ test("protects Secret Vault media behind the four-digit PIN", async ({ page }) =
     mimeType: "image/png",
     buffer: Buffer.from("vault fixture"),
   });
-  await page.locator("#send-to-vault").check();
-  await page.getByRole("button", { name: "Send to Vault" }).click();
+  await page.locator("#send-to-vault").click();
+  await page.locator("#send-message").click();
   await expect.poll(() => state.vaultUploadCount).toBe(1);
 });
 
@@ -147,6 +250,7 @@ test("opens vanish media for ten seconds and reports PrintScreen best-effort", a
   });
   await loginAs(page);
   await page.goto("/messages");
+  await page.getByRole("button", { name: /Mira Chen/ }).click();
 
   const openButton = page.getByRole("button", { name: /Open vanish media/ });
   await openButton.click();
@@ -164,6 +268,7 @@ test("automatically removes opened vanish media after ten seconds", async ({ pag
   });
   await loginAs(page);
   await page.goto("/messages");
+  await page.getByRole("button", { name: /Mira Chen/ }).click();
   await page.getByRole("button", { name: /Open vanish media/ }).click();
   await expect(page.locator(".vanish-media-content")).toBeVisible();
   await page.clock.fastForward(10_000);
@@ -178,18 +283,17 @@ test("records and sends a vanish voice note", async ({ page }) => {
   await page.goto("/messages");
   await page.getByRole("button", { name: /Mira Chen/ }).click();
 
-  await expect(page.locator(".message-input-row > #message-body")).toBeVisible();
-  await expect(page.locator(".message-vanish-toggle")).toHaveAttribute(
+  await expect(page.locator(".message-composer-pill > #message-body")).toBeVisible();
+  await expect(page.locator("#vanish-mode-toggle")).toHaveAttribute(
     "title",
-    "Send a disappearing voice note or photo.",
+    /Vanish mode/,
   );
-  await expect(page.locator(".message-vanish-toggle")).toContainText("Vanish");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.locator("#voice-note-record").click();
   await expect(page.locator("#voice-note-status")).toContainText("Recording");
   await page.locator("#voice-note-record").click();
   await expect(page.locator("#voice-note-preview")).toBeVisible();
-  await page.locator("#vanish-mode-toggle").check();
+  await page.locator("#vanish-mode-toggle").click();
   await page.getByRole("button", { name: "Send vanish voice note" }).click();
 
   await expect.poll(() => state.voiceNoteUploadCount).toBe(1);

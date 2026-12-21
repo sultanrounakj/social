@@ -7,28 +7,20 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   description="Private conversations with your accepted Tejoc connections."
   activePage="messages"
 >
-  <main class="social-main">
-    <section class="social-intro" aria-labelledby="messages-heading">
-      <p class="social-kicker">Your Tejoc space</p>
-      <h1 id="messages-heading">Messages.</h1>
-      <p>Private conversations with people you’re connected to.</p>
+  <main id="messages-main" class="social-main messages-main">
+    <section class="messages-list-header" aria-labelledby="messages-heading">
+      <h1 id="messages-heading">Messages</h1>
+      <div class="conversation-tabs" role="tablist" aria-label="Message categories">
+        <button type="button" role="tab" aria-selected="true" data-conversation-category="inbox">Inbox</button>
+        <button type="button" role="tab" aria-selected="false" data-conversation-category="requests">Requests</button>
+        <button id="secret-vault-tab" type="button" role="tab" aria-selected="false">Secret Vault</button>
+      </div>
     </section>
 
     <p id="messages-status" class="feed-status" role="status" aria-live="polite">Checking your sign-in…</p>
-    <p id="messages-live-status" class="live-update-note" role="status" aria-live="polite"></p>
+    <p id="messages-live-status" class="visually-hidden live-update-note" role="status" aria-live="polite"></p>
     <section class="messages-panel feed-card" aria-label="Direct messages">
       <aside class="conversation-sidebar" aria-label="Conversations">
-        <div class="conversation-sidebar-heading">
-          <div class="conversation-sidebar-title">
-            <h2>Chats</h2>
-            <span id="conversation-count" class="conversation-count" aria-label="0 conversations">0</span>
-          </div>
-          <div class="conversation-tabs" role="tablist" aria-label="Message categories">
-            <button type="button" role="tab" aria-selected="true" data-conversation-category="inbox">Inbox</button>
-            <button type="button" role="tab" aria-selected="false" data-conversation-category="requests">Requests</button>
-            <button id="secret-vault-tab" type="button" role="tab" aria-selected="false">Secret Vault</button>
-          </div>
-        </div>
         <label class="conversation-search">
           <span class="visually-hidden">Search conversations</span>
           <input id="conversation-search" type="search" placeholder="Search conversations" autocomplete="off" />
@@ -40,14 +32,24 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
       <section id="chat-panel" class="chat-panel" aria-label="Conversation" hidden>
         <header class="chat-heading">
-          <div class="chat-person">
+          <button id="chat-back" class="chat-back" type="button" aria-label="Back to messages">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+          </button>
+          <a id="chat-profile-link" class="chat-person" href="/profile">
             <span id="chat-avatar" class="person-avatar" aria-hidden="true">i</span>
             <div class="person-copy">
               <strong id="chat-name">Community member</strong>
               <span id="chat-handle" class="person-handle"></span>
             </div>
-          </div>
-          <a id="chat-profile-link" class="secondary-button" href="/profile">View profile</a>
+          </a>
+          <details id="chat-actions" class="chat-actions">
+            <summary aria-label="Conversation options">⋯</summary>
+            <div class="chat-actions-panel">
+              <a id="chat-profile-menu" href="/profile">View profile</a>
+              <button id="chat-report-action" type="button">Report</button>
+              <button id="chat-block-action" type="button">Block</button>
+            </div>
+          </details>
         </header>
         <div id="message-list" class="message-list" role="log" aria-live="polite" aria-relevant="additions text">
           <p class="people-empty">Loading messages…</p>
@@ -55,29 +57,12 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         <p id="deleted-account-note" class="people-empty" hidden>This account has been deleted. You can no longer send messages.</p>
         <form id="message-form" class="message-form">
           <label class="visually-hidden" for="message-body">Write a message</label>
-          <div class="message-input-row">
-            <textarea id="message-body" name="body" maxlength="2000" rows="2" placeholder="Write a message…"></textarea>
-            <label class="message-mode-toggle message-vanish-toggle" title="Send a disappearing voice note or photo.">
-              <input id="vanish-mode-toggle" type="checkbox" />
-              <span aria-hidden="true">🔥</span>
-              <span>Vanish</span>
-            </label>
-          </div>
-          <div class="message-attachment-controls">
-            <label class="message-file-picker" for="message-media">Add photo or video
-              <input id="message-media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" />
-            </label>
-            <button id="voice-note-record" class="voice-note-record" type="button" aria-label="Record voice note">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <rect x="9" y="3" width="6" height="12" rx="3" stroke="currentColor" stroke-width="1.8"></rect>
-                <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
-              </svg>
-              <span>Record voice note</span>
-            </button>
-            <label class="message-mode-toggle">
-              <input id="send-to-vault" type="checkbox" />
-              <span>Send media to Secret Vault</span>
-            </label>
+          <div class="message-attachment-controls" aria-label="Message options">
+            <input id="message-media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" aria-label="Attach photo or video" hidden />
+            <button id="message-attach" class="message-tool-button" type="button" aria-label="Add photo or video" title="Add photo or video">📷</button>
+            <button id="vanish-mode-toggle" class="message-tool-button" type="button" aria-label="Vanish mode" aria-pressed="false" title="Vanish mode · media disappears after it is opened">🔥</button>
+            <button id="voice-note-record" class="message-tool-button voice-note-record" type="button" aria-label="Record voice note" title="Record voice note">🎤</button>
+            <button id="send-to-vault" class="message-tool-button" type="button" aria-label="Send media to Secret Vault" aria-pressed="false" title="Send media to Secret Vault">🔒</button>
           </div>
           <div id="voice-note-preview" class="voice-note-preview" hidden>
             <span>Voice note preview</span>
@@ -85,10 +70,15 @@ import SocialLayout from "../layouts/SocialLayout.astro";
             <button id="voice-note-remove" type="button" aria-label="Remove voice note">Remove</button>
           </div>
           <p id="voice-note-status" class="voice-note-status" role="status" aria-live="polite" hidden></p>
-          <p class="form-help vanish-disclaimer">Vanish media can be opened once and disappears after 10 seconds. Vanish voice notes also disappear when playback ends. Screenshot alerts are best-effort; browsers cannot reliably detect every capture.</p>
-          <div class="message-form-footer">
-            <span class="form-help">Messages are private to the two people in this conversation.</span>
-            <button id="send-message" class="primary-button" type="submit">Send</button>
+          <div class="message-composer-row">
+            <div class="message-composer-pill">
+              <textarea id="message-body" name="body" maxlength="2000" rows="1" placeholder="Message…"></textarea>
+              <button id="send-message" class="message-send-button" type="button" aria-label="Record voice note" data-mode="record" disabled>
+                <svg class="message-send-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" /></svg>
+                <svg class="message-send-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8" /></svg>
+                <span class="visually-hidden">Record voice note</span>
+              </button>
+            </div>
           </div>
         </form>
       </section>
@@ -173,9 +163,9 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
   const status = document.querySelector<HTMLParagraphElement>("#messages-status");
   const liveStatus = document.querySelector<HTMLParagraphElement>("#messages-live-status");
+  const messagesMain = document.querySelector<HTMLElement>("#messages-main");
   const conversationList = document.querySelector<HTMLDivElement>("#conversation-list");
   const conversationSidebar = document.querySelector<HTMLElement>(".conversation-sidebar");
-  const conversationCount = document.querySelector<HTMLSpanElement>("#conversation-count");
   const conversationSearch = document.querySelector<HTMLInputElement>("#conversation-search");
   const conversationTabs = Array.from(document.querySelectorAll<HTMLButtonElement>(".conversation-tabs [data-conversation-category]"));
   const vaultTab = document.querySelector<HTMLButtonElement>("#secret-vault-tab");
@@ -187,6 +177,11 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   const vaultPinSubmit = document.querySelector<HTMLButtonElement>("#vault-pin-submit");
   const vaultStatus = document.querySelector<HTMLParagraphElement>("#vault-status");
   const vaultMediaList = document.querySelector<HTMLDivElement>("#vault-media-list");
+  const chatBackButton = document.querySelector<HTMLButtonElement>("#chat-back");
+  const chatActions = document.querySelector<HTMLDetailsElement>("#chat-actions");
+  const chatProfileMenu = document.querySelector<HTMLAnchorElement>("#chat-profile-menu");
+  const chatReportButton = document.querySelector<HTMLButtonElement>("#chat-report-action");
+  const chatBlockButton = document.querySelector<HTMLButtonElement>("#chat-block-action");
   const chatAvatar = document.querySelector<HTMLSpanElement>("#chat-avatar");
   const chatName = document.querySelector<HTMLElement>("#chat-name");
   const chatHandle = document.querySelector<HTMLSpanElement>("#chat-handle");
@@ -196,22 +191,25 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   const deletedAccountNote = document.querySelector<HTMLParagraphElement>("#deleted-account-note");
   const messageBody = document.querySelector<HTMLTextAreaElement>("#message-body");
   const messageMedia = document.querySelector<HTMLInputElement>("#message-media");
+  const messageAttachButton = document.querySelector<HTMLButtonElement>("#message-attach");
   const voiceNoteRecordButton = document.querySelector<HTMLButtonElement>("#voice-note-record");
   const voiceNotePreview = document.querySelector<HTMLDivElement>("#voice-note-preview");
   const voiceNotePreviewAudio = document.querySelector<HTMLAudioElement>("#voice-note-preview-audio");
   const voiceNoteRemoveButton = document.querySelector<HTMLButtonElement>("#voice-note-remove");
   const voiceNoteStatus = document.querySelector<HTMLParagraphElement>("#voice-note-status");
-  const vanishModeToggle = document.querySelector<HTMLInputElement>("#vanish-mode-toggle");
-  const sendToVaultToggle = document.querySelector<HTMLInputElement>("#send-to-vault");
+  const vanishModeToggle = document.querySelector<HTMLButtonElement>("#vanish-mode-toggle");
+  const sendToVaultToggle = document.querySelector<HTMLButtonElement>("#send-to-vault");
   const sendButton = document.querySelector<HTMLButtonElement>("#send-message");
+  const sendArrowIcon = sendButton?.querySelector<SVGElement>(".message-send-arrow");
+  const sendMicIcon = sendButton?.querySelector<SVGElement>(".message-send-mic");
 
   if (
-    !status || !liveStatus || !conversationList || !conversationSidebar || !conversationCount || !conversationSearch || !vaultTab ||
+    !status || !liveStatus || !messagesMain || !conversationList || !conversationSidebar || !conversationSearch || !vaultTab ||
     !chatPanel || !chatEmpty || !vaultPanel || !vaultPinForm || !vaultPinInput || !vaultPinSubmit || !vaultStatus ||
-    !vaultMediaList ||
+    !vaultMediaList || !chatBackButton || !chatActions || !chatProfileMenu || !chatReportButton || !chatBlockButton ||
     !chatAvatar || !chatName || !chatHandle || !chatProfileLink || !messageList || !messageForm || !deletedAccountNote ||
-    !messageBody || !messageMedia || !voiceNoteRecordButton || !voiceNotePreview || !voiceNotePreviewAudio ||
-    !voiceNoteRemoveButton || !voiceNoteStatus || !vanishModeToggle || !sendToVaultToggle || !sendButton
+    !messageBody || !messageMedia || !messageAttachButton || !voiceNoteRecordButton || !voiceNotePreview || !voiceNotePreviewAudio ||
+    !voiceNoteRemoveButton || !voiceNoteStatus || !vanishModeToggle || !sendToVaultToggle || !sendButton || !sendArrowIcon || !sendMicIcon
   ) {
     throw new Error("The messages page could not be initialized.");
   }
@@ -220,6 +218,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   let conversations: Conversation[] = [];
   let activeConversationId: string | null = null;
   let activeConversationCategory: "inbox" | "requests" = "inbox";
+  let currentMessages: DirectMessage[] = [];
   const teaRoomShareStorageKey = "tejoc:tea-room-share";
   let pendingTeaRoomShare: string | null = null;
   let realtimeRefreshTimer: number | undefined;
@@ -237,12 +236,18 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   let recorderStartedAt = 0;
   let voiceRecordingTargetConversation: string | null = null;
   let voiceRecordingCancelled = false;
+  let sending = false;
+  let failedMessage: { article: HTMLElement; conversationId: string; body: string } | null = null;
 
   const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const setStatus = (element: HTMLElement, text: string, kind: "error" | "success" | "info" = "error") => {
     element.textContent = text;
     element.dataset.kind = kind;
     element.hidden = !text;
+  };
+  const setChatActive = (active: boolean) => {
+    document.body.classList.toggle("messages-chat-active", active);
+    messagesMain.dataset.chatActive = String(active);
   };
 
   const isConversation = (value: unknown): value is ConversationRpcRow => {
@@ -286,20 +291,140 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(date);
   };
 
+  const formatRelativeTime = (value: string) => {
+    const elapsed = Date.now() - new Date(value).getTime();
+    if (!Number.isFinite(elapsed) || elapsed < 0) return "now";
+    const minutes = Math.floor(elapsed / 60_000);
+    if (minutes < 1) return "now";
+    if (minutes < 60) return `${minutes}m`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `Active ${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    if (days < 7) return `${days}d`;
+    return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(value));
+  };
+
+  const formatMessageGroupTime = (value: string) => {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "Recently";
+    const datePart = new Intl.DateTimeFormat("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }).format(date);
+    const timePart = new Intl.DateTimeFormat("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    }).format(date);
+    return `${datePart}, ${timePart}`;
+  };
+
+  const resizeMessageBody = () => {
+    messageBody.style.height = "auto";
+    messageBody.style.height = `${Math.min(messageBody.scrollHeight, 96)}px`;
+  };
+
   const setVoiceNoteStatus = (message: string, isError = false) => {
     voiceNoteStatus.textContent = message;
     voiceNoteStatus.dataset.kind = isError ? "error" : "success";
     voiceNoteStatus.hidden = !message;
   };
 
+  const isVanishMode = () => vanishModeToggle.getAttribute("aria-pressed") === "true";
+  const isSendToVault = () => sendToVaultToggle.getAttribute("aria-pressed") === "true";
+  const setVanishMode = (enabled: boolean) => {
+    vanishModeToggle.setAttribute("aria-pressed", String(enabled));
+  };
+  const setSendToVault = (enabled: boolean) => {
+    sendToVaultToggle.setAttribute("aria-pressed", String(enabled));
+    vanishModeToggle.disabled = enabled;
+    if (enabled) setVanishMode(false);
+  };
+
   const updateSendButtonLabel = () => {
-    if (sendToVaultToggle.checked) {
-      sendButton.textContent = "Send to Vault";
+    const hasMedia = Boolean(recordedVoiceFile || messageMedia.files?.length);
+    const hasPayload = Boolean(messageBody.value.trim() || hasMedia);
+    const mode = sending ? "sending" : hasPayload ? "send" : "record";
+    sendButton.dataset.mode = mode;
+    sendButton.type = mode === "send" ? "submit" : "button";
+    if (sending) {
+      sendButton.setAttribute("aria-label", "Sending message");
+      sendButton.title = "Sending…";
+    } else if (isSendToVault()) {
+      sendButton.setAttribute("aria-label", "Send media to Secret Vault");
+      sendButton.title = "Send media to Secret Vault";
     } else if (recordedVoiceFile) {
-      sendButton.textContent = vanishModeToggle.checked ? "Send vanish voice note" : "Send voice note";
+      const label = isVanishMode() ? "Send vanish voice note" : "Send voice note";
+      sendButton.setAttribute("aria-label", label);
+      sendButton.title = label;
+    } else if (hasPayload) {
+      sendButton.setAttribute("aria-label", "Send message");
+      sendButton.title = "Send message";
     } else {
-      sendButton.textContent = "Send";
+      sendButton.setAttribute("aria-label", "Record voice note");
+      sendButton.title = "Record voice note";
     }
+  };
+
+  const updateSendButtonState = () => {
+    const hasMedia = Boolean(recordedVoiceFile || messageMedia.files?.length);
+    const hasPayload = Boolean(messageBody.value.trim() || hasMedia);
+    const canRecord = !hasPayload && !isSendToVault();
+    sendButton.disabled = sending
+      || voiceRecordingTargetConversation !== null
+      || !currentUser
+      || !activeConversationId
+      || (isSendToVault() && !hasMedia)
+      || (!hasPayload && !canRecord);
+    updateSendButtonLabel();
+  };
+
+  const appendOptimisticMessage = (
+    body: string,
+    media: File | null,
+    isVanishMode: boolean,
+  ): HTMLElement => {
+    messageList.querySelector(".message-empty")?.remove();
+    const now = new Date();
+    const dayKey = now.toISOString().slice(0, 10);
+    let dayGroup = messageList.querySelector<HTMLDivElement>(".message-day-group:last-of-type");
+    if (!dayGroup || dayGroup.dataset.day !== dayKey) {
+      dayGroup = document.createElement("div");
+      dayGroup.className = "message-day-group";
+      dayGroup.dataset.day = dayKey;
+      const separator = document.createElement("time");
+      separator.className = "message-day-separator";
+      separator.dateTime = now.toISOString();
+      separator.textContent = formatMessageGroupTime(separator.dateTime);
+      dayGroup.append(separator);
+      messageList.append(dayGroup);
+    }
+
+    const article = document.createElement("article");
+    article.className = "chat-message dm-message-delivery";
+    article.dataset.own = "true";
+    article.dataset.vanish = String(isVanishMode);
+    article.dataset.optimistic = "true";
+    article.dataset.status = "sending";
+    article.dataset.grouped = String(Boolean(dayGroup.querySelector('.chat-message[data-own="true"]')));
+    article.title = formatTime(now.toISOString());
+
+    const messageBodyText = document.createElement("p");
+    messageBodyText.textContent = body || (
+      media?.type.startsWith("audio/")
+        ? "Voice note"
+        : media?.type.startsWith("video/")
+          ? "Video"
+          : "Photo"
+    );
+    const deliveryStatus = document.createElement("span");
+    deliveryStatus.className = "dm-message-delivery-state";
+    deliveryStatus.textContent = "Sending…";
+    article.append(messageBodyText, deliveryStatus);
+    dayGroup.append(article);
+    messageList.scrollTop = messageList.scrollHeight;
+    return article;
   };
 
   const clearVoiceNotePreview = () => {
@@ -313,7 +438,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     sendToVaultToggle.disabled = false;
     voiceNoteRecordButton.disabled = false;
     setVoiceNoteStatus("");
-    updateSendButtonLabel();
+    updateSendButtonState();
   };
 
   const requestVanishVoiceNoteCleanup = (messageId: string) => {
@@ -566,6 +691,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     vaultPanel.hidden = false;
     chatPanel.hidden = true;
     chatEmpty.hidden = true;
+    setChatActive(false);
     window.history.replaceState({}, "", "/messages?vault=1");
     vaultMediaList.replaceChildren();
     setVaultMessage("Checking your Vault setup…");
@@ -698,8 +824,6 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       ].some((value) => value.toLocaleLowerCase().includes(query));
       return isInCategory && matchesSearch;
     });
-    conversationCount.textContent = String(visibleConversations.length);
-    conversationCount.setAttribute("aria-label", `${visibleConversations.length} conversations`);
     if (!visibleConversations.length) {
       const empty = document.createElement("p");
       empty.className = "people-empty";
@@ -707,7 +831,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         ? "No conversations match your search."
         : activeConversationCategory === "requests"
         ? "No restricted message requests."
-        : "No inbox conversations. Message an accepted connection to start one.";
+        : "No inbox conversations yet.";
       conversationList.append(empty);
       return;
     }
@@ -727,14 +851,17 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
       const copy = document.createElement("span");
       copy.className = "conversation-copy";
+      const heading = document.createElement("span");
+      heading.className = "conversation-copy-heading";
       const name = document.createElement("strong");
       name.textContent = conversation.display_name;
-      const preview = document.createElement("span");
-      preview.textContent = conversation.last_message || "No messages yet";
       const date = document.createElement("time");
       date.dateTime = conversation.last_message_at;
-      date.textContent = formatTime(conversation.last_message_at);
-      copy.append(name, preview, date);
+      date.textContent = formatRelativeTime(conversation.last_message_at);
+      const preview = document.createElement("span");
+      preview.textContent = conversation.last_message || "No messages yet";
+      heading.append(name, date);
+      copy.append(heading, preview);
       button.append(avatar, copy);
 
       if (conversation.unread_count > 0) {
@@ -774,6 +901,8 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       chatName.textContent = activeConversation.display_name;
       chatHandle.textContent = "This account is no longer available";
       chatProfileLink.hidden = true;
+      chatProfileMenu.hidden = true;
+      chatActions.hidden = true;
       messageForm.hidden = true;
       deletedAccountNote.hidden = false;
     }
@@ -782,11 +911,13 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       activeConversationId = null;
       chatPanel.hidden = true;
       chatEmpty.hidden = false;
+      setChatActive(false);
       window.history.replaceState({}, "", "/messages");
     }
   };
 
   const renderMessages = (messages: DirectMessage[]) => {
+    currentMessages = messages;
     messageList.replaceChildren();
     if (!messages.length) {
       const empty = document.createElement("p");
@@ -796,63 +927,92 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       return;
     }
 
-    for (const message of messages) {
+    let activeDayKey = "";
+    let activeDayGroup: HTMLDivElement | null = null;
+    for (let index = 0; index < messages.length; index += 1) {
+      const message = messages[index];
+      if (!message) continue;
+      const messageDate = new Date(message.created_at);
+      const dayKey = Number.isNaN(messageDate.getTime())
+        ? message.created_at.slice(0, 10)
+        : messageDate.toISOString().slice(0, 10);
+      if (dayKey !== activeDayKey) {
+        activeDayKey = dayKey;
+        activeDayGroup = document.createElement("div");
+        activeDayGroup.className = "message-day-group";
+        activeDayGroup.dataset.day = dayKey;
+        const separator = document.createElement("time");
+        separator.className = "message-day-separator";
+        separator.dateTime = message.created_at;
+        separator.textContent = formatMessageGroupTime(message.created_at);
+        activeDayGroup.append(separator);
+        messageList.append(activeDayGroup);
+      }
+
       const article = document.createElement("article");
       article.className = "chat-message";
       article.dataset.messageId = message.id;
       article.dataset.own = String(message.sender_id === currentUser?.id);
       article.dataset.vanish = String(message.is_vanish_mode === true);
       article.dataset.mediaType = message.media_type ?? "";
+      const previous = messages[index - 1];
+      article.dataset.grouped = String(
+        previous?.sender_id === message.sender_id
+        && previous.created_at.slice(0, 10) === message.created_at.slice(0, 10),
+      );
+      article.title = formatTime(message.created_at);
       const body = document.createElement("p");
       body.textContent = message.moderator_removed ? "[Message removed by moderator]" : message.body;
-      const timestamp = document.createElement("time");
-      timestamp.dateTime = message.created_at;
-      timestamp.textContent = formatTime(message.created_at);
-      article.append(body, timestamp);
+      article.append(body);
       if (!message.moderator_removed && message.media_path && message.media_type) {
         void addMessageMedia(article, message);
       }
-      if (message.sender_id !== currentUser?.id && !message.moderator_removed) {
-        const menu = document.createElement("details");
-        menu.className = "dm-report-menu";
-        const summary = document.createElement("summary");
-        summary.textContent = "•••";
-        summary.setAttribute("aria-label", "Report message");
-        const panel = document.createElement("div");
-        panel.className = "dm-report-panel";
-        const reason = document.createElement("select");
-        reason.required = true;
-        reason.setAttribute("aria-label", "Message report reason");
-        [
-          ["spam", "Spam"],
-          ["harassment", "Harassment"],
-          ["inappropriate", "Inappropriate"],
-          ["false_information", "False information"],
-          ["other", "Other"],
-        ].forEach(([value, label]) => {
-          const option = document.createElement("option");
-          option.value = value;
-          option.textContent = label;
-          reason.append(option);
-        });
-        const details = document.createElement("textarea");
-        details.maxLength = 400;
-        details.placeholder = "Additional details (optional)";
-        details.setAttribute("aria-label", "Additional message report details");
-        const submit = document.createElement("button");
-        submit.type = "button";
-        submit.className = "primary-button";
-        submit.textContent = "Report message";
-        panel.append(reason, details, submit);
-        menu.append(summary, panel);
-        submit.addEventListener("click", () => {
-          void reportDirectMessage(message.id, reason.value, details.value, submit, menu);
-        });
-        article.append(menu);
-      }
-      messageList.append(article);
+      activeDayGroup?.append(article);
     }
   };
+
+  chatReportButton.addEventListener("click", () => {
+    const reportableMessage = [...currentMessages]
+      .reverse()
+      .find((message) => message.sender_id !== currentUser?.id && !message.moderator_removed);
+    if (!reportableMessage) {
+      setStatus(status, "There is no received message in this conversation to report.");
+      return;
+    }
+    void reportDirectMessage(
+      reportableMessage.id,
+      "other",
+      "Reported from conversation options.",
+      chatReportButton,
+      chatActions,
+    );
+  });
+
+  chatBlockButton.addEventListener("click", async () => {
+    const conversation = conversations.find((item) => item.conversation_id === activeConversationId);
+    if (!supabase || !conversation?.other_user_id) return;
+    if (!window.confirm(`Block ${conversation.display_name}? Existing follows will be removed.`)) return;
+
+    chatBlockButton.disabled = true;
+    try {
+      const { error } = await supabase.rpc("block_social_user", {
+        target_user_id: conversation.other_user_id,
+      });
+      if (error) throw error;
+      chatActions.open = false;
+      activeConversationId = null;
+      currentMessages = [];
+      chatPanel.hidden = true;
+      chatEmpty.hidden = false;
+      setChatActive(false);
+      await loadConversations();
+      setStatus(status, `You blocked ${conversation.display_name}.`, "success");
+    } catch (error) {
+      setStatus(status, error instanceof Error ? error.message : "Could not block this member.");
+    } finally {
+      chatBlockButton.disabled = false;
+    }
+  });
 
   const loadMessages = async () => {
     const conversationId = activeConversationId;
@@ -906,34 +1066,41 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
     const changingConversation = activeConversationId !== conversationId;
     activeConversationId = conversationId;
+    chatActions.open = false;
     if (changingConversation) {
       cancelVoiceRecording();
       clearVoiceNotePreview();
       messageMedia.value = "";
-      sendToVaultToggle.checked = false;
+      setSendToVault(false);
       sendToVaultToggle.disabled = false;
-      vanishModeToggle.checked = false;
+      setVanishMode(false);
       vanishModeToggle.disabled = false;
-      updateSendButtonLabel();
+      updateSendButtonState();
     }
     vaultPanel.hidden = true;
     conversationSidebar.hidden = false;
     chatPanel.hidden = false;
     chatEmpty.hidden = true;
+    setChatActive(true);
     setAvatarElement(chatAvatar, conversation.display_name, conversation.avatar_url);
     chatName.textContent = conversation.display_name;
     chatHandle.textContent = conversation.handle
       ? `@${conversation.handle}`
       : conversation.other_user_id ? "Tejoc member" : "This account is no longer available";
     chatProfileLink.hidden = conversation.other_user_id === null;
+    chatProfileMenu.hidden = conversation.other_user_id === null;
+    chatActions.hidden = conversation.other_user_id === null;
     if (conversation.other_user_id) {
-      chatProfileLink.href = `/member?user=${encodeURIComponent(conversation.other_user_id)}`;
+      const profileUrl = `/member?user=${encodeURIComponent(conversation.other_user_id)}`;
+      chatProfileLink.href = profileUrl;
+      chatProfileMenu.href = profileUrl;
     }
     messageForm.hidden = conversation.other_user_id === null;
     deletedAccountNote.hidden = conversation.other_user_id !== null;
     window.history.replaceState({}, "", `/messages?conversation=${encodeURIComponent(conversationId)}`);
     if (pendingTeaRoomShare && conversation.other_user_id) {
       messageBody.value = pendingTeaRoomShare;
+      resizeMessageBody();
       pendingTeaRoomShare = null;
       try {
         sessionStorage.removeItem(teaRoomShareStorageKey);
@@ -941,12 +1108,32 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         console.error("Could not clear the Tea Room share draft:", error);
       }
       setStatus(liveStatus, "Anonymous confession added to the draft. Review it before sending.", "success");
+      updateSendButtonState();
     }
     renderConversations();
     await loadMessages();
     await markConversationRead(conversationId);
     await loadConversations();
   };
+
+  chatBackButton.addEventListener("click", () => {
+    cancelVoiceRecording();
+    activeConversationId = null;
+    currentMessages = [];
+    clearVoiceNotePreview();
+    messageMedia.value = "";
+    setSendToVault(false);
+    setVanishMode(false);
+    sendToVaultToggle.disabled = false;
+    vanishModeToggle.disabled = false;
+    chatPanel.hidden = true;
+    chatEmpty.hidden = false;
+    setChatActive(false);
+    chatActions.open = false;
+    updateSendButtonState();
+    renderConversations();
+    window.history.replaceState({}, "", "/messages");
+  });
 
   const refreshAfterRealtime = () => {
     window.clearTimeout(realtimeRefreshTimer);
@@ -981,12 +1168,14 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       cancelVoiceRecording();
       clearVoiceNotePreview();
       messageMedia.value = "";
-      sendToVaultToggle.checked = false;
+      setSendToVault(false);
       sendToVaultToggle.disabled = false;
-      vanishModeToggle.checked = false;
+      setVanishMode(false);
       vanishModeToggle.disabled = false;
       chatPanel.hidden = true;
       chatEmpty.hidden = false;
+      setChatActive(false);
+      updateSendButtonState();
       renderConversations();
     });
   }
@@ -995,9 +1184,9 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     cancelVoiceRecording();
     clearVoiceNotePreview();
     messageMedia.value = "";
-    sendToVaultToggle.checked = false;
+    setSendToVault(false);
     sendToVaultToggle.disabled = false;
-    vanishModeToggle.checked = false;
+    setVanishMode(false);
     vanishModeToggle.disabled = false;
     for (const item of conversationTabs) item.setAttribute("aria-selected", "false");
     vaultTab.setAttribute("aria-selected", "true");
@@ -1022,8 +1211,8 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   };
   const setRecordButtonText = (text: string) => {
-    const label = voiceNoteRecordButton.querySelector("span");
-    if (label) label.textContent = text;
+    voiceNoteRecordButton.setAttribute("aria-label", text);
+    voiceNoteRecordButton.title = text;
   };
   const stopRecorderStream = () => {
     recorderStream?.getTracks().forEach((track) => track.stop());
@@ -1052,10 +1241,10 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     clearVoiceNotePreview();
     messageMedia.value = "";
     messageMedia.disabled = true;
-    sendToVaultToggle.checked = false;
+    setSendToVault(false);
     sendToVaultToggle.disabled = true;
     vanishModeToggle.disabled = false;
-    updateSendButtonLabel();
+    updateSendButtonState();
     sendButton.disabled = true;
     voiceNoteRecordButton.disabled = true;
     setRecordButtonText("Starting microphone…");
@@ -1066,12 +1255,12 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         voiceRecordingTargetConversation = null;
         voiceRecordingCancelled = false;
         messageMedia.disabled = false;
-        sendButton.disabled = false;
+        updateSendButtonState();
         voiceNoteRecordButton.disabled = false;
         sendToVaultToggle.disabled = false;
         setRecordButtonText("Record voice note");
         setVoiceNoteStatus("Recording cancelled because you left the conversation.", false);
-        updateSendButtonLabel();
+        updateSendButtonState();
         return;
       }
       const candidates = [
@@ -1105,7 +1294,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         activeRecorder = null;
         stopRecorderStream();
         messageMedia.disabled = false;
-        sendButton.disabled = false;
+        updateSendButtonState();
         voiceNoteRecordButton.disabled = false;
         voiceNoteRecordButton.classList.remove("is-recording");
         setRecordButtonText(recordedVoiceFile ? "Record again" : "Record voice note");
@@ -1115,7 +1304,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         if (recordingWasCancelled) {
           sendToVaultToggle.disabled = false;
           setVoiceNoteStatus("Recording discarded because you left the conversation.", false);
-          updateSendButtonLabel();
+          updateSendButtonState();
           return;
         }
         const mediaType = blob.type.split(";")[0]?.trim().toLowerCase();
@@ -1123,13 +1312,13 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         if (!extension || blob.size < 1) {
           setVoiceNoteStatus("This recording format is not supported. Try another browser.", true);
           sendToVaultToggle.disabled = false;
-          updateSendButtonLabel();
+          updateSendButtonState();
           return;
         }
         if (blob.size > maximumVoiceNoteBytes) {
           setVoiceNoteStatus("That voice note is too large. Keep it under 10 MB.", true);
           sendToVaultToggle.disabled = false;
-          updateSendButtonLabel();
+          updateSendButtonState();
           return;
         }
 
@@ -1139,13 +1328,13 @@ import SocialLayout from "../layouts/SocialLayout.astro";
         voiceNotePreview.hidden = false;
         sendToVaultToggle.disabled = true;
         setVoiceNoteStatus(`Voice note ready · ${formatRecordingTime(Date.now() - recorderStartedAt)}.`, false);
-        updateSendButtonLabel();
+        updateSendButtonState();
       };
       recorder.start(250);
       voiceNoteRecordButton.disabled = false;
       voiceNoteRecordButton.classList.add("is-recording");
       setRecordButtonText("Stop recording · 0:00");
-      setVoiceNoteStatus("Recording · max 1 minute. Select Vanish Mode to send it as a vanish note.", false);
+      setVoiceNoteStatus("Recording · max 1 minute.", false);
       recorderTimer = window.setInterval(() => {
         const elapsed = Date.now() - recorderStartedAt;
         setRecordButtonText(`Stop recording · ${formatRecordingTime(elapsed)}`);
@@ -1160,7 +1349,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       voiceRecordingTargetConversation = null;
       voiceRecordingCancelled = false;
       messageMedia.disabled = false;
-      sendButton.disabled = false;
+      updateSendButtonState();
       voiceNoteRecordButton.disabled = false;
       sendToVaultToggle.disabled = false;
       setRecordButtonText(recordedVoiceFile ? "Record again" : "Record voice note");
@@ -1172,6 +1361,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
           : error instanceof Error ? error.message : "The voice note could not be recorded.",
         true,
       );
+      updateSendButtonState();
     }
   };
 
@@ -1185,16 +1375,49 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     void startVoiceRecording();
   });
   voiceNoteRemoveButton.addEventListener("click", clearVoiceNotePreview);
+  messageAttachButton.addEventListener("click", () => messageMedia.click());
   messageMedia.addEventListener("change", () => {
     if (messageMedia.files?.length && recordedVoiceFile) clearVoiceNotePreview();
+    updateSendButtonState();
   });
-  vanishModeToggle.addEventListener("change", updateSendButtonLabel);
+  messageBody.addEventListener("input", () => {
+    resizeMessageBody();
+    if (failedMessage && messageBody.value.trim() !== failedMessage.body) {
+      failedMessage.article.remove();
+      failedMessage = null;
+    }
+    updateSendButtonState();
+  });
+  messageBody.addEventListener("keydown", (event) => {
+    if (
+      event.key !== "Enter"
+      || event.shiftKey
+      || event.isComposing
+      || window.matchMedia("(max-width: 760px), (pointer: coarse)").matches
+    ) {
+      return;
+    }
+    event.preventDefault();
+    if (sendButton.dataset.mode === "send" && !sendButton.disabled) {
+      messageForm.requestSubmit();
+    }
+  });
+  resizeMessageBody();
+  vanishModeToggle.addEventListener("click", () => {
+    setVanishMode(!isVanishMode());
+    updateSendButtonState();
+  });
   window.addEventListener("pagehide", stopVoiceRecording, { once: true });
 
-  sendToVaultToggle.addEventListener("change", () => {
-    vanishModeToggle.disabled = sendToVaultToggle.checked;
-    if (sendToVaultToggle.checked) vanishModeToggle.checked = false;
-    updateSendButtonLabel();
+  sendToVaultToggle.addEventListener("click", () => {
+    setSendToVault(!isSendToVault());
+    updateSendButtonState();
+  });
+
+  sendButton.addEventListener("click", () => {
+    if (sendButton.dataset.mode === "record") {
+      void startVoiceRecording();
+    }
   });
 
   const subscribeToMessages = (userId: string) => {
@@ -1229,81 +1452,149 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     );
   };
 
-  messageForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
+  const sendDirectMessage = async (retryArticle?: HTMLElement): Promise<void> => {
+    if (sending) return;
     if (!supabase || !currentUser || !activeConversationId) return;
+
     const conversationId = activeConversationId;
-    const body = messageBody.value.trim();
-    const media = recordedVoiceFile ?? messageMedia.files?.[0];
-    if (sendToVaultToggle.checked && !media) {
+    const originalBody = messageBody.value;
+    const body = originalBody.trim();
+    const media = recordedVoiceFile ?? messageMedia.files?.[0] ?? null;
+    const sendToVault = isSendToVault();
+    const isVanish = isVanishMode();
+    if (sendToVault && !media) {
       setStatus(status, "Choose a photo or video to send to Secret Vault.");
       return;
     }
-    if (!sendToVaultToggle.checked && !body && !media) {
+    if (!sendToVault && !body && !media) {
       setStatus(status, "Write a message, record a voice note, or attach a photo or video.");
       return;
     }
-    sendButton.disabled = true;
-    setStatus(status, "", "success");
+
+    const reusableFailedArticle = failedMessage?.article.isConnected
+      && failedMessage.conversationId === conversationId
+      && failedMessage.body === body
+      ? failedMessage.article
+      : null;
+    let optimisticArticle: HTMLElement | null = null;
+    if (!sendToVault) {
+      optimisticArticle = retryArticle?.isConnected
+        ? retryArticle
+        : reusableFailedArticle
+          ? reusableFailedArticle
+          : appendOptimisticMessage(body, media, isVanish);
+    }
+    failedMessage = null;
+    sending = true;
+    updateSendButtonState();
+    setStatus(status, sendToVault ? "Sending media to Secret Vault…" : "", "info");
+
+    const action = sendToVault ? "send_vault_media" : "send_message";
+    let sent = false;
     try {
-      let action: string;
       let requestBody: FormData | { action: string; payload: Record<string, unknown> };
-      if (sendToVaultToggle.checked && media) {
+      if (sendToVault && media) {
         const formData = new FormData();
-        formData.set("action", "send_vault_media");
+        formData.set("action", action);
         formData.set("conversation_id", conversationId);
         formData.set("media", media);
-        action = "send_vault_media";
         requestBody = formData;
       } else if (media) {
         const formData = new FormData();
-        formData.set("action", "send_message");
+        formData.set("action", action);
         formData.set("conversation_id", conversationId);
         formData.set("body", body);
-        formData.set("is_vanish_mode", String(vanishModeToggle.checked));
+        formData.set("is_vanish_mode", String(isVanish));
         formData.set("media", media);
-        action = "send_message";
         requestBody = formData;
       } else {
-        action = "send_message";
         requestBody = {
           action,
           payload: {
             conversation_id: conversationId,
             body,
-            is_vanish_mode: vanishModeToggle.checked,
+            is_vanish_mode: isVanish,
           },
         };
       }
+
       const { error } = await supabase.functions.invoke("social-write", { body: requestBody });
       if (error) throw error;
-      if (activeConversationId === conversationId) {
+      sent = true;
+      if (optimisticArticle) {
+        optimisticArticle.dataset.status = "sent";
+        optimisticArticle.classList.remove("dm-message-failed");
+        const deliveryStatus = optimisticArticle.querySelector<HTMLElement>(".dm-message-delivery-state");
+        if (deliveryStatus) deliveryStatus.textContent = "Sent";
+      }
+
+      const currentMedia = recordedVoiceFile ?? messageMedia.files?.[0] ?? null;
+      if (
+        activeConversationId === conversationId
+        && messageBody.value === originalBody
+        && currentMedia === media
+      ) {
         messageBody.value = "";
+        resizeMessageBody();
         messageMedia.value = "";
         clearVoiceNotePreview();
-        sendToVaultToggle.checked = false;
+        setSendToVault(false);
         vanishModeToggle.disabled = false;
-        vanishModeToggle.checked = false;
-        updateSendButtonLabel();
-        await loadMessages();
+        setVanishMode(false);
       }
       if (action === "send_vault_media") {
         setStatus(status, "Media sent privately to their Secret Vault.", "success");
       } else {
-        await loadConversations();
+        setStatus(status, "", "success");
       }
     } catch (error) {
       const backendMessage = await edgeFunctionMessage(error);
+      const failureMessage = rateLimitMessage(error, "messages")
+        ?? backendMessage
+        ?? (error instanceof Error ? error.message : "Please try again.");
+      if (optimisticArticle) {
+        optimisticArticle.dataset.status = "failed";
+        optimisticArticle.classList.add("dm-message-failed");
+        const deliveryStatus = optimisticArticle.querySelector<HTMLElement>(".dm-message-delivery-state");
+        if (deliveryStatus) {
+          deliveryStatus.replaceChildren(document.createTextNode("Failed to send. "));
+          const retryButton = document.createElement("button");
+          retryButton.type = "button";
+          retryButton.className = "dm-message-retry";
+          retryButton.textContent = "Retry";
+          retryButton.addEventListener("click", () => {
+            void sendDirectMessage(optimisticArticle ?? undefined);
+          });
+          deliveryStatus.append(retryButton);
+        }
+        failedMessage = { article: optimisticArticle, conversationId, body };
+      }
       setStatus(
         status,
-        rateLimitMessage(error, "messages")
-          ?? backendMessage
-          ?? (error instanceof Error ? error.message : "Could not send this message."),
+        action === "send_vault_media"
+          ? `Could not send media to Secret Vault. ${failureMessage}`
+          : `Message failed to send. ${failureMessage}`,
       );
     } finally {
-      sendButton.disabled = false;
+      sending = false;
+      updateSendButtonState();
       messageBody.focus();
     }
+
+    if (sent && action === "send_vault_media") {
+      return;
+    }
+    if (sent && activeConversationId === conversationId) {
+      void loadMessages().then(() => loadConversations()).catch((error: unknown) => {
+        console.error("Message sent, but the conversation could not be refreshed:", error);
+        setStatus(liveStatus, "Message sent, but the conversation could not be refreshed.");
+      });
+    }
+  };
+
+  messageForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void sendDirectMessage();
   });
 
   const initialize = async () => {
@@ -1369,7 +1660,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       }
       const selectedConversation = requestedConversationId
         ? conversations.find((conversation) => conversation.conversation_id === requestedConversationId)
-        : pendingTeaRoomShare ? undefined : conversations[0];
+        : undefined;
       if (requestedConversationId && !selectedConversation) {
         throw new Error("This conversation is not available.");
       }

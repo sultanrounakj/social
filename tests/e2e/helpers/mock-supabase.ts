@@ -24,6 +24,9 @@ interface MockOptions {
   delayConnectionDegreesMs?: number;
   delayManagedPagesMs?: number;
   delayPrivacyCheckMs?: number;
+  delaySendMessageMs?: number;
+  failFirstSendMessage?: "network" | "server";
+  sendMessageError?: string;
   delayFeedMs?: number;
   delayProfileMs?: number;
   includeMessageConversations?: boolean;
@@ -57,6 +60,20 @@ interface MockState {
   vaultPin: string | null;
   screenshotAlertCount: number;
   vaultUploadCount: number;
+  sendMessageCount: number;
+  sentMessages: {
+    id: string;
+    conversation_id: string;
+    sender_id: string;
+    body: string;
+    created_at: string;
+    read_at: null;
+    moderator_removed: false;
+    media_path: null;
+    media_type: null;
+    is_vanish_mode: boolean;
+    vanish_viewed_at: null;
+  }[];
   voiceNoteUploadCount: number;
   lastVoiceNoteVanish: boolean | null;
   vanishVoiceNoteExpiryCount: number;
@@ -163,6 +180,8 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
     vaultPin: null,
     screenshotAlertCount: 0,
     vaultUploadCount: 0,
+    sendMessageCount: 0,
+    sentMessages: [],
     voiceNoteUploadCount: 0,
     lastVoiceNoteVanish: null,
     vanishVoiceNoteExpiryCount: 0,
@@ -406,10 +425,42 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
         await jsonResponse(route, { ok: true });
         return;
       }
-      if (body.action === "send_message" && typeof body.payload?.media_filename === "string") {
-        if (body.payload.media_filename.startsWith("voice-note.")) {
+      if (body.action === "send_message") {
+        state.sendMessageCount += 1;
+        if (options.delaySendMessageMs) {
+          await new Promise((resolve) => setTimeout(resolve, options.delaySendMessageMs));
+        }
+        if (options.failFirstSendMessage && state.sendMessageCount === 1) {
+          if (options.failFirstSendMessage === "network") {
+            await route.abort("failed");
+          } else {
+            await jsonResponse(
+              route,
+              { message: options.sendMessageError ?? "The message was rejected by the server." },
+              503,
+            );
+          }
+          return;
+        }
+        if (typeof body.payload?.media_filename === "string" && body.payload.media_filename.startsWith("voice-note.")) {
           state.voiceNoteUploadCount += 1;
           state.lastVoiceNoteVanish = body.payload.is_vanish_mode === true;
+        }
+        const conversationId = body.payload?.conversation_id;
+        if (typeof conversationId === "string") {
+          state.sentMessages.push({
+            id: `e2e-message-${state.sendMessageCount}`,
+            conversation_id: conversationId,
+            sender_id: user.id,
+            body: typeof body.payload?.body === "string" ? body.payload.body : "Voice note",
+            created_at: new Date().toISOString(),
+            read_at: null,
+            moderator_removed: false,
+            media_path: null,
+            media_type: null,
+            is_vanish_mode: body.payload?.is_vanish_mode === true,
+            vanish_viewed_at: null,
+          });
         }
         await jsonResponse(route, { ok: true });
         return;
@@ -776,7 +827,14 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
           vanish_viewed_at: null,
         });
       }
-      await jsonResponse(route, selectedConversation === "00000000-0000-4000-8000-000000000201" ? fixtureMessages : []);
+      if (selectedConversation === "00000000-0000-4000-8000-000000000201") {
+        fixtureMessages.push(...state.sentMessages.filter(
+          (message) => message.conversation_id === selectedConversation,
+        ));
+        await jsonResponse(route, fixtureMessages);
+      } else {
+        await jsonResponse(route, []);
+      }
       return;
     }
 
