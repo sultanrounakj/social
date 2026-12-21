@@ -47,6 +47,7 @@ const nextPath = "/social";
 </AccountLayout>
 
 <script>
+  import { Capacitor } from "@capacitor/core";
   import type { Session } from "@supabase/supabase-js";
   import { supabase } from "../lib/supabase";
   import { ensureProfileForUser, ProfileSetupError } from "../lib/profile";
@@ -68,7 +69,11 @@ const nextPath = "/social";
     message.hidden = false;
   };
   const searchParams = new URLSearchParams(window.location.search);
-  const nextPath = getSafeNextPath(searchParams.get("next"), window.location.origin);
+  const requestedNextPath = getSafeNextPath(searchParams.get("next"), window.location.origin);
+  const nextPath = Capacitor.isNativePlatform()
+    && new URL(requestedNextPath, window.location.origin).pathname === "/"
+    ? "/social"
+    : requestedNextPath;
   if (searchParams.get("confirmed") === "1") {
     setMessage("Email confirmed. You can now log in.", "success");
   }

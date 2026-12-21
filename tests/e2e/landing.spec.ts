@@ -9,7 +9,8 @@ test("tells Tejoc's story with product mockups and fits mobile screens", async (
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.goto("/");
+  const response = await page.goto("/");
+  expect(response?.status()).toBe(200);
   await expect(page).toHaveTitle(/Tejoc/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://tejoc.com");
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(

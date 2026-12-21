@@ -15,9 +15,34 @@ test("keeps an invite code from a landing visit and prefills signup", async ({ p
   await expect.poll(() => page.evaluate(() => document.cookie)).toContain("tejoc_ref=TEJOC_42");
 });
 
+test("redirects native root requests to login and preserves referral codes", async ({ browser }) => {
+  const context = await browser.newContext({
+    baseURL: "http://localhost:4321",
+    userAgent: "Mozilla/5.0 TejocApp/1.0",
+  });
+  const page = await context.newPage();
+  let nativeRootStatus: number | undefined;
+  page.on("response", (response) => {
+    if (new URL(response.url()).pathname === "/" && response.request().isNavigationRequest()) {
+      nativeRootStatus = response.status();
+    }
+  });
+
+  await page.goto("/?ref=TEJOC_42");
+
+  expect(nativeRootStatus).toBe(302);
+  await expect(page).toHaveURL("http://localhost:4321/login?ref=TEJOC_42");
+  await context.close();
+});
+
 test("ignores malformed invite codes", async ({ page }) => {
   await page.goto("/signup?ref=invalid%20code");
   await expect(page.getByLabel("Invite code (optional)")).toHaveValue("");
+});
+
+test("prefills signup from a direct referral link", async ({ page }) => {
+  await page.goto("/signup?ref=TEJOC_42");
+  await expect(page.getByLabel("Invite code (optional)")).toHaveValue("TEJOC_42");
 });
 
 test("protects the referral report page and CSV endpoint", async ({ page, request }) => {

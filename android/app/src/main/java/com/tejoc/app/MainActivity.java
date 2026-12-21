@@ -17,6 +17,10 @@ public class MainActivity extends BridgeActivity {
         WebView webView = getBridge().getWebView();
         webView.getSettings().setDomStorageEnabled(true);
         webView.getSettings().setDatabaseEnabled(true);
+        String userAgent = webView.getSettings().getUserAgentString();
+        if (!userAgent.contains("TejocApp/1.0")) {
+            webView.getSettings().setUserAgentString(userAgent + " TejocApp/1.0");
+        }
         CookieManager cookieManager = CookieManager.getInstance();
         cookieManager.setAcceptCookie(true);
         cookieManager.setAcceptThirdPartyCookies(webView, true);
