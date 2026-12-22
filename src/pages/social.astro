@@ -21,11 +21,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
             <button type="button" data-feed-type="social" aria-pressed="false">Following</button>
           </nav>
         </header>
-        <section class="stories-section" aria-labelledby="stories-heading">
-          <div class="stories-heading">
-            <h2 id="stories-heading">Stories</h2>
-            <button id="story-create-open" class="story-create-open" type="button">＋ Add story</button>
-          </div>
+        <section class="stories-section" aria-label="Stories">
           <div id="stories-list" class="stories-list" aria-live="polite">
             <p class="stories-status">Loading stories…</p>
           </div>
@@ -49,31 +45,28 @@ import SocialLayout from "../layouts/SocialLayout.astro";
                   ></textarea>
                   <div id="composer-suggestions" class="social-suggestions" role="listbox" aria-label="Post suggestions" hidden></div>
                 </div>
-                <details id="composer-advanced" class="composer-advanced">
-                  <summary>Advanced</summary>
-                  <div class="composer-advanced-fields">
-                    <label id="post-identity-field" class="post-identity-field" for="post-identity" hidden>
-                      Post as
-                      <select id="post-identity" aria-label="Post as">
-                        <option value="">Your personal profile</option>
-                      </select>
-                    </label>
-                    <p id="page-posting-note" class="form-help page-posting-note" hidden>Page posts are public text updates and use your existing 10 posts per hour limit.</p>
-                    <div class="post-form-row">
-                      <input name="title" type="text" maxlength="140" placeholder="Post title (optional)" aria-label="Post title" />
-                      <select name="category" aria-label="Post category" required>
-                        <option value="Building">Building</option>
-                        <option value="Design">Design</option>
-                        <option value="Community">Community</option>
-                        <option value="Learning">Learning</option>
-                        <option value="Campus">Campus</option>
-                        <option value="Career">Career</option>
-                        <option value="Industry">Industry</option>
-                        <option value="Question">Question</option>
-                      </select>
-                    </div>
-                  </div>
-                </details>
+              </div>
+            </div>
+            <div class="composer-post-meta">
+              <label id="post-identity-field" class="post-identity-field" for="post-identity" hidden>
+                Post as
+                <select id="post-identity" aria-label="Post as">
+                  <option value="">Your personal profile</option>
+                </select>
+              </label>
+              <p id="page-posting-note" class="form-help page-posting-note" hidden>Page posts are public text updates and use your existing 10 posts per hour limit.</p>
+              <div class="post-form-row composer-post-meta-fields" hidden>
+                <input name="title" type="text" maxlength="140" placeholder="Post title (optional)" aria-label="Post title" />
+                <select name="category" aria-label="Post category" required>
+                  <option value="Building">Building</option>
+                  <option value="Design">Design</option>
+                  <option value="Community">Community</option>
+                  <option value="Learning">Learning</option>
+                  <option value="Campus">Campus</option>
+                  <option value="Career">Career</option>
+                  <option value="Industry">Industry</option>
+                  <option value="Question">Question</option>
+                </select>
               </div>
             </div>
             <div id="thread-composers" class="thread-composers" aria-label="Additional thread posts" hidden></div>
@@ -126,13 +119,33 @@ import SocialLayout from "../layouts/SocialLayout.astro";
                 </select>
               </label>
             </section>
+            <label id="post-schedule-field" class="post-schedule-field" for="post-scheduled-at">
+              Schedule for
+              <input id="post-scheduled-at" name="scheduled_at" type="datetime-local" />
+            </label>
+            <div class="composer-tools" aria-label="Add to your post">
+              <button id="composer-media-toggle" class="composer-tool" type="button" aria-label="Add photos" title="Add photos">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3" /><circle cx="8.5" cy="9" r="1.5" /><path d="m4 17 5-5 3 3 3-4 5 6" /></svg>
+              </button>
+              <button id="composer-video-toggle" class="composer-tool" type="button" aria-label="Add video" title="Add video">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2" /><path d="m16 10 5-3v10l-5-3" /><path d="m8 10 4 2-4 2z" /></svg>
+              </button>
+              <button id="post-add-poll" class="composer-tool" type="button" aria-expanded="false" aria-label="Add poll" title="Add poll">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9m7 10V5m7 14v-7" /><path d="M3 19.5h18" /></svg>
+              </button>
+              <button id="composer-schedule-toggle" class="composer-tool" type="button" aria-expanded="false" aria-label="Schedule post" title="Schedule post">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M7.5 3.5v3m9-3v3M4 9h16m-8 3v3l2 1" /></svg>
+              </button>
+              <a class="composer-tool" href="/write" aria-label="Write an article" title="Write an article">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h10l5.5 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 2.5 19V6A1.5 1.5 0 0 1 4 4.5Z" /><path d="M14 4.5V10h5.5M6.5 14h11m-11 3h8" /></svg>
+              </a>
+            </div>
+            <p id="composer-media-hint" class="composer-media-hint">Photos up to 10 · Video up to 90s · One media type per post</p>
             <div id="post-image-controls" class="post-image-controls">
-              <label class="post-image-picker" for="post-image">
-                <span>Add photos <small>(up to 10 · JPEG, PNG or WebP · 5 MB each)</small></span>
-                <input id="post-image" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple />
-              </label>
+              <input id="post-image" class="composer-file-input" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple />
+              <input id="post-video" class="composer-file-input" name="video" type="file" accept="video/mp4,video/webm" />
               <div id="post-image-preview" class="post-image-preview" hidden>
-                <p class="post-media-preview-label">Preview your photos · swipe to browse</p>
+                <p id="post-image-preview-count" class="post-media-preview-label"></p>
                 <div id="post-image-preview-list" class="post-image-preview-list" aria-live="polite"></div>
               </div>
               <div id="post-image-upload-progress" class="post-image-upload-progress" hidden>
@@ -140,43 +153,19 @@ import SocialLayout from "../layouts/SocialLayout.astro";
                 <progress id="post-image-progress" max="100" value="0"></progress>
                 <output id="post-image-progress-label">Preparing photo upload…</output>
               </div>
-              <label class="post-image-picker" for="post-video">
-                <span>Add a short video <small>(optional · MP4 or WebM · up to 90 seconds and 50 MB · choose one media type)</small></span>
-                <input id="post-video" name="video" type="file" accept="video/mp4,video/webm" />
-              </label>
               <div id="post-video-preview" class="post-video-upload-preview" hidden>
-                <p class="post-media-preview-label">Preview your video</p>
-                <video id="post-video-preview-player" controls playsinline preload="metadata" aria-label="Selected video preview"></video>
+                <div class="post-video-preview-frame">
+                  <video id="post-video-preview-player" muted playsinline preload="metadata" aria-label="Selected video preview"></video>
+                  <span class="post-video-preview-play" aria-hidden="true">▶</span>
+                </div>
                 <span id="post-video-preview-details"></span>
-                <button id="post-video-remove" class="secondary-button" type="button">Remove video</button>
+                <button id="post-video-remove" class="post-video-remove-button" type="button" aria-label="Remove video" title="Remove video">×</button>
               </div>
               <div id="post-video-upload-progress" class="post-video-upload-progress" hidden>
                 <label for="post-video-progress">Video upload</label>
                 <progress id="post-video-progress" max="100" value="0"></progress>
                 <output id="post-video-progress-label">Preparing video…</output>
               </div>
-            </div>
-            <label id="post-schedule-field" class="post-schedule-field" for="post-scheduled-at">
-              Schedule for
-              <input id="post-scheduled-at" name="scheduled_at" type="datetime-local" />
-            </label>
-            <div class="composer-tools" aria-label="Add to your post">
-              <button id="composer-media-toggle" class="composer-tool" type="button" aria-expanded="false">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3" /><circle cx="8.5" cy="9" r="1.5" /><path d="m4 17 5-5 3 3 3-4 5 6" /></svg>
-                <span>Photo/Video</span>
-              </button>
-              <button id="post-add-poll" class="composer-tool" type="button" aria-expanded="false">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9m7 10V5m7 14v-7" /><path d="M3 19.5h18" /></svg>
-                <span>Poll</span>
-              </button>
-              <button id="composer-schedule-toggle" class="composer-tool" type="button" aria-expanded="false">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M7.5 3.5v3m9-3v3M4 9h16m-8 3v3l2 1" /></svg>
-                <span>Schedule</span>
-              </button>
-              <a class="composer-tool" href="/write">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h10l5.5 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 2.5 19V6A1.5 1.5 0 0 1 4 4.5Z" /><path d="M14 4.5V10h5.5M6.5 14h11m-11 3h8" /></svg>
-                <span>Article</span>
-              </a>
             </div>
             <div class="post-form-actions">
               <label id="post-audience-field" class="post-audience-field" for="post-audience">
@@ -611,6 +600,8 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   const composerAvatar = document.querySelector<HTMLSpanElement>("#feed-composer-avatar");
   const sidebarPostButton = document.querySelector<HTMLButtonElement>("#feed-sidebar-post");
   const mediaToggleButton = document.querySelector<HTMLButtonElement>("#composer-media-toggle");
+  const videoToggleButton = document.querySelector<HTMLButtonElement>("#composer-video-toggle");
+  const composerMediaHint = document.querySelector<HTMLParagraphElement>("#composer-media-hint");
   const scheduleToggleButton = document.querySelector<HTMLButtonElement>("#composer-schedule-toggle");
   const postIdentityField = document.querySelector<HTMLLabelElement>("#post-identity-field");
   const postIdentitySelect = document.querySelector<HTMLSelectElement>("#post-identity");
@@ -628,6 +619,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   const clearFeedFiltersButton = document.querySelector<HTMLButtonElement>("#feed-filter-clear");
   const postButton = document.querySelector<HTMLButtonElement>("#post-submit");
   let isPosting = false;
+  let isOptimizingPhotos = false;
   const addPollButton = document.querySelector<HTMLButtonElement>("#post-add-poll");
   const pollComposer = document.querySelector<HTMLElement>("#poll-composer");
   const pollDurationSelect = document.querySelector<HTMLSelectElement>("#poll-duration");
@@ -641,6 +633,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   const composerSuggestions = document.querySelector<HTMLDivElement>("#composer-suggestions");
   const imageInput = document.querySelector<HTMLInputElement>("#post-image");
   const imagePreview = document.querySelector<HTMLDivElement>("#post-image-preview");
+  const imagePreviewCount = document.querySelector<HTMLParagraphElement>("#post-image-preview-count");
   const imagePreviewList = document.querySelector<HTMLDivElement>("#post-image-preview-list");
   const imageUploadProgress = document.querySelector<HTMLDivElement>("#post-image-upload-progress");
   const imageUploadProgressBar = document.querySelector<HTMLProgressElement>("#post-image-progress");
@@ -665,7 +658,6 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   const trendingTagsList = document.querySelector<HTMLOListElement>("#feed-trending-tags");
   const followSuggestionsList = document.querySelector<HTMLDivElement>("#feed-follow-suggestions");
   const upcomingEventsList = document.querySelector<HTMLDivElement>("#feed-upcoming-events");
-  const storyCreateOpenButton = document.querySelector<HTMLButtonElement>("#story-create-open");
   const storyCreateDialog = document.querySelector<HTMLDialogElement>("#story-create-dialog");
   const storyCreateForm = document.querySelector<HTMLFormElement>("#story-create-form");
   const storyMediaInput = document.querySelector<HTMLInputElement>("#story-media");
@@ -692,7 +684,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     !feedSummarySpinner || !feedSummaryCard || !feedSummaryContent || !feedSummaryCloseButton ||
     !loadMoreButton || feedTypeButtons.length !== 2 ||
     !postForm || !postTitleInput || !composerAvatar || !sidebarPostButton ||
-    !mediaToggleButton || !scheduleToggleButton || !trendingTagsList ||
+    !mediaToggleButton || !videoToggleButton || !composerMediaHint || !scheduleToggleButton || !trendingTagsList ||
     !followSuggestionsList || !upcomingEventsList || !postIdentityField || !postIdentitySelect ||
     !pagePostingNote || !postAudienceField || !postAudienceSelect || !postImageControls ||
     !threadComposerList || !threadComposerTemplate || !addThreadButton ||
@@ -700,13 +692,13 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     !feedCategorySelect || !clearFeedFiltersButton || !postButton || !addPollButton || !pollComposer ||
     !pollDurationSelect || pollOptionInputs.length !== 4 || !saveDraftButton ||
     !schedulePostButton || !scheduledAtInput || !postExcerptInput ||
-    !composerSuggestions || !imageInput || !imagePreview || !imagePreviewList ||
+    !composerSuggestions || !imageInput || !imagePreview || !imagePreviewCount || !imagePreviewList ||
     !imageUploadProgress || !imageUploadProgressBar || !imageUploadProgressLabel ||
     !videoInput || !videoPreview || !videoPreviewPlayer ||
     !videoPreviewDetails || !videoRemoveButton || !videoUploadProgress || !videoUploadProgressBar ||
     !videoUploadProgressLabel || !greeting || !liveStatus ||
     !quoteDialog || !quoteForm || !quoteTextInput || !quoteSourcePreview || !quoteSubmitButton ||
-    !quoteCancelButton || !storiesList || !storyCreateOpenButton || !storyCreateDialog ||
+    !quoteCancelButton || !storiesList || !storyCreateDialog ||
     !storyCreateForm || !storyMediaInput || !storyCaptionInput || !storyCreatePreviewImage ||
     !storySubmitButton || !storyCreateCancelButton || !storyViewerDialog || !storyViewerFrame ||
     !storyProgressBars || !storyViewerAuthor || !storyViewerTime || !storyViewerImage ||
@@ -717,6 +709,8 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   }
 
   let currentUser: User | null = null;
+  let currentUserDisplayName = "Your story";
+  let currentUserAvatarUrl: string | null = null;
   let managedPages: ManagedPage[] = [];
   let currentPosts: FeedPost[] = [];
   let currentFeedEntries: FeedEntry[] = [];
@@ -734,7 +728,6 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   let currentPostAudiences = new Map<string, PostAudience>();
   let currentPolls = new Map<string, PollResult>();
   let pollAdded = false;
-  let mediaExpanded = false;
   let scheduleExpanded = false;
   let selectedVideo: SelectedVideo | null = null;
   let quoteSourcePost: FeedPost | null = null;
@@ -1023,8 +1016,8 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     addThreadButton.setAttribute("aria-expanded", String(isThread));
     addThreadButton.disabled = isThread && threadComposerList.childElementCount >= 9;
     mediaToggleButton.hidden = asPage || pollAdded || isThread;
-    mediaToggleButton.setAttribute("aria-expanded", String(mediaExpanded && !asPage && !pollAdded && !isThread));
-    postImageControls.hidden = asPage || pollAdded || isThread || !mediaExpanded;
+    videoToggleButton.hidden = asPage || pollAdded || isThread;
+    postImageControls.hidden = asPage || pollAdded || isThread;
     scheduleToggleButton.hidden = asPage || pollAdded;
     scheduleToggleButton.setAttribute("aria-expanded", String(scheduleExpanded && !asPage && !pollAdded));
     postScheduleField.hidden = asPage || pollAdded || !scheduleExpanded;
@@ -1034,6 +1027,16 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     saveDraftButton.hidden = asPage || pollAdded || !hasContent;
     schedulePostButton.hidden = true;
     pagePostingNote.hidden = !asPage;
+    composerMediaHint.hidden = Boolean(
+      postExcerptInput.value.length
+      || selectedPostImages.length
+      || selectedVideo
+      || isOptimizingPhotos
+      || !videoUploadProgress.hidden
+      || asPage
+      || pollAdded
+      || isThread
+    );
     postButton.textContent = asPage
       ? "Post as Page"
       : isThread
@@ -1290,6 +1293,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     selectedImagePreviewUrls.forEach((url) => URL.revokeObjectURL(url));
     selectedImagePreviewUrls.clear();
     imagePreviewList.replaceChildren();
+    imagePreviewCount.textContent = `${selectedPostImages.length}/10 photos`;
     imagePreviewList.tabIndex = 0;
     imagePreviewList.setAttribute("aria-label", "Selected photo previews");
     imagePreviewList.setAttribute("role", "list");
@@ -1308,7 +1312,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
       const details = document.createElement("span");
       details.className = "post-image-preview-order";
-      details.textContent = `${index + 1} of ${selectedPostImages.length}`;
+      details.textContent = `${index + 1}/${selectedPostImages.length}`;
       const controls = document.createElement("div");
       controls.className = "post-image-preview-actions";
 
@@ -1334,8 +1338,9 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       const removeButton = document.createElement("button");
       removeButton.className = "post-image-remove-button";
       removeButton.type = "button";
-      removeButton.textContent = "Remove";
+      removeButton.textContent = "×";
       removeButton.setAttribute("aria-label", `Remove photo ${index + 1}`);
+      removeButton.title = `Remove photo ${index + 1}`;
       removeButton.addEventListener("click", () => {
         selectedPostImages.splice(index, 1);
         selectedPostImageAltTexts.splice(index, 1);
@@ -1357,11 +1362,11 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       altTextLabel.append(altTextInput);
 
       controls.append(
-        moveButton(-1, `Move photo ${index + 1} earlier`, "↑"),
-        moveButton(1, `Move photo ${index + 1} later`, "↓"),
+        moveButton(-1, `Move photo ${index + 1} earlier`, "◀"),
+        moveButton(1, `Move photo ${index + 1} later`, "▶"),
         removeButton,
       );
-      item.append(preview, details, altTextLabel, controls);
+      item.append(preview, details, controls, altTextLabel);
       imagePreviewList.append(item);
     });
     imagePreview.hidden = selectedPostImages.length === 0;
@@ -3004,34 +3009,70 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
   refreshFeedAfterPoll = () => loadFeed(false);
 
-  const renderStories = () => {
-    storiesList.replaceChildren();
-    if (!storyGroups.length) {
-      const empty = document.createElement("p");
-      empty.className = "stories-empty";
-      empty.textContent = "No active stories yet.";
-      storiesList.append(empty);
+  const openStoryComposer = () => {
+    if (!currentUser) {
+      setStatus("Sign in again before sharing a story.", "error");
       return;
     }
+    if (!currentUser.email_confirmed_at) {
+      setStatus("Please verify your email to share a story.", "error");
+      return;
+    }
+    storyCreateForm.reset();
+    clearStoryPreview();
+    storyCreateDialog.showModal();
+  };
 
-    storyGroups.forEach((group, groupIndex) => {
-      const unseen = group.stories.some((story) => !story.viewed_by_me);
+  const renderStories = () => {
+    storiesList.replaceChildren();
+    const ownStoryIndex = storyGroups.findIndex((group) => group.user_id === currentUser?.id);
+    const ownStory = ownStoryIndex >= 0 ? storyGroups[ownStoryIndex] : null;
+
+    const appendStory = (group: StoryGroup | null, groupIndex: number) => {
+      const isOwnStory = group?.user_id === currentUser?.id;
+      const unseen = Boolean(group?.stories.some((story) => !story.viewed_by_me));
       const button = document.createElement("button");
       button.type = "button";
-      button.className = `story-avatar-button${unseen ? " story-unseen" : ""}`;
-      button.setAttribute("aria-label", `${group.display_name}'s ${unseen ? "unseen" : "seen"} story`);
+      button.className = `story-avatar-button${isOwnStory || unseen ? " story-unseen" : ""}`;
+      button.setAttribute(
+        "aria-label",
+        group
+          ? isOwnStory ? "View your story" : `${group.display_name}'s ${unseen ? "unseen" : "seen"} story`
+          : "Add to your story",
+      );
 
-      const avatar = createAvatarElement(group.display_name, group.avatar_url, "story-avatar");
+      const avatarFrame = document.createElement("span");
+      avatarFrame.className = "story-avatar-frame";
+      const displayName = group?.display_name ?? currentUserDisplayName;
+      const avatarUrl = group?.avatar_url ?? currentUserAvatarUrl;
+      const avatar = createAvatarElement(displayName, avatarUrl, "story-avatar");
+      avatarFrame.append(avatar);
+      if (!group) {
+        const addBadge = document.createElement("span");
+        addBadge.className = "story-add-badge";
+        addBadge.textContent = "+";
+        addBadge.setAttribute("aria-hidden", "true");
+        avatarFrame.append(addBadge);
+      }
 
       const name = document.createElement("span");
       name.className = "story-avatar-name";
-      name.textContent = group.user_id === currentUser?.id ? "Your story" : group.display_name;
-      button.append(avatar, name);
+      name.textContent = isOwnStory || !group ? "Your story" : group.display_name;
+      button.append(avatarFrame, name);
       button.addEventListener("click", () => {
+        if (!group) {
+          openStoryComposer();
+          return;
+        }
         const firstUnseen = group.stories.findIndex((story) => !story.viewed_by_me);
         openStory(groupIndex, firstUnseen >= 0 ? firstUnseen : 0);
       });
       storiesList.append(button);
+    };
+
+    appendStory(ownStory, ownStoryIndex);
+    storyGroups.forEach((group, groupIndex) => {
+      if (group.user_id !== currentUser?.id) appendStory(group, groupIndex);
     });
   };
 
@@ -3077,11 +3118,10 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       renderStories();
     } catch (error) {
       console.error("Stories could not be loaded:", error);
-      storiesList.replaceChildren();
-      const unavailable = document.createElement("p");
-      unavailable.className = "stories-empty stories-error";
-      unavailable.textContent = `Stories are unavailable: ${errorMessage(error)}`;
-      storiesList.append(unavailable);
+      storyGroups = [];
+      renderStories();
+      liveStatus.textContent = "Stories are unavailable right now.";
+      liveStatus.dataset.kind = "error";
     }
   };
 
@@ -3742,20 +3782,6 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     storyCreatePreviewImage.hidden = true;
   };
 
-  storyCreateOpenButton.addEventListener("click", () => {
-    if (!currentUser) {
-      setStatus("Sign in again before sharing a story.", "error");
-      return;
-    }
-    if (!currentUser.email_confirmed_at) {
-      setStatus("Please verify your email to share a story.", "error");
-      return;
-    }
-    storyCreateForm.reset();
-    clearStoryPreview();
-    storyCreateDialog.showModal();
-  });
-
   storyCreateCancelButton.addEventListener("click", () => {
     storyCreateDialog.close();
     storyCreateForm.reset();
@@ -3848,41 +3874,50 @@ import SocialLayout from "../layouts/SocialLayout.astro";
 
   imageInput.addEventListener("change", async () => {
     const files = Array.from(imageInput.files ?? []);
-    if (!files.length) {
-      clearSelectedImage();
+    imageInput.value = "";
+    if (!files.length) return;
+
+    if (selectedVideo || !videoUploadProgress.hidden) {
+      const message = "Add either photos or one video per post";
+      showBookmarkToast(message);
+      setStatus(message, "error");
       return;
     }
 
-    if (files.length > 10) {
-      clearSelectedImage();
-      setStatus("Choose no more than 10 photos at a time.", "error");
+    const availableSlots = 10 - selectedPostImages.length;
+    if (availableSlots <= 0) {
+      showBookmarkToast("Maximum 10 photos");
+      setStatus("Maximum 10 photos", "error");
       return;
     }
+    const photosToAdd = files.slice(0, availableSlots);
+    if (photosToAdd.length < files.length) {
+      showBookmarkToast("Maximum 10 photos");
+      setStatus("Maximum 10 photos", "error");
+    }
 
-    if (files.some((file) => file.size > POST_IMAGE_MAX_BYTES)) {
-      clearSelectedImage();
+    if (photosToAdd.some((file) => file.size > POST_IMAGE_MAX_BYTES)) {
       const message = "Each photo must be 5 MB or smaller. Please choose smaller files.";
       showBookmarkToast(message);
       setStatus(message, "error");
       return;
     }
 
-    if (files.some((file) =>
+    if (photosToAdd.some((file) =>
       file.size === 0
       || !POST_IMAGE_EXTENSIONS[file.type]
     )) {
-      clearSelectedImage();
       setStatus("Choose valid JPEG, PNG or WebP photos.", "error");
       return;
     }
 
-    clearSelectedVideo();
-    clearSelectedImage();
     const sequence = ++imageOptimizationSequence;
+    isOptimizingPhotos = true;
+    updatePageComposerMode();
     setStatus("Optimizing photos for upload…");
     try {
       const optimizedFiles = await Promise.all(
-        files.map((file) => optimizeImage(file, 1280, 1280)),
+        photosToAdd.map((file) => optimizeImage(file, 1280, 1280)),
       );
       if (sequence !== imageOptimizationSequence) return;
       if (optimizedFiles.some((file) =>
@@ -3893,10 +3928,10 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       )) {
         throw new Error("An optimized photo exceeded the 5 MB upload limit.");
       }
-      selectedPostImages = optimizedFiles;
-      selectedPostImageAltTexts = optimizedFiles.map(() => "");
+      selectedPostImages.push(...optimizedFiles);
+      selectedPostImageAltTexts.push(...optimizedFiles.map(() => ""));
       renderSelectedImagePreviews();
-      const originalSize = files.reduce((total, file) => total + file.size, 0);
+      const originalSize = photosToAdd.reduce((total, file) => total + file.size, 0);
       const optimizedSize = optimizedFiles.reduce((total, file) => total + file.size, 0);
       setStatus(
         `Photos optimized to WebP: ${(originalSize / (1024 * 1024)).toFixed(1)} MB → ${(optimizedSize / (1024 * 1024)).toFixed(1)} MB.`,
@@ -3904,10 +3939,14 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       );
     } catch (error) {
       if (sequence !== imageOptimizationSequence) return;
-      clearSelectedImage();
       setStatus(errorMessage(error), "error");
       if (errorMessage(error).includes("5 MB")) {
         showBookmarkToast("A photo is over the 5 MB upload limit. Choose a smaller image.");
+      }
+    } finally {
+      if (sequence === imageOptimizationSequence) {
+        isOptimizingPhotos = false;
+        updatePageComposerMode();
       }
     }
   });
@@ -3916,7 +3955,15 @@ import SocialLayout from "../layouts/SocialLayout.astro";
   videoInput.addEventListener("change", async () => {
     const file = videoInput.files?.[0];
     if (!file) {
-      clearSelectedVideo();
+      videoInput.value = "";
+      return;
+    }
+
+    if (selectedPostImages.length || isOptimizingPhotos) {
+      videoInput.value = "";
+      const message = "Add either photos or one video per post";
+      showBookmarkToast(message);
+      setStatus(message, "error");
       return;
     }
 
@@ -3929,14 +3976,13 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     ) {
       clearSelectedVideo();
       const message = file.size > POST_VIDEO_MAX_BYTES
-        ? "This video is larger than 50 MB. Choose a smaller video."
+        ? "Video must be under 90s and 50 MB"
         : "Choose a valid MP4 or WebM video.";
       showBookmarkToast(message);
       setStatus(message, "error");
       return;
     }
 
-    clearSelectedImage();
     videoUploadProgress.hidden = false;
     videoUploadProgressBar.removeAttribute("value");
     videoUploadProgressLabel.textContent = "Inspecting video and generating thumbnail…";
@@ -3949,7 +3995,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       videoPreviewPlayer.poster = videoPreviewObjectUrl;
       videoPreviewPlayer.src = videoPreviewSourceUrl;
       videoPreviewDetails.textContent =
-        `${formatVideoDuration(inspected.durationSeconds)} · ${(file.size / (1024 * 1024)).toFixed(1)} MB · ${inspected.width}×${inspected.height}`;
+        `${file.name} · ${(file.size / (1024 * 1024)).toFixed(1)} MB · ${formatVideoDuration(inspected.durationSeconds)}`;
       videoPreview.hidden = false;
       videoUploadProgress.hidden = true;
       updatePageComposerMode();
@@ -3958,7 +4004,11 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       if (sequence !== videoPreviewSequence) return;
       console.error("Could not inspect the selected video:", error);
       clearSelectedVideo();
-      setStatus(errorMessage(error), "error");
+      const message = errorMessage(error).includes("90 seconds")
+        ? "Video must be under 90s and 50 MB"
+        : errorMessage(error);
+      if (message === "Video must be under 90s and 50 MB") showBookmarkToast(message);
+      setStatus(message, "error");
     }
   });
 
@@ -4567,18 +4617,44 @@ import SocialLayout from "../layouts/SocialLayout.astro";
     minimum.setMinutes(minimum.getMinutes() - minimum.getTimezoneOffset());
     scheduledAtInput.min = minimum.toISOString().slice(0, 16);
   };
+  const resizePostExcerpt = () => {
+    postExcerptInput.style.height = "auto";
+    const styles = getComputedStyle(postExcerptInput);
+    const lineHeight = Number.parseFloat(styles.lineHeight) || 24;
+    const verticalPadding = Number.parseFloat(styles.paddingTop) + Number.parseFloat(styles.paddingBottom);
+    const maxHeight = lineHeight * 6 + verticalPadding;
+    postExcerptInput.style.height = `${Math.min(postExcerptInput.scrollHeight, maxHeight)}px`;
+    postExcerptInput.style.overflowY = postExcerptInput.scrollHeight > maxHeight ? "auto" : "hidden";
+  };
+  resizePostExcerpt();
+  postExcerptInput.addEventListener("input", resizePostExcerpt);
   setScheduleMinimum();
   postForm.addEventListener("input", updatePageComposerMode);
   postForm.addEventListener("change", updatePageComposerMode);
   postForm.addEventListener("reset", () => {
-    mediaExpanded = false;
     scheduleExpanded = false;
-    queueMicrotask(updatePageComposerMode);
+    queueMicrotask(() => {
+      resizePostExcerpt();
+      updatePageComposerMode();
+    });
   });
   mediaToggleButton.addEventListener("click", () => {
-    mediaExpanded = !mediaExpanded;
-    updatePageComposerMode();
-    if (mediaExpanded) imageInput.focus();
+    if (selectedVideo || !videoUploadProgress.hidden) {
+      const message = "Add either photos or one video per post";
+      showBookmarkToast(message);
+      setStatus(message, "error");
+      return;
+    }
+    imageInput.click();
+  });
+  videoToggleButton.addEventListener("click", () => {
+    if (selectedPostImages.length || isOptimizingPhotos) {
+      const message = "Add either photos or one video per post";
+      showBookmarkToast(message);
+      setStatus(message, "error");
+      return;
+    }
+    videoInput.click();
   });
   scheduleToggleButton.addEventListener("click", () => {
     scheduleExpanded = !scheduleExpanded;
@@ -4735,6 +4811,7 @@ import SocialLayout from "../layouts/SocialLayout.astro";
             : typeof user.user_metadata.name === "string"
               ? user.user_metadata.name
               : "Tejoc member";
+          currentUserDisplayName = metadataName;
           setAvatarElement(composerAvatar, metadataName, null);
           const { data: composerProfile, error: composerProfileError } = await client
             .from("profiles")
@@ -4744,14 +4821,17 @@ import SocialLayout from "../layouts/SocialLayout.astro";
           if (composerProfileError) {
             console.error("Could not load the composer avatar:", composerProfileError);
           } else {
+            currentUserDisplayName = typeof composerProfile?.full_name === "string" && composerProfile.full_name.trim()
+              ? composerProfile.full_name
+              : metadataName;
+            currentUserAvatarUrl = typeof composerProfile?.avatar_url === "string" ? composerProfile.avatar_url : null;
             setAvatarElement(
               composerAvatar,
-              typeof composerProfile?.full_name === "string" && composerProfile.full_name.trim()
-                ? composerProfile.full_name
-                : metadataName,
-              typeof composerProfile?.avatar_url === "string" ? composerProfile.avatar_url : null,
+              currentUserDisplayName,
+              currentUserAvatarUrl,
             );
           }
+          renderStories();
         };
 
         await Promise.all([

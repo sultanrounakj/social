@@ -141,6 +141,94 @@ test("sends a DM optimistically once and resets the composer", async ({ page }) 
   await expect(page.locator(".chat-message").filter({ hasText: "A new DM" })).toBeVisible();
 });
 
+test("sends on desktop Enter, allows Shift+Enter, and ignores empty or composing drafts", async ({ page }) => {
+  const state = await mockSupabase(page, {
+    includeMessageConversations: true,
+    delaySendMessageMs: 300,
+  });
+  await loginAs(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/messages");
+  await page.getByRole("button", { name: /Mira Chen/ }).click();
+
+  const messageBody = page.locator("#message-body");
+  const sendButton = page.locator("#send-message");
+  await expect.poll(() =>
+    page.evaluate(() => navigator.maxTouchPoints === 0 || window.matchMedia("(pointer: fine)").matches),
+  ).toBe(true);
+
+  await messageBody.press("Enter");
+  await expect.poll(() => state.sendMessageCount).toBe(0);
+  await messageBody.fill("line 1");
+  await messageBody.press("Shift+Enter");
+  await messageBody.pressSequentially("line 2");
+  await expect(messageBody).toHaveValue("line 1\nline 2");
+  await messageBody.press("Enter");
+  await expect.poll(() => state.sendMessageCount).toBe(1);
+  await expect(messageBody).toHaveValue("");
+
+  await messageBody.fill("send once");
+  await messageBody.press("Enter");
+  await expect(page.locator('.chat-message[data-status="sending"]')).toContainText("send once");
+  await expect.poll(() => state.sendMessageCount).toBe(2);
+  await messageBody.fill("must not send twice");
+  await messageBody.press("Enter");
+  await expect.poll(() => state.sendMessageCount).toBe(2);
+  await expect(
+    page.locator('.chat-message[data-optimistic="true"]').filter({ hasText: "must not send twice" }),
+  ).toHaveCount(0);
+  await expect(sendButton).toBeEnabled();
+  await expect(messageBody).toHaveValue("must not send twice");
+
+  await messageBody.fill("namaste");
+  const composingEventWasPrevented = await messageBody.evaluate((textarea: HTMLTextAreaElement) => {
+    const event = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      cancelable: true,
+      isComposing: true,
+    });
+    textarea.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  expect(composingEventWasPrevented).toBe(false);
+  await expect.poll(() => state.sendMessageCount).toBe(2);
+  await expect(messageBody).toHaveValue("namaste");
+
+  await messageBody.fill("🔥");
+  await messageBody.press("Enter");
+  await expect.poll(() => state.sendMessageCount).toBe(3);
+  await expect(messageBody).toHaveValue("");
+});
+
+test("keeps Enter as a newline on a coarse-pointer touch device", async ({ page }) => {
+  const state = await mockSupabase(page, { includeMessageConversations: true });
+  await loginAs(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/messages");
+  await page.getByRole("button", { name: /Mira Chen/ }).click();
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "maxTouchPoints", { configurable: true, value: 5 });
+    const nativeMatchMedia = window.matchMedia.bind(window);
+    window.matchMedia = (query: string) => {
+      if (query === "(pointer: fine)") {
+        return new Proxy(nativeMatchMedia(query), {
+          get(target, property) {
+            return property === "matches" ? false : Reflect.get(target, property, target);
+          },
+        });
+      }
+      return nativeMatchMedia(query);
+    };
+  });
+
+  const messageBody = page.locator("#message-body");
+  await messageBody.fill("mobile draft");
+  await messageBody.press("Enter");
+  await expect(messageBody).toHaveValue("mobile draft\n");
+  await expect.poll(() => state.sendMessageCount).toBe(0);
+});
+
 test("keeps a failed DM draft and retries after a network error", async ({ page }) => {
   const state = await mockSupabase(page, {
     includeMessageConversations: true,

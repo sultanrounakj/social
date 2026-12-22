@@ -1393,11 +1393,14 @@ import SocialLayout from "../layouts/SocialLayout.astro";
       event.key !== "Enter"
       || event.shiftKey
       || event.isComposing
-      || window.matchMedia("(max-width: 760px), (pointer: coarse)").matches
     ) {
       return;
     }
+    const supportsEnterToSend = navigator.maxTouchPoints === 0 || window.matchMedia("(pointer: fine)").matches;
+    if (!supportsEnterToSend) return;
+
     event.preventDefault();
+    if (sending || !messageBody.value.trim()) return;
     if (sendButton.dataset.mode === "send" && !sendButton.disabled) {
       messageForm.requestSubmit();
     }

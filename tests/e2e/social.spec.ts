@@ -151,10 +151,36 @@ test("loads the feed without waiting for composer-only page data", async ({ page
   await managedPagesResponse;
 });
 
+test("shows a your-story circle when there are no active stories and hides Home on mobile", async ({ page }) => {
+  await mockSupabase(page);
+  await loginAs(page);
+  await page.goto("/social");
+
+  await expect(page.locator("#stories-list .story-avatar-button")).toHaveCount(1);
+  await expect(page.locator("#stories-list .story-avatar-name")).toHaveText("Your story");
+  await expect(page.locator("#stories-list .story-add-badge")).toHaveText("+");
+  await expect(page.locator("#stories-list .story-avatar")).toHaveCSS("width", "64px");
+  await expect(page.locator("#stories-list .story-avatar")).toHaveCSS("height", "64px");
+  await expect(page.locator("#stories-list .story-avatar-name")).toHaveCSS("font-size", "12px");
+  await expect(page.locator("#stories-list")).not.toContainText("No active stories yet");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("#feed-heading")).toBeHidden();
+  await expect(page.locator(".feed-home-star")).toBeHidden();
+  await expect(page.locator(".feed-mobile-brand")).toBeVisible();
+  await expect(page.locator("#feed-type-toggle")).toBeVisible();
+  await expect(page.locator("#feed-type-toggle button")).toHaveText(["For you", "Following"]);
+});
+
 test("optimizes composer photos to WebP before upload", async ({ page }) => {
   const state = await mockSupabase(page, { delayCreatePostMs: 300 });
   await loginAs(page);
-  await page.getByRole("button", { name: "Photo/Video" }).click();
+  await expect(page.locator("#post-image")).toBeHidden();
+  await expect(page.locator("#post-video")).toBeHidden();
+  await expect(page.getByText(/Add photos.*up to 10/i)).toHaveCount(0);
+  await expect(page.locator(".composer-tools .composer-tool")).toHaveCount(5);
+  await expect(page.locator("#composer-advanced")).toHaveCount(0);
+  await page.getByRole("button", { name: "Add photos" }).click();
   const pngDataUrl = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 1600;
@@ -172,13 +198,27 @@ test("optimizes composer photos to WebP before upload", async ({ page }) => {
     buffer: pngBuffer,
   });
   await expect(page.locator("#feed-status")).toContainText("Photos optimized to WebP:");
+  await expect(page.locator("#post-image-preview-count")).toHaveText("1/10 photos");
+  await expect(page.locator("#composer-media-hint")).toBeHidden();
+  await expect(page.locator("#post-image-preview-list .post-image-remove-button")).toHaveAttribute(
+    "aria-label",
+    "Remove photo 1",
+  );
+  const previewSize = await page.locator("#post-image-preview-list img").evaluate((image) => {
+    const preview = image as HTMLImageElement;
+    return { width: preview.clientWidth, height: preview.clientHeight };
+  });
+  expect(previewSize).toEqual({ width: 80, height: 80 });
   const optimizedDimensions = await page.locator("#post-image-preview-list img").evaluate((image) => {
     const preview = image as HTMLImageElement;
     return { width: preview.naturalWidth, height: preview.naturalHeight };
   });
   expect(optimizedDimensions.width).toBe(1280);
   expect(optimizedDimensions.height).toBe(960);
+  await page.getByRole("button", { name: "Add video" }).click();
+  await expect(page.locator("#bookmark-toast")).toHaveText("Add either photos or one video per post");
   await page.locator("#post-excerpt").fill("Uploaded after client-side conversion.");
+  await expect(page.locator("#post-excerpt")).toHaveCSS("border-top-color", "rgb(91, 94, 244)");
   await page.locator("#post-submit").click();
   await expect(page.locator("#feed-status")).toContainText(
     "Add alternative text for each photo",
@@ -203,10 +243,61 @@ test("optimizes composer photos to WebP before upload", async ({ page }) => {
   expect(state.postImageAltTexts).toEqual(["A colorful abstract pattern."]);
 });
 
+test("caps the composer at ten photos and reports rejected extra files", async ({ page }) => {
+  await mockSupabase(page);
+  await loginAs(page);
+  await expect(page.locator("#stories-list .story-avatar-button")).toHaveCount(1);
+  const tinyPngDataUrl = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 8;
+    canvas.height = 8;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas is unavailable in the test browser.");
+    context.fillStyle = "#5b5ef4";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/png");
+  });
+  const tinyPng = Buffer.from(tinyPngDataUrl.split(",")[1], "base64");
+  await page.locator("#post-image").setInputFiles(
+    Array.from({ length: 11 }, (_, index) => ({
+      name: `photo-${index + 1}.png`,
+      mimeType: "image/png",
+      buffer: tinyPng,
+    })),
+  );
+
+  await expect(page.locator("#post-image-preview-count")).toHaveText("10/10 photos");
+  await expect(page.locator("#post-image-preview-list .post-image-preview-item")).toHaveCount(10);
+  await expect(page.locator("#bookmark-toast")).toHaveText("Maximum 10 photos");
+});
+
+test("rejects composer videos larger than 50 MB with a clear toast", async ({ page }) => {
+  await mockSupabase(page);
+  await loginAs(page);
+  await expect(page.locator("#stories-list .story-avatar-button")).toHaveCount(1);
+  const selectedFileSize = await page.locator("#post-video").evaluate((input: HTMLInputElement) => {
+    const file = new File(
+      [new Uint8Array(50 * 1024 * 1024 + 1)],
+      "oversized-video.mp4",
+      { type: "video/mp4" },
+    );
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
+    const size = input.files[0]?.size ?? 0;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    return size;
+  });
+  expect(selectedFileSize).toBe(50 * 1024 * 1024 + 1);
+
+  await expect(page.locator("#bookmark-toast")).toHaveText("Video must be under 90s and 50 MB");
+  await expect(page.locator("#post-video-preview")).toBeHidden();
+});
+
 test("shows a friendly toast when a selected photo exceeds 5 MB", async ({ page }) => {
   await mockSupabase(page);
   await loginAs(page);
-  await page.getByRole("button", { name: "Photo/Video" }).click();
+  await page.getByRole("button", { name: "Add photos" }).click();
   await page.locator("#post-image").setInputFiles({
     name: "oversized-photo.png",
     mimeType: "image/png",
@@ -223,7 +314,7 @@ test("shows a friendly toast when a selected photo exceeds 5 MB", async ({ page 
 test("lets people swipe across selected photo previews", async ({ page }) => {
   await mockSupabase(page);
   await loginAs(page);
-  await page.getByRole("button", { name: "Photo/Video" }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
   const pngDataUrl = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 800;
@@ -235,13 +326,16 @@ test("lets people swipe across selected photo previews", async ({ page }) => {
     return canvas.toDataURL("image/png");
   });
   const pngBuffer = Buffer.from(pngDataUrl.split(",")[1], "base64");
-  await page.locator("#post-image").setInputFiles([
-    { name: "first-photo.png", mimeType: "image/png", buffer: pngBuffer },
-    { name: "second-photo.png", mimeType: "image/png", buffer: pngBuffer },
-  ]);
+  await page.locator("#post-image").setInputFiles(
+    Array.from({ length: 6 }, (_, index) => ({
+      name: `photo-${index + 1}.png`,
+      mimeType: "image/png",
+      buffer: pngBuffer,
+    })),
+  );
 
   const previewList = page.locator("#post-image-preview-list");
-  await expect(previewList.locator(".post-image-preview-item")).toHaveCount(2);
+  await expect(previewList.locator(".post-image-preview-item")).toHaveCount(6);
   await expect(previewList).toHaveCSS("overflow-x", "auto");
   await expect(previewList).toHaveCSS("scroll-snap-type", /x mandatory/);
   await previewList.evaluate((list) => {
@@ -344,6 +438,8 @@ test("shows the premium three-column timeline and mobile navigation drawer", asy
   await expect(page.locator(".feed-sidebar-right")).toBeHidden();
   await expect(page.locator(".feed-bottom-nav")).toBeVisible();
   await expect(page.locator(".feed-bottom-nav a")).toHaveCount(5);
+  await expect(page.locator("#feed-heading")).toBeHidden();
+  await expect(page.locator(".feed-home-star")).toBeHidden();
   await expect(page.locator(".feed-bottom-nav a[href='/tea-room']")).toContainText("Tea Room");
   await expect(page.locator(".feed-bottom-nav a").filter({ hasText: "Spaces" })).toHaveCount(0);
   await expect(page.locator("#feed-mobile-menu-button")).toBeVisible();
